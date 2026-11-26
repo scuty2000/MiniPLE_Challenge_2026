@@ -201,5 +201,40 @@ class ContaminationPageTests(unittest.TestCase):
         self.assertEqual(rows[0]["coppie_esatte"], 1)
 
 
+@unittest.skipIf(AppTest is None, "Streamlit not installed")
+class ExplorerPageTests(unittest.TestCase):
+    def test_explorer_supports_filters_detail_and_alfa_command_b(self) -> None:
+        page = AppTest.from_file(
+            ROOT / "app_pages" / "4_esplora.py", default_timeout=30
+        ).run()
+        self.assertFalse(page.exception)
+        page.selectbox(key="explore_split").select("test_alfa").run()
+        self.assertFalse(page.exception)
+        page.text_input(key="explore_query").set_value("list").run()
+        page.number_input(key="explore_detail_index").set_value(2).run()
+        page.radio(key="explore_command").set_value("bash2").run()
+        self.assertFalse(page.exception)
+
+    def test_explorer_warns_when_query_has_no_matches(self) -> None:
+        page = AppTest.from_file(
+            ROOT / "app_pages" / "4_esplora.py", default_timeout=30
+        ).run()
+        page.text_input(key="explore_query").set_value("__no_match__").run()
+        self.assertFalse(page.exception)
+        self.assertTrue(page.warning)
+        text = " ".join(item.value for item in page.warning)
+        self.assertIn("Nessun esempio", text)
+
+    def test_non_alfa_split_has_no_command_selector(self) -> None:
+        page = AppTest.from_file(
+            ROOT / "app_pages" / "4_esplora.py", default_timeout=30
+        ).run()
+        page.selectbox(key="explore_split").select("test_nl2bash").run()
+        self.assertFalse(page.exception)
+        self.assertFalse(
+            any(widget.key == "explore_command" for widget in page.radio)
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
