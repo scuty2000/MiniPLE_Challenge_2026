@@ -80,7 +80,7 @@ MINIPLE_NL2BASH_DATA=data/nl2bash/processed NL2BASH_ROOT=../nl2bash_ext \
 bash eval_nl2bash/run_all.sh base baselines/50b/final_l3_mix.pt runs/eval_nl2bash/base ../nl2bash_ext data/nl2bash/processed
 bash eval_nl2bash/run_all.sh sft <sft_checkpoint.pt> runs/eval_nl2bash/sft ../nl2bash_ext data/nl2bash/processed
 python -m eval_nl2bash.report --base-dir runs/eval_nl2bash/base --sft-dir runs/eval_nl2bash/sft \
-    --judge-validation runs/eval_nl2bash/phase1/judge_validation \
+    --judge-validation runs/eval_nl2bash/phase1/judge_validation_trunc \
     --audit-dir eval_nl2bash/results/data_audit --arm <train_curated|train_control_matched> \
     --out-dir runs/eval_nl2bash/report
 ```

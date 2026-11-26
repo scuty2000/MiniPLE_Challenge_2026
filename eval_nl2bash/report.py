@@ -1,7 +1,7 @@
 """Base-vs-SFT report from the files written by run_all.sh (phase 6).
 
     python -m eval_nl2bash.report --base-dir runs/eval/base --sft-dir runs/eval/sft \
-        --judge-validation runs/eval_nl2bash/phase1/judge_validation --out-dir runs/eval/report \
+        --judge-validation runs/eval_nl2bash/phase1/judge_validation_trunc --out-dir runs/eval/report \
         [--audit-dir eval_nl2bash/results/data_audit --arm train_curated]
 
 Primary test: the 300 InterCode-ALFA tasks (icalfa-aligned). Secondary test:
