@@ -25,8 +25,17 @@ The test rows changed after icalfa 0.3.6. icalfa still scores with the old `gold
 - **284:** the new `nl` names the output file `textfile1_reverse_sorted.txt`. The gold is
   unchanged.
 
-**Status: blocked on a decision.** Which test revision to use for prompts is still open. Until
-it is settled, `DATASET_REVISION` in `nl2sh_data.py` stays at the latest commit.
+**Decision (2026-11-26, from the team):** pin `aa717c64` for every phase.
+
+- **Why:** at this revision each prompt is exactly the query that icalfa scores. Train is the
+  same in both revisions.
+- **Reported as limitations:** the 5 revised rows, and the flawed gold on task 100.
+- **Sensitivity:** every summary adds a block on the 295 rows that were not revised.
+
+| # | What | Command | Where | Result |
+|---|---|---|---|---|
+| 7 | Alignment check at the pinned revision (default) | `python -m eval_nl2bash.check_alignment --out runs/eval_nl2bash/phase1/alignment.json` | macOS | ALIGNED, 300/300 on every field. Test rows sha256 `fba60f51…8510` (now checked in `load_test`) |
+| 8 | Unit tests after the change | `python -m unittest eval_nl2bash.tests.test_icalfa_scorer` | macOS, CPU | 15/15 pass |
 
 **Not run yet:** `setup_linux.sh`, Docker image builds, Ollama, and the judge validation
 (`validate_benchmark score`). None of these can run on the macOS host: there is no Linux,

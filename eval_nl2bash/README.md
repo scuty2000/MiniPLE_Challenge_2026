@@ -40,6 +40,27 @@ These were read from the icalfa 0.3.6 source.
   contents therefore depend on the build date. We record image ids and creation times, and the
   cache is keyed on the image id.
 
+### Dataset revision
+
+The pinned revision is **`aa717c642bea32c8eca775d9a29108f405c90716`** (2025-04-06), set in
+`nl2sh_data.py`.
+
+**Why this revision.** Its test split is identical to the task data icalfa 0.3.6 scores
+against: `nl`=`query`, `bash`=`gold`, `bash2`=`gold2` and difficulty match on all 300 rows. As a
+result, every prompt we give the model is exactly the query icalfa evaluates.
+
+**What the later revision changed.** The later commit `6cbd6af5` ("Fixes from 0penEye",
+2026-02-28) revised test rows 38, 100, 150, 190 and 284 (details in `LEDGER.md`). The train
+split was not changed. On that revision the alignment check fails (297/300 rows).
+
+**Known flaw in task 100.** The query asks for lines "less than 20 characters", but icalfa's
+gold uses 40. This is a known flaw of the benchmark, which we do not patch.
+
+**Sensitivity result.** Every summary therefore also reports a sensitivity result on the 295
+rows that were not revised (`excluding_revised_rows`).
+
+**Integrity check.** `load_test()` checks a content hash of the 300 rows at the pinned revision.
+
 ### What the wrapper adds, without changing the scoring
 
 `icalfa_scorer.py` calls the unmodified `submit_command`, one task at a time, in a child process
@@ -114,6 +135,11 @@ python -m eval_nl2bash.icalfa_scorer --predictions runs/<run>/predictions.jsonl 
 | `rotated` | `bash[(i+10) mod 300]` | false positives: a correct command for another task, as with the paper's rotated pairs |
 
 Results for each mode and difficulty go in `validation_summary.md`.
+
+At the pinned revision, `bash2 == bash` on 34/300 rows. Those rows say nothing about recall,
+so the `alt` result is also reported on the 266 rows where `bash2 != bash`.
+
+In the `rotated` set, no prediction equals its own task's `bash` (0/300).
 
 ### Tests (CPU only, no Docker)
 

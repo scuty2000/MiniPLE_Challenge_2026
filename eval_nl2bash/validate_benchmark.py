@@ -83,6 +83,20 @@ def cmd_score(args) -> int:
     return worst
 
 
+def distinct_alt_block(out_dir: Path, mode: str, summary: dict) -> dict:
+    from eval_nl2bash.icalfa_scorer import ScoreConfig, summarize
+
+    preds = {}
+    with open(out_dir / "alt" / "predictions.jsonl", encoding="utf-8") as handle:
+        for line in handle:
+            p = json.loads(line)
+            preds[p["index"]] = p
+    with open(out_dir / "alt" / mode / f"scores_{mode}.jsonl", encoding="utf-8") as handle:
+        rows = [json.loads(l) for l in handle if l.strip()]
+    rows = [r for r in rows if preds[r["index"]]["bash2"] != preds[r["index"]]["bash"]]
+    return summarize(rows, ScoreConfig(mode, summary["eval_param"]))["overall"]
+
+
 def cmd_summarize(args) -> int:
     table, md = {}, ["| set | mode | difficulty | n | correct | accuracy | 95% CI | benchmark errors |",
                      "|---|---|---|---:|---:|---:|---|---:|"]
@@ -93,7 +107,13 @@ def cmd_summarize(args) -> int:
                 continue
             s = json.loads(path.read_text())
             table[f"{name}/{mode}"] = s
-            blocks = [("all", s["overall"])] + sorted(s["by_difficulty"].items())
+            blocks = ([("all", s["overall"])] + sorted(s["by_difficulty"].items())
+                      + [("all minus revised rows", s["excluding_revised_rows"])])
+            if name == "alt":
+                # bash2 == bash on some rows: those measure nothing about recall.
+                distinct = distinct_alt_block(args.out_dir, mode, s)
+                s["alt_distinct_from_gold"] = distinct
+                blocks.append(("bash2 != bash only", distinct))
             for diff, b in blocks:
                 e = b["excluding_errors"]
                 ci = e["ci95"]

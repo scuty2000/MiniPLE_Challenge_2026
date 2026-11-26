@@ -12,9 +12,22 @@ import re
 from typing import Any
 
 DATASET_ID = "westenfelder/NL2SH-ALFA"
-# Hub commit of the dataset repository (last modified 2026-02-28), read on
-# 2026-11-26 with `python -m eval_nl2bash.nl2sh_data --print-revision`.
-DATASET_REVISION: str | None = "a99cb5784cf5c2a42b1cc26c1903d9c3b35206ba"
+# Hub commit "Updated README.md" (2025-04-06), the last revision whose test
+# split is identical (nl, bash, bash2, difficulty on 300/300 rows) to the task
+# data shipped in icalfa 0.3.6, which is what the benchmark scores against.
+# The later commit 6cbd6af5 "Fixes from 0penEye" (2026-02-28) revised test rows
+# KNOWN_REVISED_TEST_INDICES and left train unchanged (40,639 rows, 0 differ).
+# Decision recorded in LEDGER.md (2026-11-26).
+DATASET_REVISION: str | None = "aa717c642bea32c8eca775d9a29108f405c90716"
+LATEST_REVISION_SEEN = "a99cb5784cf5c2a42b1cc26c1903d9c3b35206ba"  # 2026-11-26
+
+# Test rows changed upstream after icalfa 0.3.6. Row 100 is a known benchmark
+# flaw: its query says "less than 20 characters" but icalfa's gold uses 40.
+# Reports add a sensitivity result on the other 295 rows.
+KNOWN_REVISED_TEST_INDICES = (38, 100, 150, 190, 284)
+
+# rows_sha256(load_test()) at DATASET_REVISION, measured 2026-11-26.
+EXPECTED_TEST_ROWS_SHA256 = "fba60f519455c8c5bd7a54294618360f531ba5c0e537f0e0a19207d7fe0f8510"
 
 TEST_SIZE = 300
 
@@ -35,6 +48,8 @@ def load_test(revision: str | None = None) -> list[dict[str, Any]]:
                      "bash2": row["bash2"], "difficulty": int(row["difficulty"])})
     if len(rows) != TEST_SIZE:
         raise ValueError(f"Expected {TEST_SIZE} test rows, found {len(rows)}")
+    if revision in (None, DATASET_REVISION) and rows_sha256(rows) != EXPECTED_TEST_ROWS_SHA256:
+        raise ValueError("Test rows at the pinned revision do not match EXPECTED_TEST_ROWS_SHA256")
     return rows
 
 

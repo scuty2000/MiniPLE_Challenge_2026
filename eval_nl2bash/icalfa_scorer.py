@@ -40,6 +40,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from eval_nl2bash import env_info
 from eval_nl2bash.icalfa_worker import RESULT_MARKER
+from eval_nl2bash.nl2sh_data import KNOWN_REVISED_TEST_INDICES
 from eval_nl2bash.stats import summarize_binary
 
 N_TASKS = 300
@@ -304,10 +305,14 @@ def summarize(results: Iterable[dict[str, Any]], cfg: ScoreConfig) -> dict[str, 
     by_diff: dict[str, Any] = {}
     for d in sorted({r.get("difficulty") for r in results}, key=lambda x: (x is None, x)):
         by_diff[str(d)] = block([r for r in results if r.get("difficulty") == d])
+    revised = set(KNOWN_REVISED_TEST_INDICES)
     return {"mode": cfg.mode, "eval_param": cfg.eval_param,
             "judge": ("mxbai-embed-large cosine > %s (Ollama)" % cfg.eval_param
                       if cfg.mode == "embed" else "TF-IDF cosine (original InterCode)"),
-            "overall": block(results), "by_difficulty": by_diff}
+            "overall": block(results), "by_difficulty": by_diff,
+            # Sensitivity: rows revised upstream after icalfa 0.3.6 removed.
+            "excluding_revised_rows": {"excluded_indices": sorted(revised),
+                                       **block([r for r in results if r["index"] not in revised])}}
 
 
 # ------------------------------------------------------------------ preflight

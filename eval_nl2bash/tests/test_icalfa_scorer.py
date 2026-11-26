@@ -167,6 +167,16 @@ class ScoreLoopTests(unittest.TestCase):
         self.assertEqual(self.calls, [0, 0, 0])
 
 
+class SummaryTests(unittest.TestCase):
+    def test_sensitivity_block_drops_revised_rows(self):
+        rows = [{"index": i, "difficulty": 0, "status": "ok", "score": 1 if i in (38, 100) else 0}
+                for i in range(300)]
+        s = sc.summarize(rows, sc.ScoreConfig("tfidf", None))
+        self.assertEqual(s["overall"]["excluding_errors"]["correct"], 2)
+        self.assertEqual(s["excluding_revised_rows"]["n_tasks"], 295)
+        self.assertEqual(s["excluding_revised_rows"]["excluding_errors"]["correct"], 0)
+
+
 class WorkerSubprocessTests(unittest.TestCase):
     """Run the real worker module against a fake icalfa package."""
 
