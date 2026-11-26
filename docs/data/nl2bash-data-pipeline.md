@@ -1,0 +1,152 @@
+# NL2Bash data pipeline design
+
+**Branch:** `feature/data`  
+**Scope:** data acquisition, decontamination, split construction, token accounting, and
+descriptive analysis for Track E (instruction tuning) on NL2Bash.  
+**Out of scope:** SFT training, model code, generation, InterCode-ALFA execution harness,
+and final benchmark scoring. Those are handled on separate branches.
+
+## Question
+
+Can a controlled data recipe produce a useful NL2Bash assistant while keeping the
+evaluation honest? This branch builds the data foundation for that question:
+
+1. a frozen, documented evaluation set;
+2. a clean training pool with no exact or near-duplicate leakage into evaluation;
+3. two training recipes for the planned quality-vs-quantity comparison;
+4. manifests and token accounting sufficient to reproduce every split.
+
+## Sources and provenance
+
+| Source | Revision / URL | Use |
+|---|---|---|
+| NL2Bash official splits | `jiacheng-ye/nl2bash` loading script, Dropbox archive `nl2bash.zip` (`train.json`, `dev.json`, `test.json`) | primary NL2Bash train/dev/test |
+| NL2Bash raw corpus | `TellinaTool/nl2bash` at `d6b9f5bdff45621d190134e31ab63b7bf7002190`, `data/bash/all.nl` + `all.cm` | provenance and cross-check only |
+| NL2SH-ALFA | `westenfelder/NL2SH-ALFA` at `a99cb5784cf5c2a42b1cc26c1903d9c3b35206ba`, `train.csv` + `test.csv` | additional training data and held-out ALFA test |
+| Frozen tokenizer | `baselines/validation/tokenizer.json`, SHA256 recorded in manifest | tokenization and chat template |
+
+Every download is pinned by URL plus SHA256. The generated manifest records the
+actual hash and byte size. No raw third-party data is committed to Git; `/data/`
+is ignored and splits are regenerated with the pipeline.
+
+## Definitions
+
+- **Normalized prompt:** Unicode NFKC, lowercase, whitespace collapsed, surrounding
+  punctuation stripped. Used for exact-prompt decontamination.
+- **Normalized command:** Unicode NFKC, lowercase, whitespace collapsed, surrounding
+  quotes/backticks stripped. Used for exact-command decontamination.
+- **Near-duplicate prompt:** token Jaccard similarity at or above a documented
+  threshold, with a length-ratio guard. Character 5-gram Jaccard is reported as a
+  secondary signal. Candidates are generated with an inverted index, then compared.
+- **Near-duplicate command:** same procedure on command tokens; exact normalized
+  command matches are always removed.
+- **Document:** one source pair (`nl`, `bash`). Official NL2Bash splits are already
+  document-disjoint. ALFA pairs are treated as individual documents, but any pair
+  sharing a normalized prompt or command with a held-out set is removed.
+
+## Split policy
+
+The primary evaluation target is the public **InterCode-ALFA test set** (300 prompts,
+two reference commands each). The public **NL2Bash test set** is kept as a secondary
+external check. Both are frozen and never used for model selection.
+
+| Split | Contents | Rule |
+|---|---|---|
+| `test_alfa` | ALFA `test.csv`, 300 rows | frozen, unchanged |
+| `test_nl2bash` | NL2Bash official `test.json` | frozen, unchanged |
+| `dev` | NL2Bash official `dev.json` | remove pairs overlapping ALFA test; never train on it |
+| `train_clean` | NL2Bash train + ALFA train | deduplicated and decontaminated against `dev`, `test_nl2bash`, `test_alfa` |
+| `train_curated` | subset of `train_clean` | syntax-valid, no placeholders, length filters, utility cap |
+| `train_control_matched` | random subset of `train_clean` | same assistant-token budget as `train_curated`, seed 1337 |
+| `train_nl2bash_only` | subset of `train_clean` from NL2Bash | source-mix analysis |
+| `train_alfa_only` | subset of `train_clean` from ALFA | source-mix analysis |
+
+Decontamination is conservative by default:
+
+1. remove exact normalized prompt matches;
+2. remove exact normalized command matches (either ALFA reference command);
+3. remove near-duplicate prompts and commands above the documented threshold;
+4. remove source-level duplicates (an ALFA pair that repeats an NL2Bash pair is
+   represented once, with NL2Bash provenance preferred);
+5. record every removal reason and count in the manifest.
+
+A lenient sensitivity split is also produced for analysis: only exact pairs and
+near-duplicate prompts are removed, while exact command overlap is retained. The
+strict split is the primary training pool.
+
+## Training recipes
+
+`train_curated` is the treatment arm:
+
+- command parses with `bashlex`;
+- no `{{...}}` placeholders or unknown template markers;
+- no newline-containing commands (ALFA is explicitly not a multi-line dataset);
+- command length within a documented percentile range;
+- per-utility cap to reduce the `find` dominance;
+- deduplication already applied upstream.
+
+`train_control_matched` is the control arm: a random sample from `train_clean`
+without the curation filters, sampled to the same number of unmasked assistant
+tokens as the curated arm. Both arms use seed 1337, the same chat template, and the
+same tokenizer.
+
+The exact token budget is chosen after the descriptive analysis, not in advance.
+The pipeline writes full pools plus a token-budget sampler so the budget can be
+fixed before training without regenerating data.
+
+## Chat format and token accounting
+
+Canonical rendering:
+
+```text
+<|bos|><|user_start|>Write a bash command for: {nl}<|user_end|><|assistant_start|>{bash}<|assistant_end|>
+```
+
+Loss mask:
+
+- `0` for BOS, the instruction prefix, user text, user delimiters, and
+  `assistant_start`;
+- `1` for assistant command tokens and `assistant_end`;
+- targets shifted one position to the right; ignored positions use `-1`.
+
+The pipeline reports, separately:
+
+- total non-padding input tokens;
+- unmasked assistant loss tokens;
+- examples, mean, median, p95, and maximum lengths;
+- token counts by source and split.
+
+A small tokenized sample and a hand-checkable mask report are committed; full
+tokenized arrays are generated locally because they are large.
+
+## Analyses
+
+The pipeline produces machine-readable JSON and a Markdown report covering:
+
+- source counts, byte sizes, SHA256, and license/provenance;
+- duplicate pairs, duplicate prompts, duplicate commands;
+- utility distribution and long-tail coverage;
+- prompt/command length distributions;
+- exact and near-duplicate overlap matrices between all splits;
+- every decontamination removal by reason;
+- token counts and estimated SFT exposure at one epoch;
+- chat-template examples and mask boundary checks;
+- sensitivity of the overlap counts to the near-duplicate threshold.
+
+## Reproducibility
+
+- fixed seed `1337` for sampling;
+- pinned source URLs/revisions;
+- SHA256 for raw downloads, generated splits, and tokenizer;
+- a manifest with code revision, command, seed, thresholds, and counts;
+- deterministic ordering: sort by stable source ID before sampling;
+- tests for normalization, determinism, split disjointness, and mask correctness.
+
+## Open decisions resolved by the analysis
+
+- near-duplicate threshold and length guard;
+- curated command-length range and per-utility cap;
+- final SFT token budget;
+- whether `train_clean` or a source-balanced pool is the better control.
+
+These are recorded in the generated manifest and report, not hidden in code.
