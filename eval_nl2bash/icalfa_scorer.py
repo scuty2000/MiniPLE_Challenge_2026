@@ -377,7 +377,7 @@ def main(argv: list[str] | None = None) -> int:
         (args.out_dir / f"preflight_{args.mode}.json").write_text(
             json.dumps({"predictions": str(args.predictions),
                         "predictions_sha256": env_info.sha256_file(args.predictions),
-                        "argv": sys.argv, **pre,
+                        "argv": env_info.portable_argv(sys.argv), **pre,
                         "environment": env_info.collect(IMAGES, with_ollama=False)},
                        indent=2, default=str) + "\n")
         summary = score_predictions(preds, cfg, args.out_dir)

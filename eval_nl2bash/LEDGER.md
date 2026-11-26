@@ -140,3 +140,42 @@ checkpoint format is still unknown, because `feature/data` has no trainer.
 - **Report:** adds the NL2Bash test, dev CE (full and untouched), and the
   untouched-by-arm ALFA columns.
 - **Few-shot:** the prompt is re-frozen from `train_clean`.
+
+## 2026-11-26: phase 1 executed on macOS (team decision: "Qui sul Mac")
+
+Deviation from the planned Linux host. The macOS environment is described in
+`README.md` ("Where icalfa was actually run"), and the full record is in
+`results/phase1/environment_macos.json`.
+
+| # | What | Command | Result |
+|---|---|---|---|
+| 41 | Docker Desktop | `open -a Docker` | daemon 29.1.3 `linux/arm64`. The user's unrelated containers were untouched; the scorer removes only the 10 `intercode-bash-N_ic_ctr*` names |
+| 42 | Ollama | `brew install ollama`; `ollama serve` (foreground process, no login service); `ollama pull mxbai-embed-large` | Ollama 0.40.18; model digest `468836162de7…83dd8`, 1024-dim, context 512 |
+| 43 | icalfa images | `bash_build_docker` ×5 | arm64 images `4f2d26f1…`, `d7a0b710…`, `dadee992…`, `1467c158…`, `96f875c4…`. Build times: 198.7 s (first, apt download), then ~9–17 s each. No image installs `md5deep` (upstream) |
+| 44 | Smoke test (5 gold tasks, one per image) | `icalfa_scorer --allow-partial`, tfidf and embed | 5/5 in both modes, 0 errors, ~11.5 s per run |
+| 45 | **Judge validation** | `validate_benchmark score --modes tfidf embed`, then `summarize` | 6 × 300 tasks, 20:52–21:37 UTC (~45 min, CPU + Docker). Exit 2 because benchmark errors remain (embed only). Results are in `results/phase1/judge_validation/validation_summary.md` |
+
+Results (accuracy excludes benchmark errors, which are counted separately; 95% bootstrap CI):
+
+| set | embed (primary) | tfidf |
+|---|---|---|
+| gold = `bash` (sanity) | 299/300 = 0.997 [0.990, 1.000], 0 errors | 299/300 = 0.997, 0 errors |
+| alt = `bash2` (recall) | 253/295 = 0.858 [0.817, 0.895], 5 errors; on bash2≠bash: 220/261 = 0.843 | 199/300 = 0.663 [0.610, 0.717]; on bash2≠bash: 166/266 = 0.624 |
+| rotated `(i+10) mod 300` (false positives) | 9/295 = 0.031 [0.014, 0.051], 5 errors | 2/300 = 0.007 [0.000, 0.017] |
+
+Findings:
+
+- **Task 104 fails even with the gold command, in both modes.** `openssl enc -aes-256-cbc …`
+  uses a random salt, so `out.enc` hashes differ between the two containers. The task cannot be
+  solved by design. This is a benchmark property, independent of the host.
+- **Every benchmark error is the same Ollama error** ("the input length exceeds the context
+  length"), in embed mode only:
+  - alt: tasks 91, 155, 200, 231, 254;
+  - rotated: tasks 67, 77, 226, 231, 236.
+
+  Cause: icalfa truncates outputs to 1,000 characters, but these outputs are still more than
+  512 tokens long. Ollama 0.40's legacy `/api/embeddings` endpoint rejects such input instead
+  of truncating it. The error is deterministic, so the retries also failed.
+- **The wrapper worked as intended.** Plain icalfa would have scored these tasks 0 silently.
+  The errors-as-wrong numbers are in `summary_embed.json`.
+- **Open decision:** how to handle embed inputs longer than 512 tokens.

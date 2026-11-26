@@ -289,6 +289,39 @@ re-run: the cache resumes it. Scoring a model's predictions:
 python -m eval_nl2bash.icalfa_scorer --predictions runs/<run>/predictions.jsonl --mode embed --out-dir runs/<run>/icalfa
 ```
 
+### Where icalfa was actually run (deviation)
+
+The judge validation ran on the team's **macOS / Apple Silicon** laptop on 2026-11-26, not on
+the planned Linux host.
+
+**Environment:**
+
+- **Containers:** Docker Desktop 29.1.3, `linux/arm64`. The five icalfa images were built
+  natively for arm64 from their unchanged Dockerfiles (`ubuntu:noble-20240429`,
+  `alpine:3.20.0`, unpinned `apt`/`apk`). Image ids are in
+  `runs/eval_nl2bash/env/environment.json` and in every scorer `preflight_*.json`.
+- **Embeddings:** Ollama 0.40.18 from Homebrew, run as `ollama serve` (no login service), with
+  `mxbai-embed-large` digest `468836162de7…83dd8` (1024-dimensional). icalfa's legacy
+  `/api/embeddings` endpoint works on this version.
+- **Python:** 3.11.4, icalfa 0.3.6, with files byte-identical to the release.
+
+**Consequence.** The scoring code is unchanged, but command outputs come from arm64 builds of
+the same distributions. Numbers from the Linux/amd64 host may differ slightly, so report the
+host with every icalfa number.
+
+**Missing `md5deep`.** No icalfa image installs `md5deep`, which icalfa uses to hash changed
+*directories*. Both containers then return the same "not found" text, so directory changes
+compare equal. This is upstream behaviour and is left unchanged.
+
+**macOS commands:**
+
+```bash
+open -a Docker
+brew install ollama && ollama serve &
+ollama pull mxbai-embed-large
+python -m eval_nl2bash.validate_benchmark score --out-dir runs/eval_nl2bash/phase1/judge_validation --modes tfidf embed
+```
+
 ### Judge validation (no human labels)
 
 | set | prediction | measures |
@@ -298,6 +331,21 @@ python -m eval_nl2bash.icalfa_scorer --predictions runs/<run>/predictions.jsonl 
 | `rotated` | `bash[(i+10) mod 300]` | false positives: a correct command for another task, as with the paper's rotated pairs |
 
 Results for each mode and difficulty go in `validation_summary.md`.
+
+**Measured on macOS/arm64, 2026-11-26.** Full tables, by difficulty, are in
+`results/phase1/judge_validation/validation_summary.md`.
+
+| set | embed (primary) | tfidf |
+|---|---|---|
+| gold (sanity) | 0.997 (299/300) | 0.997 (299/300) |
+| bash2 (recall) | 0.858 (253/295); 0.843 on bash2≠bash | 0.663 (199/300); 0.624 on bash2≠bash |
+| rotated (false positives) | 0.031 (9/295) | 0.007 (2/300) |
+
+- **Task 104 cannot be solved.** `openssl enc` uses a random salt, so even the gold command
+  fails.
+- **Embed benchmark errors.** In embed mode, 5 alt tasks and 5 rotated tasks are benchmark
+  errors: Ollama 0.40 rejects inputs longer than 512 tokens on icalfa's legacy endpoint. See
+  `LEDGER.md`, entry 45.
 
 At the pinned revision, `bash2 == bash` on 34/300 rows. Those rows say nothing about recall,
 so the `alt` result is also reported on the 266 rows where `bash2 != bash`.

@@ -208,7 +208,9 @@ def main() -> int:
                 "checkpoint_sha256": info["checkpoint_sha256"],
                 "prompt_hash": prompting.ids_hash(prompt), "decoding": decoding},
                 ensure_ascii=False) + "\n")
-    meta = {"argv": sys.argv, "model_kind": args.model_kind, "model": name, **info,
+    from eval_nl2bash.env_info import portable_argv
+
+    meta = {"argv": portable_argv(sys.argv), "model_kind": args.model_kind, "model": name, **info,
             "n": len(rows), "limit": args.limit, "counts": counts, "decoding": decoding,
             "prompt": prompt_info, "test_set": test_info,
             "predictions_sha256": hashlib.sha256(args.out.read_bytes()).hexdigest(),

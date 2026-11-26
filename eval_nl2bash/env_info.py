@@ -69,6 +69,21 @@ def portable_path(path: Path) -> str:
     return Path(path).name
 
 
+def portable_argv(argv: list[str]) -> list[str]:
+    """argv with absolute paths under the repository made repo-relative, others reduced to a name."""
+    repo = Path(__file__).resolve().parents[1]
+    out = []
+    for a in argv:
+        p = Path(a)
+        if p.is_absolute():
+            try:
+                a = str(p.resolve().relative_to(repo))
+            except ValueError:
+                a = p.name
+        out.append(a)
+    return out
+
+
 def icalfa_package_dir() -> Path:
     import importlib.util
 
