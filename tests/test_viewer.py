@@ -137,5 +137,69 @@ class SourcesPageTests(unittest.TestCase):
             self.assertIn(needle, text)
 
 
+@unittest.skipIf(AppTest is None, "Streamlit not installed")
+class ContaminationPageTests(unittest.TestCase):
+    def test_contamination_page_renders_tables_and_leakage_status(self) -> None:
+        page = AppTest.from_file(
+            ROOT / "app_pages" / "3_contaminazione_split.py", default_timeout=30
+        ).run()
+        self.assertFalse(page.exception)
+        self.assertTrue(page.dataframe)
+        text = " ".join(
+            [item.value for item in page.title]
+            + [item.value for item in page.markdown]
+            + [item.value for item in page.caption]
+            + [item.value for item in page.subheader]
+            + [item.value for item in page.warning]
+        )
+        self.assertIn("Contaminazione", text)
+        self.assertIn("PASS", text)
+        self.assertIn("non sono indipendenti", text)
+
+    def test_stale_analysis_hides_analysis_sections_but_keeps_local_splits(self) -> None:
+        stale = vd.Alignment(
+            ok=False,
+            reason="split_mismatch",
+            mismatched_splits=("train_clean",),
+            analysis_generated_at=None,
+            manifest_generated_at=None,
+        )
+        with mock.patch.object(vd, "check_alignment", return_value=stale):
+            page = AppTest.from_file(
+                ROOT / "app_pages" / "3_contaminazione_split.py",
+                default_timeout=30,
+            ).run()
+        self.assertFalse(page.exception)
+        text = " ".join(
+            [item.value for item in page.markdown]
+            + [item.value for item in page.caption]
+            + [item.value for item in page.warning]
+            + [item.value for item in page.code]
+            + [item.value for item in page.subheader]
+        )
+        self.assertIn("python prepare_nl2bash_data.py analyze", text)
+        self.assertTrue(page.warning)
+        self.assertTrue(page.dataframe)
+
+
+    def test_default_overlap_rows_include_both_frozen_tests(self) -> None:
+        analysis = {
+            "overlaps": {
+                "nl2bash_test__vs__alfa_test": {
+                    "left_rows": 606,
+                    "matched_right_prompts": 2,
+                    "matched_right_commands": 4,
+                    "exact_pair": 1,
+                    "near_prompt": 5,
+                    "near_command": 4,
+                }
+            }
+        }
+        rows = vd.overlap_rows(analysis)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["confronto"], "test NL2Bash → test ALFA")
+        self.assertEqual(rows[0]["coppie_esatte"], 1)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -210,7 +210,7 @@ DEFAULT_OVERLAP_KEYS: tuple[str, ...] = (
     "alfa_train__vs__alfa_test",
     "alfa_train__vs__nl2bash_test",
     "nl2bash_train__vs__nl2bash_test",
-    "test_nl2bash__vs__alfa_test",
+    "nl2bash_test__vs__alfa_test",
     "nl2bash_train__vs__nl2bash_dev",
 )
 
