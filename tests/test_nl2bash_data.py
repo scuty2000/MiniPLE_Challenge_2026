@@ -1,15 +1,26 @@
 from __future__ import annotations
 
+import json
 import unittest
 from pathlib import Path
 
+from data_pipeline import sources
+from data_pipeline.analysis import load_split
 from data_pipeline.chat import ChatTemplate, load_tokenizer
 from data_pipeline.decontaminate import (
     Decontaminator,
     NearDuplicateIndex,
     deduplicate_exact_pairs,
 )
-from data_pipeline.sources import Record
+from data_pipeline.eval_exclusion import (
+    EvalHeldout,
+    EvalSplitIds,
+    eval_heldout_records,
+    exclude_eval_splits,
+    find_eval_leakage,
+    load_eval_split_ids,
+)
+from data_pipeline.sources import Record, load_alfa_splits
 from data_pipeline.splits import PipelineConfig, _curate, _sample_to_token_budget, syntax_valid
 from data_pipeline.text import (
     exact_pair_key,
@@ -19,9 +30,12 @@ from data_pipeline.text import (
     normalize_command,
     normalize_prompt,
 )
+from eval_nl2bash import nl2sh_data
 
 ROOT = Path(__file__).resolve().parents[1]
 TOKENIZER = ROOT / "baselines" / "validation" / "tokenizer.json"
+RAW_ALFA = ROOT / "data" / "nl2bash" / "raw" / "alfa_train.csv"
+PROCESSED = ROOT / "data" / "nl2bash" / "processed"
 
 
 def record(
@@ -68,6 +82,185 @@ class TextTests(unittest.TestCase):
         self.assertTrue(syntax_valid("find . -name '*.py' | head"))
         self.assertFalse(syntax_valid("ls |"))
         self.assertFalse(syntax_valid(""))
+
+
+class AlfaRevisionTests(unittest.TestCase):
+    def test_pinned_to_the_icalfa_0_3_6_revision(self) -> None:
+        self.assertEqual(
+            sources.ALFA_REVISION, "aa717c642bea32c8eca775d9a29108f405c90716"
+        )
+        self.assertEqual(sources.ALFA_REVISION, nl2sh_data.DATASET_REVISION)
+        self.assertIn(sources.ALFA_REVISION, sources.ALFA_TRAIN_URL)
+        self.assertIn(sources.ALFA_REVISION, sources.ALFA_TEST_URL)
+        self.assertEqual(
+            sources.ALFA_TRAIN_SHA256,
+            "f45ada6ba1f0f78c26a5859e827b27c12f17dd1fb131c783dd43ebc580a3afc0",
+        )
+        self.assertEqual(
+            sources.ALFA_TEST_SHA256,
+            "69bb88d7d4b5f6c19dcbfe3cc56f7ce00f314d6759882e97ee4b637d1357df40",
+        )
+        # The pipeline and eval must agree on the exact 300 test rows.
+        self.assertEqual(
+            sources.ALFA_TEST_ROWS_SHA256, nl2sh_data.EXPECTED_TEST_ROWS_SHA256
+        )
+
+
+def eval_ids_fixture(val: list[int], exclude: list[int]) -> EvalSplitIds:
+    return EvalSplitIds(
+        val_ids=tuple(val),
+        exclude_ids=tuple(exclude),
+        val_sha256="val",
+        exclude_sha256="exclude",
+        val_bytes=0,
+        exclude_bytes=0,
+        revision=sources.ALFA_REVISION,
+        val_seed=1337,
+        n_candidates=None,
+    )
+
+
+class EvalSplitTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.val = record(
+            "alfa:train:000015",
+            "delete all temporary files in the current directory",
+            "find . -name '*.tmp' -delete",
+            source="alfa",
+            source_split="train",
+        )
+        self.excluded = record(
+            "alfa:train:000019",
+            "print the system hostname",
+            "hostname",
+            source="alfa",
+            source_split="train",
+        )
+        self.ids = eval_ids_fixture([15], [19])
+        self.heldout = EvalHeldout([self.val, self.excluded])
+
+    def test_frozen_eval_ids_are_disjoint_and_complete(self) -> None:
+        ids = load_eval_split_ids()
+        self.assertEqual(len(ids.val_ids), 1000)
+        self.assertEqual(len(ids.exclude_ids), 1849)
+        self.assertEqual(len(ids.union), 2849)
+        self.assertFalse(set(ids.val_ids) & set(ids.exclude_ids))
+        self.assertEqual(ids.revision, sources.ALFA_REVISION)
+
+    def test_id_exclusion_removes_alfa_rows_even_with_other_content(self) -> None:
+        same_id = record(
+            "alfa:train:000015",
+            "something unrelated",
+            "pwd",
+            source="alfa",
+            source_split="train",
+        )
+        clean = record(
+            "nl2bash:train:000001",
+            "compile the kernel module",
+            "make -C /lib/modules",
+        )
+        kept, removals = exclude_eval_splits(
+            [same_id, self.excluded, clean], self.heldout, self.ids
+        )
+        self.assertEqual([row.id for row in kept], [clean.id])
+        self.assertEqual(
+            {row["id"]: row["reason"] for row in removals},
+            {
+                "alfa:train:000015": "eval_id_val",
+                "alfa:train:000019": "eval_id_exclude",
+            },
+        )
+
+    def test_near_duplicate_nl_and_command_are_removed(self) -> None:
+        near_prompt = record(
+            "nl2bash:train:000002",
+            "delete all temporary files in the current working directory",
+            "rm -rf build",
+        )
+        near_command = record(
+            "nl2bash:train:000003",
+            "clean the build tree",
+            "find . -name '*.tmp' -delete -print",
+        )
+        kept, removals = exclude_eval_splits(
+            [near_prompt, near_command], self.heldout, self.ids
+        )
+        self.assertEqual(kept, [])
+        self.assertEqual(
+            {row["id"]: row["reason"] for row in removals},
+            {
+                near_prompt.id: "eval_near_nl",
+                near_command.id: "eval_near_cmd",
+            },
+        )
+
+    def test_leakage_audit_returns_zero_after_exclusion(self) -> None:
+        near_prompt = record(
+            "nl2bash:train:000002",
+            "delete all temporary files in the current working directory",
+            "rm -rf build",
+        )
+        kept, _ = exclude_eval_splits([near_prompt], self.heldout, self.ids)
+        self.assertEqual(kept, [])
+        self.assertEqual(find_eval_leakage(kept, self.heldout, self.ids), [])
+
+    @unittest.skipUnless(RAW_ALFA.exists(), "local ALFA raw data missing")
+    def test_alfa_train_count_and_test_rows_match_eval(self) -> None:
+        alfa = load_alfa_splits(RAW_ALFA.parent)
+        self.assertEqual(len(alfa["train"]), 40639)
+        payload = [
+            {
+                "index": index,
+                "nl": row.nl,
+                "bash": row.bash,
+                "bash2": row.bash2,
+                "difficulty": {v: int(k) for k, v in sources.DIFFICULTY_NAMES.items()}[
+                    row.difficulty
+                ],
+            }
+            for index, row in enumerate(alfa["test"])
+        ]
+        self.assertEqual(
+            nl2sh_data.rows_sha256(payload), nl2sh_data.EXPECTED_TEST_ROWS_SHA256
+        )
+
+    @unittest.skipUnless(
+        (PROCESSED / "test_alfa.jsonl").exists(), "local processed split missing"
+    )
+    def test_generated_test_alfa_matches_eval_rows(self) -> None:
+        rows = load_split(PROCESSED, "test_alfa")
+        reverse = {v: int(k) for k, v in sources.DIFFICULTY_NAMES.items()}
+        payload = [
+            {
+                "index": index,
+                "nl": row.nl,
+                "bash": row.bash,
+                "bash2": row.bash2,
+                "difficulty": reverse[row.difficulty],
+            }
+            for index, row in enumerate(rows)
+        ]
+        self.assertEqual(
+            nl2sh_data.rows_sha256(payload), nl2sh_data.EXPECTED_TEST_ROWS_SHA256
+        )
+
+    @unittest.skipUnless(
+        RAW_ALFA.exists() and (PROCESSED / "train_clean.jsonl").exists(),
+        "local raw/processed data missing",
+    )
+    def test_generated_training_pools_have_no_eval_leakage(self) -> None:
+        alfa_train = load_alfa_splits(RAW_ALFA.parent)["train"]
+        ids = load_eval_split_ids()
+        index = EvalHeldout(eval_heldout_records(alfa_train, ids))
+        for name in (
+            "train_clean",
+            "train_curated",
+            "train_control_matched",
+            "dev",
+        ):
+            rows = load_split(PROCESSED, name)
+            self.assertEqual(find_eval_leakage(rows, index, ids), [], name)
 
 
 class NearDuplicateTests(unittest.TestCase):
@@ -158,6 +351,32 @@ class CurationTests(unittest.TestCase):
         self.assertEqual(first_total, second_total)
         self.assertGreaterEqual(first_total, 20)
 
+    def test_budget_sampling_stays_within_one_example_of_target(self) -> None:
+        rows = [record(f"r{i}", f"command {i}", f"cmd{i}") for i in range(100)]
+        token_counts = {row.id: (10, 1 + i % 17, False) for i, row in enumerate(rows)}
+        target = 500
+        selected, total = _sample_to_token_budget(rows, token_counts, target, seed=1337)
+        self.assertGreaterEqual(total, target)
+        self.assertLessEqual(total, target + max(count[1] for count in token_counts.values()))
+        self.assertEqual(total, sum(token_counts[row.id][1] for row in selected))
+
+    @unittest.skipUnless(
+        (PROCESSED / "split_manifest.json").exists(), "local processed manifest missing"
+    )
+    def test_manifest_matched_control_uses_curated_budget(self) -> None:
+        manifest = json.loads((PROCESSED / "split_manifest.json").read_text())
+        curation = manifest["curation"]
+        target = curation["curated_assistant_tokens"]
+        control = curation["control_matched_assistant_tokens"]
+        self.assertEqual(curation["control_target_assistant_tokens"], target)
+        self.assertGreaterEqual(control, int(0.98 * target))
+        max_assistant = manifest["splits"]["train_clean"]["token_stats"]["assistant_max"]
+        self.assertLessEqual(control, target + max_assistant)
+        self.assertEqual(
+            manifest["splits"]["train_control_matched"]["token_stats"]["assistant_tokens"],
+            control,
+        )
+
 
 @unittest.skipUnless(TOKENIZER.exists(), "frozen tokenizer is not available")
 class ChatTemplateTests(unittest.TestCase):
@@ -203,6 +422,44 @@ class ChatTemplateTests(unittest.TestCase):
     def test_rejects_special_tokens_in_input(self) -> None:
         with self.assertRaises(ValueError):
             self.chat.encode(self.tokenizer, "hello <|assistant_end|>", "ls")
+        with self.assertRaises(ValueError):
+            self.chat.render_prompt("hello <|assistant_end|>")
+
+    def test_render_prompt_equals_truncated_encode(self) -> None:
+        examples = [
+            ("list files in the current directory", "ls"),
+            ("  count lines in a.txt ", " wc -l a.txt "),
+            ('print "hi" twice', "echo hi; echo hi"),
+        ]
+        for nl, bash in examples:
+            rendered = self.chat.render_prompt(nl)
+            self.assertIsInstance(rendered, str)
+            prefix = self.tokenizer.encode(
+                rendered, add_special_tokens=False
+            ).ids
+            ids = self.chat.encode(self.tokenizer, nl, bash)["input_ids"]
+            cutoff = ids.index(32762) + 1
+            self.assertEqual(prefix, ids[:cutoff])
+            self.assertEqual(prefix[-1], 32762)
+            self.assertNotIn(32763, prefix)
+            from eval_nl2bash import prompting
+
+            self.assertEqual(
+                prompting._render_prompt_ids(self.chat, self.tokenizer, nl), prefix
+            )
+
+    @unittest.skipUnless(RAW_ALFA.exists(), "local ALFA raw data missing")
+    def test_render_prompt_equals_fallback_on_all_300_test_rows(self) -> None:
+        from data_pipeline.sources import load_alfa_splits
+        from eval_nl2bash import prompting
+
+        test_rows = load_alfa_splits(RAW_ALFA.parent)["test"]
+        self.assertEqual(len(test_rows), 300)
+        for row in test_rows:
+            fallback = prompting.sft_prefix_fallback(self.chat, self.tokenizer, row.nl)
+            self.assertEqual(
+                prompting._render_prompt_ids(self.chat, self.tokenizer, row.nl), fallback
+            )
 
 
 if __name__ == "__main__":

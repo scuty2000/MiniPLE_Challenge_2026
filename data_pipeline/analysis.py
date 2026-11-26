@@ -8,6 +8,12 @@ from typing import Any, Iterable, Sequence
 from .chat import ChatTemplate, load_tokenizer
 from .common import read_json, read_jsonl, sha256_file, utc_now, write_json, write_jsonl
 from .decontaminate import NearDuplicateIndex
+from .eval_exclusion import (
+    EvalHeldout,
+    eval_heldout_records,
+    find_eval_leakage,
+    load_eval_split_ids,
+)
 from .sources import Record, load_all_sources
 from .text import (
     exact_pair_key,
@@ -425,6 +431,23 @@ def build_analysis(
     ]
     inventories = {name: inventory(groups[name]) for name in inventory_names}
 
+    eval_ids = load_eval_split_ids()
+    eval_heldout = eval_heldout_records(groups["alfa_train"], eval_ids)
+    eval_index = EvalHeldout(eval_heldout)
+    eval_split_names = [
+        "dev",
+        "train_clean",
+        "train_clean_lenient",
+        "train_curated",
+        "train_control_matched",
+        "train_nl2bash_only",
+        "train_alfa_only",
+    ]
+    eval_leaks = {
+        name: find_eval_leakage(groups[name], eval_index, eval_ids)
+        for name in eval_split_names
+    }
+
     cache = IndexCache(groups)
     overlaps = {
         f"{left}__vs__{right}": overlap(
@@ -457,6 +480,8 @@ def build_analysis(
         "dev_vs_test_nl2bash": overlaps["dev__vs__test_nl2bash"]["any_overlap"],
         "train_clean_vs_dev": overlaps["train_clean__vs__dev"]["any_overlap"],
     }
+    for name in eval_split_names:
+        final_checks[f"{name}_vs_eval_val_exclude"] = len(eval_leaks[name])
     leakage_pass = all(value == 0 for value in final_checks.values())
 
     plot_paths = write_plots(groups, reports_dir)
@@ -523,6 +548,16 @@ def build_analysis(
         "threshold_sensitivity_alfa_train_vs_alfa_test": sensitivity,
         "threshold_sensitivity_alfa_train_vs_nl2bash_test": sensitivity_nl2bash,
         "final_leakage_checks": final_checks,
+        "eval_leakage_checks": {
+            name: {
+                "hits": len(eval_leaks[name]),
+                "by_reason": dict(
+                    sorted(Counter(row["reason"] for row in eval_leaks[name]).items())
+                ),
+                "examples": eval_leaks[name][:8],
+            }
+            for name in eval_split_names
+        },
         "leakage_pass": leakage_pass,
         "plots": plot_paths,
         "tokenized_samples": [row["record"]["id"] for row in sample_rows],
@@ -754,6 +789,54 @@ def _render_report(analysis: dict[str, Any], reports_dir: Path) -> str:
         "deduplication runs after decontamination and prefers NL2Bash rows when the same "
         "normalized pair appears in both sources."
     )
+    lines.append("")
+
+    lines.append("## Eval validation/exclusion barrier")
+    lines.append("")
+    eval_entry = manifest["eval_split_exclusion"]
+    lines.append(
+        "The SFT pools are additionally decontaminated against the frozen eval split at "
+        f"`{eval_entry['splits_dir']}`: {eval_entry['val']['ids']:,} validation ids and "
+        f"{eval_entry['exclude']['ids']:,} excluded ids (0-based ALFA train rows). Both "
+        "the ids and all exact/char-3gram near duplicates of their NL and commands are "
+        f"removed at Jaccard >= {eval_entry['thresholds']['nl_jaccard']} / "
+        f"{eval_entry['thresholds']['cmd_jaccard']} (n={eval_entry['thresholds']['ngram']})."
+    )
+    lines.append("")
+    lines.append(
+        _md_table(
+            ["pool", "rows before", "removed", "kept", "removal reasons"],
+            [
+                (
+                    "train",
+                    eval_entry["train"]["rows_before"],
+                    eval_entry["train"]["removed"],
+                    eval_entry["train"]["kept"],
+                    ", ".join(
+                        f"{reason}={count}"
+                        for reason, count in sorted(eval_entry["train"]["by_reason"].items())
+                    ),
+                ),
+                (
+                    "dev",
+                    "-",
+                    eval_entry["dev"]["removed"],
+                    manifest["splits"]["dev"]["token_stats"]["examples"],
+                    ", ".join(
+                        f"{reason}={count}"
+                        for reason, count in sorted(eval_entry["dev"]["by_reason"].items())
+                    )
+                    or "-",
+                ),
+            ],
+        )
+    )
+    lines.append("")
+    eval_check_rows = [
+        (name, block["hits"], "PASS" if block["hits"] == 0 else "FAIL")
+        for name, block in analysis["eval_leakage_checks"].items()
+    ]
+    lines.append(_md_table(["generated split", "eval val/exclude hits", "result"], eval_check_rows))
     lines.append("")
 
     curation = manifest["curation"]

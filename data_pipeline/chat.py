@@ -56,6 +56,24 @@ class ChatTemplate:
             f"{SPECIAL_TOKENS['assistant_end']}"
         )
 
+    def render_prompt(self, nl: str) -> str:
+        """Prompt prefix up to and including <|assistant_start|>.
+
+        This is the exact prefix of `render(nl, bash)` for any non-empty
+        assistant response. The evaluation pipeline encodes this string and
+        cross-checks it against `encode(tok, nl, "x")` truncated after
+        <|assistant_start|>.
+        """
+        for name, token in SPECIAL_TOKENS.items():
+            if token in nl:
+                raise ValueError(f"Input contains reserved special token {name}: {token!r}")
+        return (
+            f"{SPECIAL_TOKENS['bos']}"
+            f"{SPECIAL_TOKENS['user_start']}{self.instruction}{nl}"
+            f"{SPECIAL_TOKENS['user_end']}"
+            f"{SPECIAL_TOKENS['assistant_start']}"
+        )
+
     def encode(
         self,
         tokenizer: Tokenizer,
@@ -67,12 +85,7 @@ class ChatTemplate:
         for name, token in SPECIAL_TOKENS.items():
             if token in nl or token in bash:
                 raise ValueError(f"Input contains reserved special token {name}: {token!r}")
-        prefix_text = (
-            f"{SPECIAL_TOKENS['bos']}"
-            f"{SPECIAL_TOKENS['user_start']}{self.instruction}{nl}"
-            f"{SPECIAL_TOKENS['user_end']}"
-            f"{SPECIAL_TOKENS['assistant_start']}"
-        )
+        prefix_text = self.render_prompt(nl)
         suffix_text = SPECIAL_TOKENS["assistant_end"]
         prefix_ids = tokenizer.encode(prefix_text, add_special_tokens=False).ids
         assistant_ids = tokenizer.encode(bash, add_special_tokens=False).ids

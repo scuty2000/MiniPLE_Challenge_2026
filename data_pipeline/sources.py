@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 import shutil
 import urllib.request
@@ -24,7 +25,11 @@ NL2BASH_RAW_ALL_CM_URL = (
 NL2BASH_RAW_ALL_NL_SHA256 = "1db0c529c350b463919624550b8f5882a97c42ad5051c7d49fbc496bc4e8b770"
 NL2BASH_RAW_ALL_CM_SHA256 = "3a72eaced7fa14a0938354cefc42b2dcafb2d47297102f1279086e18c3abe57e"
 
-ALFA_REVISION = "a99cb5784cf5c2a42b1cc26c1903d9c3b35206ba"
+# Hub commit whose test split is byte-for-byte the task data used by icalfa
+# 0.3.6 (the benchmark scorer). It is also the revision used by
+# eval_nl2bash.nl2sh_data. The later revisions a99cb578/6cbd6af5 change five
+# test rows; train.csv is identical at all three revisions.
+ALFA_REVISION = "aa717c642bea32c8eca775d9a29108f405c90716"
 ALFA_TRAIN_URL = (
     f"https://huggingface.co/datasets/westenfelder/NL2SH-ALFA/resolve/{ALFA_REVISION}/train.csv"
 )
@@ -32,7 +37,10 @@ ALFA_TEST_URL = (
     f"https://huggingface.co/datasets/westenfelder/NL2SH-ALFA/resolve/{ALFA_REVISION}/test.csv"
 )
 ALFA_TRAIN_SHA256 = "f45ada6ba1f0f78c26a5859e827b27c12f17dd1fb131c783dd43ebc580a3afc0"
-ALFA_TEST_SHA256 = "65a94a14db655c4a695bde38653b7e8884b071cded604ee05e62d7a61ea44c35"
+ALFA_TEST_SHA256 = "69bb88d7d4b5f6c19dcbfe3cc56f7ce00f314d6759882e97ee4b637d1357df40"
+# Content hash of the 300 loaded test rows exactly as eval_nl2bash.nl2sh_data
+# builds them: {"index", "nl", "bash", "bash2", "difficulty"}.
+ALFA_TEST_ROWS_SHA256 = "fba60f519455c8c5bd7a54294618360f531ba5c0e537f0e0a19207d7fe0f8510"
 
 EXPECTED_COUNTS = {
     ("nl2bash", "train"): 8090,
@@ -178,7 +186,11 @@ def download_sources(
                     },
                 },
                 "license": "MIT",
-                "notes": "InterCode-ALFA uses test.csv as its 300-prompt / 600-command benchmark.",
+                "notes": (
+                    "Revision aa717c64 is the test split used by icalfa 0.3.6; "
+                    "InterCode-ALFA uses test.csv as its 300-prompt / 600-command benchmark. "
+                    "Train has 40,639 rows and is byte-identical at aa717c64 and a99cb578."
+                ),
             },
         ]
     }
@@ -226,9 +238,33 @@ def load_nl2bash_splits(raw_dir: str | Path) -> dict[str, list[Record]]:
     return result
 
 
+def _alfa_rows_sha256(rows: list[dict[str, str]]) -> str:
+    """Content hash matching eval_nl2bash.nl2sh_data.rows_sha256 for test rows."""
+    payload = [
+        {
+            "index": index,
+            "nl": str(row.get("nl", "")).strip(),
+            "bash": str(row.get("bash", "")).strip(),
+            "bash2": str(row.get("bash2", "")).strip(),
+            "difficulty": int(str(row.get("difficulty", "")).strip()),
+        }
+        for index, row in enumerate(rows)
+    ]
+    return hashlib.sha256(
+        json.dumps(payload, sort_keys=True, ensure_ascii=False).encode("utf-8")
+    ).hexdigest()
+
+
 def _load_alfa_csv(path: Path, split: str) -> list[Record]:
     with path.open("r", encoding="utf-8", newline="") as handle:
         rows = list(csv.DictReader(handle))
+    if split == "test":
+        actual = _alfa_rows_sha256(rows)
+        if actual != ALFA_TEST_ROWS_SHA256:
+            raise RuntimeError(
+                "ALFA test rows do not match the icalfa 0.3.6 test content\n"
+                f"  expected {ALFA_TEST_ROWS_SHA256}\n  actual   {actual}"
+            )
     records: list[Record] = []
     for index, row in enumerate(rows):
         nl = str(row.get("nl", "")).strip()

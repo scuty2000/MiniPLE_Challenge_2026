@@ -12,6 +12,14 @@ import bashlex
 from .chat import ChatTemplate, DEFAULT_INSTRUCTION, load_tokenizer
 from .common import git_revision, sha256_file, utc_now, write_json, write_jsonl
 from .decontaminate import Decontaminator, decontaminate, deduplicate_exact_pairs
+from .eval_exclusion import (
+    DEFAULT_EVAL_SPLITS_DIR,
+    EvalHeldout,
+    eval_heldout_records,
+    eval_split_provenance,
+    exclude_eval_splits,
+    load_eval_split_ids,
+)
 from .sources import Record, load_all_sources
 from .text import first_utility, has_placeholder
 
@@ -27,6 +35,7 @@ class PipelineConfig:
     max_prompt_chars: int | None = None
     max_seq_len: int = 2048
     instruction: str = DEFAULT_INSTRUCTION
+    eval_splits_dir: str | None = None
 
 
 def _stable_order(record: Record, seed: int) -> str:
@@ -210,6 +219,17 @@ def build_dataset(
     test_alfa = sorted(alfa_test, key=lambda item: item.id)
     test_nl2bash = sorted(nl2bash_test, key=lambda item: item.id)
 
+    eval_splits_dir = (
+        Path(config.eval_splits_dir)
+        if config.eval_splits_dir
+        else DEFAULT_EVAL_SPLITS_DIR
+    )
+    if not eval_splits_dir.is_absolute():
+        eval_splits_dir = Path(__file__).resolve().parents[1] / eval_splits_dir
+    eval_ids = load_eval_split_ids(eval_splits_dir)
+    eval_heldout = eval_heldout_records(alfa_train, eval_ids)
+    eval_index = EvalHeldout(eval_heldout)
+
     # Dev must not overlap either test set. NL2Bash official dev is already
     # disjoint from NL2Bash test; this also removes the ALFA-test overlap.
     dev_decontaminator = Decontaminator(
@@ -220,10 +240,15 @@ def build_dataset(
         min_length_ratio=config.min_length_ratio,
     )
     dev, dev_removals = decontaminate(nl2bash_dev, dev_decontaminator)
+    # Model selection must also stay away from the eval validation content.
+    dev, dev_eval_removals = exclude_eval_splits(dev, eval_index, eval_ids)
     dev = sorted(dev, key=lambda item: item.id)
 
     heldout = dev + test_alfa + test_nl2bash
     train_raw = sorted(nl2bash_train + alfa_train, key=lambda item: item.id)
+    train_rows_before_eval = len(train_raw)
+    # Remove the eval ids themselves and every NL/command duplicate of them.
+    train_raw, train_eval_removals = exclude_eval_splits(train_raw, eval_index, eval_ids)
 
     strict_decontaminator = Decontaminator(
         heldout,
@@ -317,6 +342,26 @@ def build_dataset(
             "control_matched_assistant_tokens": control_tokens,
             "control_target_assistant_tokens": curated_assistant_tokens,
             "control_delta_tokens": control_tokens - curated_assistant_tokens,
+        },
+        "eval_split_exclusion": {
+            **eval_split_provenance(eval_ids, splits_dir=eval_splits_dir),
+            "heldout_rows": len(eval_heldout),
+            "train": {
+                "rows_before": train_rows_before_eval,
+                "removed": len(train_eval_removals),
+                "kept": train_rows_before_eval - len(train_eval_removals),
+                "by_reason": dict(
+                    sorted(Counter(row["reason"] for row in train_eval_removals).items())
+                ),
+                "removals": train_eval_removals,
+            },
+            "dev": {
+                "removed": len(dev_eval_removals),
+                "by_reason": dict(
+                    sorted(Counter(row["reason"] for row in dev_eval_removals).items())
+                ),
+                "removals": dev_eval_removals,
+            },
         },
         "decontamination": {
             "dev": {
