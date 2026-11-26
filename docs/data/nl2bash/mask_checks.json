@@ -1,0 +1,41 @@
+[
+  {
+    "assistant_end_id": 32763,
+    "assistant_loss_tokens": 29,
+    "assistant_ones": true,
+    "assistant_start_id": 32762,
+    "content_tokens": 28,
+    "first_assistant_id": 892,
+    "first_target_after_assistant_start": 892,
+    "id": "alfa:train:000001",
+    "labels_ignored": true,
+    "last_target_before_end": 32763,
+    "prefix_zeros": true
+  },
+  {
+    "assistant_end_id": 32763,
+    "assistant_loss_tokens": 8,
+    "assistant_ones": true,
+    "assistant_start_id": 32762,
+    "content_tokens": 7,
+    "first_assistant_id": 463,
+    "first_target_after_assistant_start": 463,
+    "id": "alfa:train:000004",
+    "labels_ignored": true,
+    "last_target_before_end": 32763,
+    "prefix_zeros": true
+  },
+  {
+    "assistant_end_id": 32763,
+    "assistant_loss_tokens": 2,
+    "assistant_ones": true,
+    "assistant_start_id": 32762,
+    "content_tokens": 1,
+    "first_assistant_id": 15261,
+    "first_target_after_assistant_start": 15261,
+    "id": "alfa:train:000007",
+    "labels_ignored": true,
+    "last_target_before_end": 32763,
+    "prefix_zeros": true
+  }
+]
