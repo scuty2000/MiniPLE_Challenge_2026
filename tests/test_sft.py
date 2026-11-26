@@ -646,6 +646,27 @@ class EpochBoundaryTests(unittest.TestCase):
 
 @unittest.skipIf(torch is None, "torch not installed")
 class BackendTests(unittest.TestCase):
+    def test_choose_device_indexes_bare_cuda(self):
+        if not torch.cuda.is_available():
+            self.skipTest("CUDA is not available")
+        device = train_sft.choose_device("cuda")
+        self.assertEqual(device.type, "cuda")
+        self.assertIsNotNone(device.index)
+
+    def test_auto_loss_falls_back_to_chunked(self):
+        cfg = copy.deepcopy(tiny_model().cfg)
+        cfg.attn_backend = "sdpa"
+        cfg.loss_backend = "auto"
+        with patch.object(train_sft, "_liger_available", return_value=False), patch.object(
+            train_sft.MiniPLE,
+            "_torch_memory_efficient_ce_available",
+            return_value=False,
+        ):
+            record = train_sft.resolve_backends(
+                cfg, torch.device("cpu"), torch.float32
+            )
+        self.assertEqual(record["loss_backend"], "chunked")
+
     def test_resolve_explicit_and_auto_backends_on_cpu(self):
         cfg = copy.deepcopy(tiny_model().cfg)
         cfg.attn_backend = "auto"

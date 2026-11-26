@@ -194,13 +194,18 @@ def _jsonable(value: Any) -> Any:
 
 
 def choose_device(spec: str):
-    if spec != "auto":
-        return torch.device(spec)
-    if torch.cuda.is_available():
-        return torch.device("cuda")
-    if hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
-        return torch.device("mps")
-    return torch.device("cpu")
+    if spec == "auto":
+        if torch.cuda.is_available():
+            device = torch.device("cuda")
+        elif hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
+            device = torch.device("mps")
+        else:
+            device = torch.device("cpu")
+    else:
+        device = torch.device(spec)
+    if device.type == "cuda" and device.index is None:
+        device = torch.device("cuda", torch.cuda.current_device())
+    return device
 
 
 def cuda_device_index(device) -> int:
@@ -274,19 +279,21 @@ def resolve_backends(cfg, device, dtype) -> dict[str, Any]:
     requested_loss = cfg.loss_backend
     liger_ok = _liger_available() and device.type == "cuda"
     torch_ok = MiniPLE._torch_memory_efficient_ce_available()
-    if requested_loss in {"auto", "liger"} and liger_ok:
+    if requested_loss == "liger":
+        if not liger_ok:
+            raise ValueError("--loss-backend liger requires CUDA and the Liger Kernel")
         loss_backend = "liger"
-    elif requested_loss == "liger":
-        raise ValueError("--loss-backend liger requires CUDA and the Liger Kernel")
-    elif requested_loss in {"auto", "torch"} and torch_ok:
-        loss_backend = "torch"
     elif requested_loss == "torch":
-        raise ValueError(
-            "--loss-backend torch requires PyTorch's memory-efficient "
-            "linear_cross_entropy API; use --loss-backend chunked instead"
-        )
+        if not torch_ok:
+            raise ValueError(
+                "--loss-backend torch requires PyTorch's memory-efficient "
+                "linear_cross_entropy API; use --loss-backend chunked instead"
+            )
+        loss_backend = "torch"
     elif requested_loss == "chunked":
         loss_backend = "chunked"
+    elif requested_loss == "auto":
+        loss_backend = "liger" if liger_ok else "torch" if torch_ok else "chunked"
     else:  # pragma: no cover - MiniPLEConfig validates this
         raise ValueError(f"Unknown loss backend {requested_loss!r}")
 
