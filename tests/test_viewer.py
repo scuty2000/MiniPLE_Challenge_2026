@@ -236,5 +236,22 @@ class ExplorerPageTests(unittest.TestCase):
         )
 
 
+@unittest.skipIf(AppTest is None, "Streamlit not installed")
+class RecipePageTests(unittest.TestCase):
+    def test_recipe_page_names_both_training_groups(self) -> None:
+        page = AppTest.from_file(
+            ROOT / "app_pages" / "5_ricetta_gruppi.py", default_timeout=30
+        ).run()
+        self.assertFalse(page.exception)
+        text = " ".join(
+            [item.value for item in page.title]
+            + [item.value for item in page.markdown]
+            + [item.value for item in page.caption]
+            + [item.value for item in page.subheader]
+        )
+        self.assertIn("train_curated", text)
+        self.assertIn("train_control_matched", text)
+
+
 if __name__ == "__main__":
     unittest.main()
