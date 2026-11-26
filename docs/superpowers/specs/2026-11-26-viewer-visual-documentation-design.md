@@ -99,11 +99,31 @@ L'entrypoint controlla `data/nl2bash/processed/split_manifest.json`. Se manca,
 mostra il messaggio già presente e i comandi `download` / `build`, poi
 `st.stop()`. Le pagine non devono fallire con traceback.
 
+### Allineamento tra build locale e analisi
+
+La build locale è la fonte autorevole per conteggi, hash e righe degli split.
+`docs/data/nl2bash/analysis.json` è un artefatto derivato e contiene uno
+snapshot del manifest con cui è stato prodotto.
+
+- `viewer_data.check_alignment()` confronta gli SHA256 degli split nello
+  snapshot di `analysis.json` con quelli del manifest locale.
+- Se coincidono, la pagina 3 può mostrare sovrapposizioni, soglie e controlli
+  di leakage.
+- Se non coincidono, l'app mostra un avviso persistente e la pagina 3 omette i
+  numeri derivati dall'analisi, mostrando solo la tabella degli split locali e
+  il comando `python prepare_nl2bash_data.py analyze`.
+- Se `analysis.json` manca, stesso comportamento: la documentazione di base
+  resta disponibile, le sezioni derivate no.
+- Il controllo non modifica né rigenera i dati; è solo un guardrail di
+  coerenza.
+
 ## Contenuto delle pagine
 
 ### 1. Panoramica
 
 - Titolo, sottotitolo e stato: “documentazione dei dati, sola lettura”.
+  Un badge di stato distingue “build e analisi allineati” da “analisi da
+  rigenerare”.
 - Quattro metriche: sorgenti, coppie grezze, split finali, controlli di
   leakage.
 - Schema del flusso: fonti → verifica hash → inventario → decontaminazione →
@@ -117,12 +137,14 @@ mostra il messaggio già presente e i comandi `download` / `build`, poi
 - Perché due fonti: NL2Bash è il riferimento storico; InterCode-ALFA aggiunge
   dati e un test verificato, ma il suo train è contaminato.
 - Schede per NL2Bash, InterCode-ALFA e tokenizer con licenza, revisione,
-  SHA256, ruolo e conteggi grezzi.
+  SHA256, ruolo e conteggi grezzi. Per il tokenizer la licenza non è
+  dichiarata nel repository: la scheda dice “asset dell'assignment, licenza
+  non specificata” e riporta la revisione upstream, senza inventare una
+  licenza.
 - Tabella degli split grezzi con righe, prompt unici, comandi unici.
-- Nota di preprocessing: 16 prompt e 13 comandi ALFA trimmati; nessun test
-  modificato.
-- “Cosa non usiamo e perché”: NLC2CMD, tldr, Stack e dati sintetici restano
-  fuori da questa pipeline.
+- Nota qualitativa di preprocessing: una piccola quota di campi ALFA è stata
+  trimmmata; nessun test è stato modificato. I conteggi esatti restano nel
+  documento canonico, non vengono ricopiati nella UI.
 
 ### 3. Contaminazione e split
 
@@ -130,7 +152,9 @@ mostra il messaggio già presente e i comandi `download` / `build`, poi
   ALFA train contiene molto test NL2Bash; ALFA train e ALFA test condividono
   comandi.
 - Tabella delle sovrapposizioni con righe coinvolte, prompt/comandi unici,
-  match esatti e near-duplicate.
+  match esatti e near-duplicate. Se l'analisi non è allineata al build locale,
+  questa sezione e il grafico non vengono mostrati: compare invece l'avviso e
+  il comando per rigenerare `analysis.json`.
 - Grafico della sensibilità alla soglia per ALFA train vs ALFA test e vs test
   NL2Bash.
 - Policy: decontaminazione rigorosa, variante permissiva conservata,
@@ -212,6 +236,8 @@ mostra il messaggio già presente e i comandi `download` / `build`, poi
 - Test `AppTest` in `tests/test_viewer.py` (skip se Streamlit non è
   installato): entrypoint, tutte le pagine, cambio split, ricerca, dettaglio,
   comando B ALFA, assenza di eccezioni.
+- Test del guardrail di allineamento: manifest e snapshot coerenti passano;
+  uno SHA256 alterato produce l'avviso e nasconde le sezioni derivate.
 - Verifica manuale con il server Streamlit e agent API su una porta locale:
   `status: ready`, nessuna eccezione, log senza warning.
 - Controllo che i numeri mostrati coincidano con il manifest e che nessuna
@@ -226,6 +252,9 @@ mostra il messaggio già presente e i comandi `download` / `build`, poi
   restano nei documenti canonici.
 - **Peso del manifest**: estrarre solo i campi necessari e non mostrare le
   liste di duplicati.
+- **Analisi stantia**: il guardrail di allineamento impedisce di mescolare
+  numeri di build diverse; la pagina 3 degrada in modo esplicito invece di
+  mostrare dati dubbi.
 - **Confusione tra documento e risultato**: badge “dati”, “pipeline”,
   “esperimento proposto”; nessuna pagina deve sembrare un risultato di
   addestramento.
