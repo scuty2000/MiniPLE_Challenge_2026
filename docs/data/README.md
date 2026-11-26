@@ -72,6 +72,20 @@ tokens and `assistant_end`. An SFT loader must shift targets one position right
 (`input_ids[:-1]` against `labels[1:]`). The tokenizer's special-token IDs and the
 mask boundaries are validated by the tests.
 
+## Dataset viewer
+
+A small read-only Streamlit viewer is available at `viewer.py`. It lets you browse
+every generated split, filter by source/utility/difficulty or search prompts and
+commands, inspect the chat rendering, and see the exact token-level loss mask.
+
+```bash
+pip install -r requirements-viewer.txt
+streamlit run viewer.py
+```
+
+By default it reads `data/nl2bash/processed/`; set `NL2BASH_DATA_DIR` to point at a
+different processed directory. The viewer does not modify the splits.
+
 ## Reproduce
 
 Use the `fds-competition` environment and the pinned dependencies in
