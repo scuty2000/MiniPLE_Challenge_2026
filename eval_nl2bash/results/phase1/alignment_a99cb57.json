@@ -1,0 +1,89 @@
+{
+  "n_hf": 300,
+  "n_icalfa": 300,
+  "fields": {
+    "nl~query": {
+      "exact": 297,
+      "whitespace_only": 0,
+      "different": 3,
+      "mismatches": [
+        {
+          "index": 150,
+          "kind": "different",
+          "hf": "Create a symbolic link named FooBar in the /testbed/dir3/subdir1/subsubdir1 directory to the root directory /",
+          "icalfa": "Create a symbolc link in the /testbed/dir3/subdir1/subsubdir1/FooBar to root folder"
+        },
+        {
+          "index": 190,
+          "kind": "different",
+          "hf": "Create a symbolic link named folder1 in the /system directory to the root folder /",
+          "icalfa": "Create a symbolc link in the /system/folder1 to root folder"
+        },
+        {
+          "index": 284,
+          "kind": "different",
+          "hf": "Sort the lines of textfile1.txt in reverse alphabetical order and save the result to a new file named textfile1_reverse_sorted.txt",
+          "icalfa": "Sort the lines of textfile1.txt in reverse alphabetical order and save the result to a new file"
+        }
+      ]
+    },
+    "bash~gold": {
+      "exact": 298,
+      "whitespace_only": 0,
+      "different": 2,
+      "mismatches": [
+        {
+          "index": 38,
+          "kind": "different",
+          "hf": "echo -n 'hello' | base64",
+          "icalfa": "echo 'hello' | base64"
+        },
+        {
+          "index": 100,
+          "kind": "different",
+          "hf": "awk 'length < 20' setup_nl2b_fs_1.sh",
+          "icalfa": "awk 'length < 40' setup_nl2b_fs_1.sh"
+        }
+      ]
+    },
+    "bash2~gold2": {
+      "exact": 298,
+      "whitespace_only": 0,
+      "different": 2,
+      "mismatches": [
+        {
+          "index": 38,
+          "kind": "different",
+          "hf": "printf 'hello' | openssl enc -base64",
+          "icalfa": "echo 'hello' | openssl enc -base64"
+        },
+        {
+          "index": 100,
+          "kind": "different",
+          "hf": "grep -v '^.\\{20,\\}' setup_nl2b_fs_1.sh",
+          "icalfa": "grep -v '^.\\{40,\\}' setup_nl2b_fs_1.sh"
+        }
+      ]
+    },
+    "difficulty~difficulty": {
+      "exact": 300,
+      "whitespace_only": 0,
+      "different": 0,
+      "mismatches": []
+    }
+  },
+  "aligned": false,
+  "best_shift_diagnostic": 0,
+  "dataset": {
+    "id": "westenfelder/NL2SH-ALFA",
+    "revision": "a99cb5784cf5c2a42b1cc26c1903d9c3b35206ba",
+    "test_rows_sha256": "3c00bc2fd7b791e970dd3a81dea7d9b54b2634324a396dc4ba9d0bc05e71054c"
+  },
+  "icalfa": {
+    "package_dir": "site-packages/icalfa",
+    "version": "0.3.6",
+    "matches_release_0_3_6": true,
+    "mismatched_files": [],
+    "missing_files": []
+  }
+}
