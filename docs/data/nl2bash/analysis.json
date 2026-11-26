@@ -8,6 +8,7 @@
   "final_leakage_checks": {
     "dev_vs_test_alfa": 0,
     "dev_vs_test_nl2bash": 0,
+    "train_clean_vs_dev": 0,
     "train_clean_vs_test_alfa": 0,
     "train_clean_vs_test_nl2bash": 0,
     "train_control_matched_vs_test_alfa": 0,
@@ -15,7 +16,7 @@
     "train_curated_vs_test_alfa": 0,
     "train_curated_vs_test_nl2bash": 0
   },
-  "generated_at": "2026-11-26T15:45:41+00:00",
+  "generated_at": "2026-11-26T15:59:43+00:00",
   "inventories": {
     "alfa_test": {
       "command_chars": {
@@ -450,7 +451,7 @@
   },
   "leakage_pass": true,
   "manifest": {
-    "code_revision": "62d70d65557893fe40af6ea3567d2d55c97654ea-dirty",
+    "code_revision": "25f1663f56b7ae20b89308bfc47b6e0cc9ba8603",
     "config": {
       "command_threshold": 0.9,
       "instruction": "Write a bash command for: ",
@@ -70183,7 +70184,7 @@
       ],
       "train_strict_removed": 5267
     },
-    "generated_at": "2026-11-26T15:21:02+00:00",
+    "generated_at": "2026-11-26T15:52:45+00:00",
     "out_dir": "/home/scutigliani/Desktop/università/miniple_challenge/data/nl2bash/processed",
     "raw_counts": {
       "alfa_test": 300,
