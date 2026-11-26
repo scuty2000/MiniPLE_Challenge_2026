@@ -1,7 +1,7 @@
 # Viewer come documentazione visiva dei dati
 
 Data: 2026-11-26
-Stato: design proposto, in attesa di approvazione
+Stato: implementato — 2026-11-26
 
 ## Intento
 

@@ -72,19 +72,29 @@ tokens and `assistant_end`. An SFT loader must shift targets one position right
 (`input_ids[:-1]` against `labels[1:]`). The tokenizer's special-token IDs and the
 mask boundaries are validated by the tests.
 
-## Dataset viewer
+## Visual data documentation
 
-A small read-only Streamlit viewer is available at `viewer.py`. It lets you browse
-every generated split, filter by source/utility/difficulty or search prompts and
-commands, inspect the chat rendering, and see the exact token-level loss mask.
+`viewer.py` is a read-only, six-page Streamlit app that documents the dataset
+and lets you inspect every generated split. The pages cover the overview and
+pipeline, the sources, contamination and split policy, the interactive
+explorer, the training recipe and control group, and reproducibility and
+limitations.
 
 ```bash
 pip install -r requirements-viewer.txt
 streamlit run viewer.py
 ```
 
-By default it reads `data/nl2bash/processed/`; set `NL2BASH_DATA_DIR` to point at a
-different processed directory. The viewer does not modify the splits.
+The app reads `data/nl2bash/processed/` and the committed analysis under
+`docs/data/nl2bash/`. Run `python prepare_nl2bash_data.py download` and
+`python prepare_nl2bash_data.py build` first; run
+`python prepare_nl2bash_data.py analyze` to populate the analysis-derived
+sections of the contamination page. If the analysis is missing or stale, the
+app keeps the local split tables and warns instead of showing unverified
+numbers. Set `NL2BASH_DATA_DIR` to point at a different processed directory.
+The viewer does not modify the splits.
+
+Design: [viewer visual documentation design](../superpowers/specs/2026-11-26-viewer-visual-documentation-design.md).
 
 ## Reproduce
 
