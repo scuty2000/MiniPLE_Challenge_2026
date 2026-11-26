@@ -40,8 +40,11 @@ def ids_hash(ids: Sequence[int]) -> str:
 # ------------------------------------------------------------------ SFT
 
 def sft_prefix_fallback(tmpl, tok, nl: str) -> list[int]:
-    """TODO(render_prompt): replace with ChatTemplate.render_prompt once it lands."""
-    enc = tmpl.encode(tok, nl, "x")
+    """TODO(render_prompt): replace with ChatTemplate.render_prompt once it lands.
+
+    encode() does not strip; training text is stripped at load, so strip here.
+    """
+    enc = tmpl.encode(tok, nl.strip(), "x")
     enc = {k: list(enc[k]) for k in ("input_ids", "labels", "loss_mask")}
     check_encoding(enc)
     ids = enc["input_ids"]
@@ -52,7 +55,7 @@ def sft_prefix_fallback(tmpl, tok, nl: str) -> list[int]:
 
 
 def _render_prompt_ids(tmpl, tok, nl: str) -> list[int]:
-    rendered = tmpl.render_prompt(nl)
+    rendered = tmpl.render_prompt(nl.strip())
     if isinstance(rendered, dict):
         rendered = rendered["input_ids"]
     if isinstance(rendered, str):

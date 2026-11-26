@@ -86,3 +86,29 @@ was blocked by the session's permission policy, so nothing was pushed.
 - **Needs a GPU:** generation, masked loss, `val_curve`, and the retention runs.
 - **Needs Docker:** icalfa scoring.
 - **No numbers yet:** no base or SFT result exists.
+
+## 2026-11-26: `feature/data` available, ChatTemplate checked
+
+`feature/data` is at `abdb70ba6e1d403a108b4003921e7606098dc799`. It is checked out detached and
+read-only at `../miniple-data`, with `PYTHONDONTWRITEBYTECODE=1`. The worktree stayed clean;
+`data_pipeline/chat.py` has sha256 `86d2de38…8d77`.
+
+| # | What | Result |
+|---|---|---|
+| 25 | `chat.py` vs the brief | Match: instruction `"Write a bash command for: "`, ids 32759–32763 (asserted by `load_tokenizer`), mask 0 up to and including `<|assistant_start|>` and 1 on command + `<|assistant_end|>`, labels −1 elsewhere. **Differences:** (a) `encode()` does **not** `.strip()` `nl`/`bash`; the pipeline strips at load (`data_pipeline/sources.py`); (b) `render_prompt` does not exist; (c) inputs containing special-token strings raise `ValueError` |
+| 26 | Real-template tests, first run | 1 failure: `' wc -l a.txt '` was not stripped (difference (a)). Fixed by stripping at our call sites (`masked_loss.encode_rows`, `prompting.sft_prefix_fallback` / `_render_prompt_ids`), which matches both the brief and the pipeline |
+| 27 | Token-count cross-check vs `docs/data/nl2bash/provenance.md` | Our encode of the ALFA test at their revision `a99cb57`: 15,041 input and 6,301 assistant tokens, **identical** to their `test_alfa`. At our pinned `aa717c6`: 15,023 / 6,299 (5 revised rows). No test row has leading/trailing whitespace |
+| 28 | All tests with the real template | 52 run: 51 pass, 1 skipped (`render_prompt` absent). The fallback prefix equals the training prefix up to `<|assistant_start|>` on all 300 test rows |
+
+**Open issue: two different split policies.**
+
+- **Theirs:** `feature/data` builds its own splits from NL2Bash official train/dev/test plus ALFA
+  train. `dev` is NL2Bash official `dev.json`, 573 rows, decontaminated against both tests. The
+  training arms (`train_clean`, `train_curated`, `train_control_matched`, …) are deduplicated and
+  decontaminated against `dev`, `test_alfa` and `test_nl2bash`, using prompt 5-gram Jaccard 0.80,
+  command 0.90 and a length-ratio guard.
+- **Ours:** neither `splits/val_ids.json` nor `splits/train_exclude_ids.json` is used.
+
+The 1,000 ALFA-train validation pairs are therefore very likely inside their training arms.
+Their test decontamination is also looser than ours (0.7 / 0.7 on 3-grams). The SFT
+checkpoint format is still unknown, because `feature/data` has no trainer.

@@ -167,8 +167,7 @@ class RealTemplateTests(unittest.TestCase):
         from eval_nl2bash import masked_loss
 
         for nl, bash in self.examples():
-            enc = self.tmpl.encode(self.tok, nl, bash)
-            enc = {k: list(enc[k]) for k in ("input_ids", "labels", "loss_mask")}
+            enc = masked_loss.encode_rows(self.tmpl, self.tok, [{"nl": nl, "bash": bash}])[0]
             common.check_encoding(enc)
             x, y = masked_loss.shift(enc)
             sup = [i for i, t in enumerate(y) if t != -1]

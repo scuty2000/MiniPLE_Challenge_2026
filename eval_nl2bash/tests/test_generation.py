@@ -148,8 +148,12 @@ class RealTemplatePrefixTests(unittest.TestCase):
         tmpl, tok = REAL
         for row in nl2sh_data.load_test():
             ids = prompting.sft_prefix_fallback(tmpl, tok, row["nl"])
-            full = list(tmpl.encode(tok, row["nl"], row["bash"])["input_ids"])
+            full = list(tmpl.encode(tok, row["nl"].strip(), row["bash"].strip())["input_ids"])
             self.assertEqual(full[: len(ids)], ids)  # byte-identical to the training prefix
+            self.assertEqual(len(ids), full.index(common.ASSISTANT_START) + 1)
+        # padding spaces around nl must not change the prefix (training text is stripped)
+        self.assertEqual(prompting.sft_prefix_fallback(tmpl, tok, "  list files \n"),
+                         prompting.sft_prefix_fallback(tmpl, tok, "list files"))
 
     @unittest.skipIf(REAL is None or not hasattr(REAL[0], "render_prompt"),
                      "ChatTemplate.render_prompt not available yet")
