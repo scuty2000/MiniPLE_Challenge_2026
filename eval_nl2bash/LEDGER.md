@@ -40,3 +40,24 @@ The test rows changed after icalfa 0.3.6. icalfa still scores with the old `gold
 **Not run yet:** `setup_linux.sh`, Docker image builds, Ollama, and the judge validation
 (`validate_benchmark score`). None of these can run on the macOS host: there is no Linux,
 Docker is not running, and there is no CUDA.
+
+## 2026-11-26: phase 2, leakage and validation split (macOS, CPU)
+
+| # | What | Command | Result |
+|---|---|---|---|
+| 9 | Explore train | ad-hoc script (normalized counts) | 40,639 rows. Unique normalized nl: 38,877; unique commands: 40,279. 2,502 rows share their nl with another row and 673 share their command. Junk commands are present (`q`, `?`, `<Space>`, `p`, …, from tldr key bindings) |
+| 10 | Test-to-train similarity bands (char 3-gram Jaccard, max over train for each test field) | ad-hoc script | nl: only 3 tasks ≥ 0.9 (case-only duplicates), 1 in [0.8, 0.9), 6 in [0.7, 0.8). bash: 34 ≥ 0.9, 2 in [0.8, 0.9), 8 in [0.7, 0.8) |
+| 11 | Inspect **every** pair in [0.7, 0.8) (nl and cmd) | ad-hoc script | nl: true paraphrases are mixed with different tasks. cmd: mostly flag variants. Thresholds chosen: 0.7 / 0.7. Counts per threshold are in `splits/README.md` |
+| 12 | First `make_splits` run | `python -m eval_nl2bash.make_splits --out-dir eval_nl2bash/splits` | **Failed**: `KeyError: 'test_index'`. The exclusion dict aliased the test-hit lists, so validation matches leaked into them. Fixed by copying the lists; regression test added (`test_build_keeps_test_and_val_evidence_apart`) |
+| 13 | `make_splits` (final) | same | 136 test-leak ids (53 test tasks touched), 1,000 validation ids from 37,594 candidates (seed 1337), and 1,713 more ids that are near duplicates of validation pairs (385/1,000 validation pairs have ≥1). Exclusion total: 1,849. Training: 37,790 rows. ~40 s |
+| 14 | Spot-check the validation near duplicates (16 random matches) | ad-hoc script | Template variants, e.g. ".jpg"/".tmp", "0 and 10000"/"1 and 10000". Rule kept |
+| 15 | Unit tests | `python -m unittest eval_nl2bash.tests.test_splits eval_nl2bash.tests.test_icalfa_scorer` | 24/24 pass |
+
+Split file hashes (`eval_nl2bash/splits/SHA256SUMS`):
+
+- `val_ids.json`: `9edc2faf548cbf0e0f231b5452a058f297ccc8d5444623317d78cc80433bbef7`
+- `train_exclude_ids.json`: `300c27e090944332d9fcb27ba405f8e8f24ce0e250f3f142240d6e04fef9b4ab`
+- `leakage_report.json`: `f86b34ed367eb145f160bf4a6ab4941f51b60e410d4d91dc01b5779826507439`
+
+**Deliberate addition to the brief:** rule 4 also excludes near duplicates of the validation
+pairs from training, not only exact matches. The rationale is in `splits/README.md`.

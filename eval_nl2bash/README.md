@@ -11,6 +11,18 @@ files connect them:
 
 `LEDGER.md` records every attempt, including failed ones.
 
+## Phase 2: leakage and validation split
+
+`leakage.py` (exact and near-duplicate matching) and `make_splits.py` produce the frozen files
+in `splits/`. The rules, thresholds and numbers are in [`splits/README.md`](splits/README.md).
+The training set is all train ids minus `splits/val_ids.json` minus
+`splits/train_exclude_ids.json`, at the pinned dataset revision.
+
+```bash
+python -m eval_nl2bash.make_splits --out-dir eval_nl2bash/splits
+python -m unittest eval_nl2bash.tests.test_splits -v
+```
+
 ## Phase 1: the InterCode-ALFA benchmark
 
 ### Benchmark facts this code relies on
