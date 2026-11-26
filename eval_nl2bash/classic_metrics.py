@@ -63,7 +63,7 @@ def syntax_valid(cmd: str, timeout: float = 10.0) -> tuple[bool, str]:
 def score_rows(rows: list[dict], lint) -> list[dict]:
     scored = []
     for r in rows:
-        golds = [r["bash"], r["bash2"]]
+        golds = [g for g in (r["bash"], r.get("bash2")) if g]  # NL2Bash test has one gold
         pred = r["prediction"]
         valid, err = syntax_valid(pred)
         item = {"index": r["index"], "difficulty": r.get("difficulty"),
@@ -76,6 +76,7 @@ def score_rows(rows: list[dict], lint) -> list[dict]:
                          "string_match": int(lint.string_match(gold_asts, pred_ast)),
                          "pred_parsed": int(pred_ast is not None),
                          "gold_parsed": [int(a is not None) for a in gold_asts],
+                         "n_golds": len(golds),
                          "pred_utilities": sorted(lint.utilities(pred_ast)),
                          "gold_utilities": [sorted(lint.utilities(a)) for a in gold_asts]})
         scored.append(item)
@@ -90,7 +91,7 @@ def summarize(scored: list[dict]) -> dict:
         return {m: summarize_binary([r[m] for r in rows]) for m in METRICS if rows and m in rows[0]}
 
     out = {"overall": block(scored), "by_difficulty": {}}
-    for d in sorted({r["difficulty"] for r in scored}):
+    for d in sorted({r["difficulty"] for r in scored if r["difficulty"] is not None}):
         out["by_difficulty"][str(d)] = block([r for r in scored if r["difficulty"] == d])
     if scored and "gold_utilities" in scored[0]:
         # bashlint's grammar knows 124 utilities; on other golds the template

@@ -1,7 +1,11 @@
-"""Greedy batched generation of Bash predictions for the 300 test tasks (phase 4).
+"""Greedy batched generation of Bash predictions (phase 4).
 
     python -m eval_nl2bash.generate_predictions --checkpoint C.pt --model-kind sft \
-        --out runs/<run>/predictions.jsonl
+        --test alfa --out runs/<run>/predictions.jsonl
+
+--test alfa     the 300 ALFA tasks exactly as icalfa scores them (aa717c6), primary
+--test nl2bash  feature/data's frozen NL2Bash official test (606), secondary;
+                scored offline only (exact match, bash -n, bashlint template)
 
 Decoding (identical for base and SFT): greedy (temperature 0), max_new_tokens
 128, KVGenerator (BF16, FlashAttention, compiled CUDA-graph decode).
@@ -33,7 +37,7 @@ from typing import Callable, Sequence
 
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from eval_nl2bash import common, nl2sh_data, prompting
+from eval_nl2bash import common, data_splits, nl2sh_data, prompting
 
 MAX_NEW_TOKENS = 128
 
@@ -130,6 +134,9 @@ def main() -> int:
     parser.add_argument("--checkpoint", type=Path, required=True)
     parser.add_argument("--model-kind", choices=["sft", "base"], required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--test", choices=["alfa", "nl2bash"], default="alfa")
+    parser.add_argument("--data-dir", type=Path, default=None,
+                        help="feature/data processed splits (for --test nl2bash)")
     parser.add_argument("--model-name", default=None, help="label stored in each row")
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--max-new-tokens", type=int, default=MAX_NEW_TOKENS)
@@ -145,7 +152,16 @@ def main() -> int:
 
     if not torch.cuda.is_available():
         parser.error("Generation requires CUDA and FlashAttention (KVGenerator)")
-    rows = nl2sh_data.load_test()[: args.limit]
+    if args.test == "alfa":
+        rows = nl2sh_data.load_test()
+        test_info = {"test": "alfa_icalfa", "revision": nl2sh_data.DATASET_REVISION,
+                     "rows_sha256": nl2sh_data.rows_sha256(rows)}
+    else:
+        rows = [{"index": r["index"], "id": r["id"], "nl": r["nl"], "bash": r["bash"],
+                 "bash2": None, "difficulty": None}
+                for r in data_splits.load_split("test_nl2bash", args.data_dir)]
+        test_info = data_splits.split_info("test_nl2bash")
+    rows = rows[: args.limit]
     if args.model_kind == "sft":
         tmpl, tok = common.load_template_and_tokenizer(args.tokenizer)
     else:
@@ -184,7 +200,8 @@ def main() -> int:
             counts["multiline"] += p["multiline"]
             counts["empty"] += p["prediction"] == ""
             handle.write(json.dumps({
-                "index": row["index"], "nl": row["nl"], "bash": row["bash"], "bash2": row["bash2"],
+                "index": row["index"], "id": row.get("id"), "test": test_info.get("test", test_info.get("split")),
+                "nl": row["nl"], "bash": row["bash"], "bash2": row["bash2"],
                 "difficulty": row["difficulty"], "prediction": p["prediction"],
                 "raw_output": p["raw_output"], "no_stop": p["no_stop"], "multiline": p["multiline"],
                 "stop_reason": p["stop_reason"], "model": name,
@@ -193,7 +210,7 @@ def main() -> int:
                 ensure_ascii=False) + "\n")
     meta = {"argv": sys.argv, "model_kind": args.model_kind, "model": name, **info,
             "n": len(rows), "limit": args.limit, "counts": counts, "decoding": decoding,
-            "prompt": prompt_info, "dataset_revision": nl2sh_data.DATASET_REVISION,
+            "prompt": prompt_info, "test_set": test_info,
             "predictions_sha256": hashlib.sha256(args.out.read_bytes()).hexdigest(),
             "seconds_prepare": t1 - t0, "seconds_generate": t2 - t1,
             "peak_allocated_gib": torch.cuda.max_memory_allocated() / 2**30,

@@ -1,6 +1,11 @@
 {
-  "dataset": "westenfelder/NL2SH-ALFA",
-  "revision": "aa717c642bea32c8eca775d9a29108f405c90716",
+  "pool": {
+    "split": "train_clean",
+    "file": "train_clean.jsonl",
+    "sha256": "251bd41853c64402fd6938254d9228e83042e7fb40d9a8b55370546b8b508d9c",
+    "source": "feature/data prepare_nl2bash_data.py"
+  },
+  "excluded": "rows flagged by results/data_audit/audit_matches.jsonl",
   "selection": {
     "seed": 1337,
     "k": 5,
@@ -11,31 +16,31 @@
   "query_format": "Request: {nl}\nCommand:",
   "examples": [
     {
-      "id": 22139,
-      "nl": "Find all *.foo files under current directory and print their contents",
-      "bash": "cat $(find . -name '*.foo')"
+      "id": "alfa:train:008080",
+      "nl": "Copy piped data to the clipboard",
+      "bash": "echo \"Some example text\" | cb"
     },
     {
-      "id": 11006,
-      "nl": "Separate the output with a space instead of a newline",
-      "bash": "seq -s \" \" 5 3 20"
+      "id": "nl2bash:train:003849",
+      "nl": "Find the file with inode number 211028 in the current dirrectory tree and move it to newname.dir",
+      "bash": "find . -inum 211028 -exec mv {} newname.dir \\;"
     },
     {
-      "id": 22791,
-      "nl": "find all the files in the current folder which have been modified in the last 60 minutes",
-      "bash": "find . -mmin -60"
+      "id": "alfa:train:031461",
+      "nl": "This command will display the current time and append it to the file timestamp.log.",
+      "bash": "date +%T | tee -a timestamp.log"
     },
     {
-      "id": 33435,
-      "nl": "Print the current date and time in the format of YYYY-MM-DD HH:MM:SS",
-      "bash": "printf '%(%Y-%m-%d %H:%M:%S)T\\n' $(date +%s)"
+      "id": "alfa:train:027786",
+      "nl": "Split the first 100 lines of \"datafile\" into files with at most 1700 bytes each preserving lines",
+      "bash": "sed 100q datafile | split -C 1700 -"
     },
     {
-      "id": 24613,
-      "nl": "Print lines in file 'filename' that do not match the regex 'pattern'",
-      "bash": "grep -v 'pattern' filename"
+      "id": "nl2bash:train:000526",
+      "nl": "Copies all files like 'lib*.so' to '~/usr/gtest/lib/' directory.",
+      "bash": "cp lib*.so ~/usr/gtest/lib"
     }
   ],
   "stop": "first newline (or <|bos|>) in the generated text",
-  "prompt_text_sha256": "c50dea72abfa963124b363ac34072e3818c72a5631907cb01f895eb9bbd570db"
+  "prompt_text_sha256": "12922223f1e890fb2de3e9e46244e9b86cfd3cf94037e0ce0af7f7e2b19fcec0"
 }

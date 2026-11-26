@@ -10,57 +10,98 @@ files connect them:
    (`icalfa_scorer.py`, `classic_metrics.py`).
 3. **Report**: metrics → tables and plots (`report.py`).
 
+## Data: feature/data splits are authoritative
+
+The evaluation reads the frozen splits built by `feature/data` (`prepare_nl2bash_data.py`;
+design and numbers in `docs/data/nl2bash-data-pipeline.md` and `docs/data/nl2bash/report.md`).
+`data_splits.py` hash-checks every file against the SHA256 published in
+`docs/data/nl2bash/provenance.md`. On 2026-11-26 all 9 files were rebuilt here
+byte-for-byte.
+
+| use | split | rows |
+|---|---|---:|
+| model selection (dev loss, `val_curve.py`) | `dev`: NL2Bash official dev, decontaminated vs both tests | 573 |
+| **primary test**: icalfa, classic metrics, masked CE | `alfa_icalfa`: the 300 ALFA tasks exactly as icalfa 0.3.6 scores them (NL2SH-ALFA `aa717c6`) | 300 |
+| cross-check only | `test_alfa`: feature/data's ALFA copy (`a99cb57`); differs on rows 38, 100, 150, 190, 284 | 300 |
+| **secondary test**: classic metrics, masked CE | `test_nl2bash`: NL2Bash official test | 606 |
+
+Our own phase-2 validation (`splits/val_ids.json`) is **retired**. 826 of its 1,000 pairs are
+inside `train_clean`: 638 in `train_curated` and 532 in `train_control_matched`. The files stay
+in the repository only as a record.
+
+**Independent audit (`audit_training_arms.py`).** The audit re-checks feature/data's training
+pool against all held-out sets with this branch's stricter matcher (char 3-gram Jaccard ≥ 0.7).
+
+- **Exact matches:** none in any arm.
+- **Near duplicates:**
+
+  | arm | ALFA test | NL2Bash test | dev |
+  |---|---:|---:|---:|
+  | `train_curated` | 51 rows (29 tasks) | 160 rows (128 tasks) | 118 rows (86 items) |
+  | `train_control_matched` | 52 rows (28 tasks) | 327 rows (184 tasks) | 288 rows (131 items) |
+
+  Many are template variants and some are different tasks with similar wording. The results
+  are in `results/data_audit/`.
+- **How the evaluation uses it:** the report adds columns on the test tasks that the SFT
+  model's own arm does not near-duplicate (`--audit-dir`, `--arm`). It also reports dev CE on
+  the dev items that no arm near-duplicates, because the control arm has about twice as many
+  dev neighbours as the curated arm. The splits are not modified; removal is the data owner's
+  decision.
+
 ## Status (2026-11-26)
 
 | phase | code | CPU tests | run on real models |
 |---|---|---|---|
-| 1 benchmark + judge validation | done | pass | **not run**: needs Linux + Docker + Ollama |
-| 2 leakage + validation split | done | pass | **done**; splits frozen |
-| 3 masked loss | done | pass, except the real-template test, which is skipped | **not run**: needs `feature/data` and a checkpoint |
-| 4 generation | done | pass, except the 2 real-template tests, which are skipped | **not run**: needs CUDA, `feature/data` and a checkpoint |
-| 5 classic metrics | done | pass, with the real bashlint | oracle sanity check only (below) |
+| 1 benchmark + judge validation | done | pass | **not run**: needs Docker + Ollama |
+| 2 splits | adapted to feature/data; audit done | pass | audit **done** |
+| 3 masked loss | done; real `ChatTemplate` checked | pass | **not run**: needs a checkpoint |
+| 4 generation (ALFA + NL2Bash) | done | pass | **not run**: needs CUDA and a checkpoint |
+| 5 classic metrics | done | pass, with the real bashlint | oracle sanity check only |
 | 6 retention + report | done | pass, on fabricated fixtures | **not run** |
 
-Until `feature/data` is on the remote, `ChatTemplate` has not been checked against the
-documented format. The fallback prefix (`encode(nl, "x")` truncated after 32762) is what
-`generate_predictions.py` uses until `render_prompt` lands. Once it lands, it is cross-checked
-against the fallback on every prompt.
+- **Template checks.** With the real `ChatTemplate`, our encoding reproduces feature/data's
+  token counts exactly on `dev` (29,440 / 11,483), `test_nl2bash` (31,281 / 12,373) and
+  `test_alfa` (15,041 / 6,301). The SFT prefix equals the training prefix on every held-out row.
+- **Still open:** `render_prompt` does not exist yet, so the truncated-encode fallback is in
+  use. The SFT checkpoint format is still unknown.
 
 ## Full run on the Linux / 3090 host
 
+From `main`, which contains `data_pipeline/`, so no extra worktree is needed:
+
 ```bash
-git fetch origin && git worktree add ../miniple-data origin/feature/data
-export PYTHONPATH="$(cd ../miniple-data && pwd)"
+pip install -r requirements-data.txt -r eval_nl2bash/requirements.txt
+python prepare_nl2bash_data.py download --raw-dir data/nl2bash/raw
+python prepare_nl2bash_data.py build --raw-dir data/nl2bash/raw --out-dir data/nl2bash/processed
 bash eval_nl2bash/fetch_nl2bash.sh ../nl2bash_ext
 python scripts/download_checkpoints.py --checkpoint 50b
-python -m unittest discover -s eval_nl2bash/tests -t .
-bash eval_nl2bash/run_all.sh base baselines/50b/final_l3_mix.pt runs/eval_nl2bash/base ../nl2bash_ext
-bash eval_nl2bash/run_all.sh sft <sft_checkpoint.pt> runs/eval_nl2bash/sft ../nl2bash_ext
+MINIPLE_NL2BASH_DATA=data/nl2bash/processed NL2BASH_ROOT=../nl2bash_ext \
+    python -m unittest discover -s eval_nl2bash/tests -t .
+bash eval_nl2bash/run_all.sh base baselines/50b/final_l3_mix.pt runs/eval_nl2bash/base ../nl2bash_ext data/nl2bash/processed
+bash eval_nl2bash/run_all.sh sft <sft_checkpoint.pt> runs/eval_nl2bash/sft ../nl2bash_ext data/nl2bash/processed
 python -m eval_nl2bash.report --base-dir runs/eval_nl2bash/base --sft-dir runs/eval_nl2bash/sft \
-    --judge-validation runs/eval_nl2bash/phase1/judge_validation --out-dir runs/eval_nl2bash/report
+    --judge-validation runs/eval_nl2bash/phase1/judge_validation \
+    --audit-dir eval_nl2bash/results/data_audit --arm <train_curated|train_control_matched> \
+    --out-dir runs/eval_nl2bash/report
 ```
 
-- The unit tests must report **0 skipped** before any reported run. The skipped tests are the
-  ones that exercise the real `ChatTemplate`.
-- `run_all.sh` skips any step whose output already exists.
-- The GPU steps are generation, the masked loss, the full 4-task suite and the L2 CE. Their
-  duration has not been measured. Ask before any GPU job that may exceed 30 minutes.
-- Checkpoint selection: run `python -m eval_nl2bash.val_curve --checkpoint-dir <sft run dir>
-  --out-dir <dir>`. It uses **validation only**.
+- **Tests before a reported run.** The unit tests must report at most one skip, the
+  `render_prompt` equality test, which runs as soon as `render_prompt` exists. On macOS's
+  python.org build, downloads need `SSL_CERT_FILE=$(python -m certifi)`.
+- **Resuming.** `run_all.sh` skips any step whose output already exists.
+- **GPU steps.** These are generation (ALFA + NL2Bash), the masked losses, the full 4-task
+  suite and the L2 CE. Their duration has not been measured. Ask before any GPU job that may
+  exceed 30 minutes.
+- **Checkpoint selection.** Run `python -m eval_nl2bash.val_curve --checkpoint-dir <sft run dir>
+  --out-dir <dir> --audit-dir eval_nl2bash/results/data_audit`. It uses **`dev` only**.
 
 `LEDGER.md` records every attempt, including failed ones.
 
-## Phase 2: leakage and validation split
+## Phase 2 (historical): our own leakage split, retired
 
-`leakage.py` (exact and near-duplicate matching) and `make_splits.py` produce the frozen files
-in `splits/`. The rules, thresholds and numbers are in [`splits/README.md`](splits/README.md).
-The training set is all train ids minus `splits/val_ids.json` minus
-`splits/train_exclude_ids.json`, at the pinned dataset revision.
-
-```bash
-python -m eval_nl2bash.make_splits --out-dir eval_nl2bash/splits
-python -m unittest eval_nl2bash.tests.test_splits -v
-```
+`leakage.py` (exact and near-duplicate matching) is still used by the audit. `make_splits.py`
+produced `splits/`; see [`splits/README.md`](splits/README.md). These files are no longer
+used for any decision.
 
 ## Phase 3: masked loss
 
@@ -69,9 +110,9 @@ shift (`x = ids[:-1]`, `y = labels[1:]`), computes full-vocabulary logits, and c
 `F.cross_entropy(..., ignore_index=-1)` explicitly. The loss is a token-weighted mean over the
 split, in nats.
 
-- `val_loss.py --checkpoint C --split val|test` writes CE, perplexity, supervised tokens,
+- `val_loss.py --checkpoint C --split dev|alfa_icalfa|test_alfa|test_nl2bash` writes CE, perplexity, supervised tokens,
   non-padding input tokens and per-example (sum, count) pairs for the bootstrap CIs.
-- `val_curve.py` produces the validation curve over a checkpoint directory.
+- `val_curve.py` produces the dev curve over a checkpoint directory.
 - Tests (`tests/test_masked_loss.py`) cover:
   - the mask/label contract;
   - the shift: the first target is the first command token, the last target is 32763, and no
@@ -84,7 +125,8 @@ split, in nats.
 ## Phase 4: generation
 
 `generate_predictions.py` runs greedy decoding with `KVGenerator`, `max_new_tokens=128`, for
-both models.
+both models. It runs on the primary ALFA test with `--test alfa` (icalfa-aligned) and on the
+secondary NL2Bash test with `--test nl2bash`.
 
 - **Batching.** `KVGenerator` needs equal-length prompts, so prompts are grouped by token
   length. Each chunk is padded to the batch size with copies of a prompt, and those copies are
@@ -92,8 +134,8 @@ both models.
 - **SFT prompt.** The prefix comes from `prompting.sft_prompt_ids`. Generation stops at
   `<|assistant_end|>`.
 - **Base prompt.** The base model gets the frozen 5-shot plain-text prompt in
-  `prompts/base_fewshot.json` (created by `make_fewshot.py`; examples come from the training set
-  only). Generation stops at the end of the line or at `<|bos|>`.
+  `prompts/base_fewshot.json` (created by `make_fewshot.py`; examples come from feature/data's
+  `train_clean`, never from a row the audit flags near a test or dev item). Generation stops at the end of the line or at `<|bos|>`.
 - **Output.** The JSONL rows have the fields `index, nl, bash, bash2, difficulty, prediction,
   raw_output, no_stop, multiline, stop_reason, model, checkpoint_sha256, prompt_hash, decoding`.
   A `.meta.json` file records the timings, the peak memory and the prompt provenance.

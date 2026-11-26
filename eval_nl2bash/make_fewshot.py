@@ -1,13 +1,14 @@
 """Freeze the base model's 5-shot prompt into prompts/base_fewshot.json (run once).
 
-Examples come from the training set only: train ids minus splits/val_ids.json
-minus splits/train_exclude_ids.json (so they are neither validation pairs nor
-near duplicates of any test pair). Selection is deterministic: seed 1337
+Examples come from feature/data's strict training pool `train_clean` only,
+minus every row that audit_training_arms.py flags as near any held-out set
+(ALFA test in both revisions, NL2Bash test, dev). Selection is deterministic: seed 1337
 shuffle of the eligible ids (prompting.eligible_fewshot: single-line ASCII, a
 command with arguments of 8-60 characters, request of 15-100 characters,
 leading utility in prompting.COMMON_UTILITIES, no tldr placeholders, no
-destructive utilities), keeping the first 5 with distinct leading utilities.
-The rules were tightened twice before any model output existed (LEDGER.md).
+destructive utilities, no synthetic "random X" family), keeping the first 5
+with distinct leading utilities. The rules were tightened four times before any
+model output existed (LEDGER.md).
 
     python -m eval_nl2bash.make_fewshot
 """
@@ -20,17 +21,26 @@ from pathlib import Path
 
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from eval_nl2bash import nl2sh_data, prompting
+from eval_nl2bash import data_splits, prompting
 
-SPLITS = Path(__file__).resolve().parent / "splits"
+AUDIT = Path(__file__).resolve().parent / "results" / "data_audit" / "audit_matches.jsonl"
+
+
+def flagged_ids(path: Path = AUDIT) -> set[str]:
+    with open(path, encoding="utf-8") as handle:
+        return {json.loads(l)["train_id"] for l in handle if l.strip()}
 
 
 def main() -> int:
-    train = nl2sh_data.load_train()
-    val = set(json.loads((SPLITS / "val_ids.json").read_text())["ids"])
-    excl = set(json.loads((SPLITS / "train_exclude_ids.json").read_text())["ids"])
-    examples = prompting.select_fewshot(train, val | excl)
-    doc = {"dataset": nl2sh_data.DATASET_ID, "revision": nl2sh_data.DATASET_REVISION,
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--data-dir", type=Path, default=None)
+    args = parser.parse_args()
+    pool = data_splits.load_split("train_clean", args.data_dir)
+    examples = prompting.select_fewshot(pool, flagged_ids())
+    doc = {"pool": data_splits.split_info("train_clean"),
+           "excluded": "rows flagged by results/data_audit/audit_matches.jsonl",
            "selection": {"seed": prompting.FEWSHOT_SEED, "k": prompting.FEWSHOT_K,
                          "rule": "see make_fewshot.py docstring"},
            "header": prompting.BASE_HEADER, "example_format": prompting.BASE_EXAMPLE,

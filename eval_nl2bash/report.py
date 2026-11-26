@@ -1,7 +1,16 @@
 """Base-vs-SFT report from the files written by run_all.sh (phase 6).
 
     python -m eval_nl2bash.report --base-dir runs/eval/base --sft-dir runs/eval/sft \
-        --judge-validation runs/eval_nl2bash/phase1/judge_validation --out-dir runs/eval/report
+        --judge-validation runs/eval_nl2bash/phase1/judge_validation --out-dir runs/eval/report \
+        [--audit-dir eval_nl2bash/results/data_audit --arm train_curated]
+
+Primary test: the 300 InterCode-ALFA tasks (icalfa-aligned). Secondary test:
+feature/data's NL2Bash official test (606; offline metrics and masked CE).
+The two tests overlap slightly (feature/data report), so they are reported
+separately, never pooled. With --audit-dir/--arm, every test metric is also
+reported on the tasks that the SFT model's training arm does not
+near-duplicate (audit_training_arms.py), and dev CE on the dev items no arm
+near-duplicates.
 
 Reads only measured outputs; anything missing is printed as "not run" and
 never estimated. Writes report.md, report.json, plots/*.png and
@@ -67,6 +76,10 @@ def load_model_dir(d: Path) -> dict[str, Any]:
         m[f"icalfa_{mode}_summary"] = _json(d / "icalfa" / f"summary_{mode}.json")
     m["classic"] = {r["index"]: r for r in _jsonl(d / "classic" / "classic_scores.jsonl")}
     m["loss"] = _json(d / "masked_loss_test.json")
+    m["loss_dev"] = _json(d / "masked_loss_dev.json")
+    m["nl2bash"] = {"predictions": {r["index"]: r for r in _jsonl(d / "nl2bash" / "predictions.jsonl")},
+                    "classic": {r["index"]: r for r in _jsonl(d / "nl2bash" / "classic" / "classic_scores.jsonl")},
+                    "loss": _json(d / "nl2bash" / "masked_loss.json")}
     m["benchmarks"] = _json(d / "retention" / "benchmarks.json")
     m["l2"] = _json(d / "retention" / "l2_ce.json")
     return m
@@ -177,6 +190,58 @@ def error_analysis(m: dict, judge: str = "icalfa_embed", per_cat: int = 3) -> di
             "indices": cats, "examples": examples}
 
 
+CLASSIC = ("exact_match", "syntax_valid", "template_match")
+
+
+def nl2bash_table(models: dict[str, dict], exclude: set[int] | None = None) -> dict:
+    out = {}
+    for name, m in models.items():
+        c = m["nl2bash"]["classic"]
+        loss = m["nl2bash"]["loss"]
+        if not c and not loss:
+            out[name] = None
+            continue
+        row = {}
+        for metric in CLASSIC:
+            vals = [r[metric] for i, r in sorted(c.items()) if metric in r]
+            row[metric] = stats.summarize_binary(vals) if vals else None
+            if exclude is not None and vals:
+                row[metric + "_untouched"] = stats.summarize_binary(
+                    [r[metric] for i, r in sorted(c.items()) if metric in r and i not in exclude])
+        if loss:
+            pairs = loss["per_example_ce_sum_and_count"]
+            row["masked_ce"] = {"ce": loss["ce"], "ci95": list(stats.bootstrap_ratio_ci(pairs))}
+        out[name] = row
+    return out
+
+
+def dev_table(models: dict[str, dict], exclude: set[int] | None) -> dict:
+    from eval_nl2bash.audit_training_arms import subset_ce
+
+    out = {}
+    for name, m in models.items():
+        loss = m["loss_dev"]
+        if not loss:
+            out[name] = None
+            continue
+        row = {"ce": loss["ce"], "examples": loss["examples"]}
+        if exclude is not None:
+            row["untouched_by_any_arm"] = subset_ce(loss["per_example_ce_sum_and_count"], exclude)
+        out[name] = row
+    return out
+
+
+def untouched_alfa(models: dict[str, dict], exclude: set[int]) -> dict:
+    out = {}
+    for metric in ("icalfa_embed", "icalfa_tfidf", "template_match"):
+        out[metric] = {}
+        for name, m in models.items():
+            vals = per_example(m, metric)
+            out[metric][name] = (stats.summarize_binary([v for i, v in vals.items() if i not in exclude])
+                                 if vals else None)
+    return out
+
+
 def benchmark_table(models: dict[str, dict]) -> dict:
     out = {}
     for name, m in models.items():
@@ -277,6 +342,33 @@ def render_markdown(r: dict) -> str:
         b = r["loss"].get(name)
         L.append(f"| masked CE | {name} | " + (" | ".join(fmt_loss(b[d]) for d in "012") + " | |"
                                                   if b else f"{NOT_RUN} | | | |"))
+    rob = r.get("robustness")
+    if rob:
+        L += ["", f"## ALFA tasks not near-duplicated by the SFT training arm (`{rob['arm']}`)", "",
+              f"{rob['n_excluded_alfa']} of 300 tasks excluded (audit_training_arms.py, char 3-gram ≥ 0.7).", "",
+              "| metric | base | SFT |", "|---|---|---|"]
+        for metric, row in rob["alfa"].items():
+            L.append(f"| {metric} | {fmt(row.get('base'))} | {fmt(row.get('sft'))} |")
+    L += ["", "## Secondary test: NL2Bash official test (feature/data `test_nl2bash`, 606)", "",
+          "Offline metrics only (icalfa covers ALFA). One gold per task. Not independent of ALFA.", "",
+          "| metric | base | SFT |", "|---|---|---|"]
+    nb = r["nl2bash"]
+    for metric in CLASSIC + tuple(f"{c}_untouched" for c in CLASSIC):
+        cells = [fmt((nb.get(n) or {}).get(metric)) for n in ("base", "sft")]
+        if metric.endswith("_untouched") and cells == [NOT_RUN, NOT_RUN]:
+            continue
+        L.append(f"| {metric} | {cells[0]} | {cells[1]} |")
+    L.append(f"| masked CE (nats) | {fmt_loss((nb.get('base') or {}).get('masked_ce'))} | "
+             f"{fmt_loss((nb.get('sft') or {}).get('masked_ce'))} |")
+    L += ["", "## Dev (model-selection split, feature/data `dev`, 573)", "",
+          "| model | masked CE | CE on dev items no arm near-duplicates |", "|---|---|---|"]
+    for name in ("base", "sft"):
+        d = r["dev"].get(name)
+        if not d:
+            L.append(f"| {name} | {NOT_RUN} | |")
+        else:
+            u = d.get("untouched_by_any_arm")
+            L.append(f"| {name} | {d['ce']:.4f} | " + (f"{u['ce']:.4f} (n={u['examples']})" if u else "-") + " |")
     L += ["", "## Paired comparison (McNemar, exact, two-sided)", "",
           "| judge | paired n | base only correct | SFT only correct | both | p |", "|---|---:|---:|---:|---:|---:|"]
     for metric in ("icalfa_embed", "icalfa_tfidf"):
@@ -350,15 +442,16 @@ def result_json(r: dict, models: dict[str, dict]) -> dict:
     tmpl["evaluation"]["benchmark_outputs"] = [str(Path(models[n]["dir"]) / "retention" / "benchmarks.json")
                                                for n in models]
     tmpl["evaluation"]["task_specific_outputs"] = ["report.json", "report.md"]
-    tmpl["evaluation"]["test_set_status"] = ("NL2SH-ALFA test (300) used only for this final report; "
-                                             "decisions on splits/val_ids.json")
+    tmpl["evaluation"]["test_set_status"] = ("InterCode-ALFA test (300, icalfa-aligned) and NL2Bash test (606) "
+                                             "used only for this final report; model selection on feature/data dev")
     tmpl["evaluation"]["final_ce"] = (r["benchmarks"]["sft"]["l2_ce"] or {}).get("loss")
     tmpl["correctness_checks"] = r["provenance"]["correctness_checks"]
     tmpl["limitations"] = r["provenance"]["limitations"]
     return tmpl
 
 
-def build(base_dir: Path, sft_dir: Path, judge_dir: Path | None) -> tuple[dict, dict]:
+def build(base_dir: Path, sft_dir: Path, judge_dir: Path | None, audit_dir: Path | None = None,
+          arm: str | None = None) -> tuple[dict, dict]:
     models = {"base": load_model_dir(base_dir), "sft": load_model_dir(sft_dir)}
     test = nl2sh_data.load_test()
     difficulty = {r["index"]: r["difficulty"] for r in test}
@@ -372,8 +465,20 @@ def build(base_dir: Path, sft_dir: Path, judge_dir: Path | None) -> tuple[dict, 
                       "empty": sum(r["prediction"] == "" for r in p),
                       "errors_embed": (m["icalfa_embed_summary"] or {}).get("overall", {}).get("n_benchmark_errors", NOT_RUN),
                       "errors_tfidf": (m["icalfa_tfidf_summary"] or {}).get("overall", {}).get("n_benchmark_errors", NOT_RUN)}
-    splits = Path(__file__).resolve().parent / "splits"
+    ex_alfa = ex_nl2bash = ex_dev = None
+    if audit_dir is not None:
+        from eval_nl2bash.audit_training_arms import touched_indices
+
+        ex_dev = touched_indices(audit_dir, "dev")
+        if arm:
+            ex_alfa = touched_indices(audit_dir, "alfa_icalfa", (arm,))
+            ex_nl2bash = touched_indices(audit_dir, "test_nl2bash", (arm,))
+    from eval_nl2bash import data_splits
+
     r = {"dataset_revision": nl2sh_data.DATASET_REVISION,
+         "nl2bash": nl2bash_table(models, ex_nl2bash), "dev": dev_table(models, ex_dev),
+         "robustness": ({"arm": arm, "n_excluded_alfa": len(ex_alfa), "alfa": untouched_alfa(models, ex_alfa),
+                         "n_excluded_nl2bash": len(ex_nl2bash)} if ex_alfa is not None else None),
          "judge_validation": judge_validation(judge_dir),
          "accuracy": accuracy_table(models, difficulty), "loss": loss_table(models, difficulty),
          "mcnemar": {m: mcnemar(models, m) for m in ("icalfa_embed", "icalfa_tfidf")},
@@ -384,7 +489,10 @@ def build(base_dir: Path, sft_dir: Path, judge_dir: Path | None) -> tuple[dict, 
                          {"name": "icalfa", "version": "0.3.6", "licence": "MIT"},
                          {"name": "TellinaTool/nl2bash (bashlint, external)", "revision": "d6b9f5bdff45621d190134e31ab63b7bf7002190",
                           "licence": "GPL-3.0"}],
-             "split_files_sha256": {f: common.sha256_file(splits / f) for f in ("val_ids.json", "train_exclude_ids.json")},
+             "feature_data_split_sha256": {n: data_splits.EXPECTED_SHA256[n] for n in
+                                           ("dev", "test_alfa", "test_nl2bash", "train_curated",
+                                            "train_control_matched")},
+             "audit_dir": str(audit_dir) if audit_dir else None, "sft_training_arm": arm,
              "fewshot_file_sha256": common.sha256_file(Path(__file__).resolve().parent / "prompts" / "base_fewshot.json"),
              "generation_meta": {n: m["meta"] for n, m in models.items()},
              "icalfa_runs": {n: {mode: (m[f"icalfa_{mode}_summary"] or {}).get("run") for mode in ("embed", "tfidf")}
@@ -392,6 +500,8 @@ def build(base_dir: Path, sft_dir: Path, judge_dir: Path | None) -> tuple[dict, 
              "correctness_checks": ["eval_nl2bash/tests (mask/shift, loss vs manual CE, scorer protocol, splits)",
                                     "judge validation: gold / bash2 / rotated (see report)"],
              "limitations": ["icalfa gold for task 100 contradicts its query; 5 rows revised upstream (sensitivity column)",
+                             "training arms keep lexical near-duplicates of test/dev under a stricter matcher (untouched-subset columns)",
+                             "ALFA and NL2Bash tests overlap slightly; reported separately",
                              "base model uses a plain-text 5-shot prompt (no chat tokens), SFT the chat template",
                              "bashlint covers 124 utilities; error categories are automatic heuristics",
                              "icalfa Docker images built with unpinned apt packages (image ids recorded)"]}}
@@ -405,8 +515,11 @@ def main() -> int:
     parser.add_argument("--sft-dir", type=Path, required=True)
     parser.add_argument("--judge-validation", type=Path, default=None)
     parser.add_argument("--out-dir", type=Path, required=True)
+    parser.add_argument("--audit-dir", type=Path, default=None)
+    parser.add_argument("--arm", choices=["train_curated", "train_control_matched"], default=None,
+                        help="training arm of the SFT checkpoint (for untouched-subset columns)")
     args = parser.parse_args()
-    r, models = build(args.base_dir, args.sft_dir, args.judge_validation)
+    r, models = build(args.base_dir, args.sft_dir, args.judge_validation, args.audit_dir, args.arm)
     args.out_dir.mkdir(parents=True, exist_ok=True)
     (args.out_dir / "report.json").write_text(json.dumps(r, indent=2, ensure_ascii=False) + "\n")
     (args.out_dir / "report.md").write_text(render_markdown(r))

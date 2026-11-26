@@ -71,6 +71,16 @@ class LeakageTests(unittest.TestCase):
         self.assertNotIn("near_nl", reasons[0])
 
 
+class HeldoutWithoutBash2Tests(unittest.TestCase):
+    def test_rows_without_bash2(self):
+        train = [{"id": "a", "nl": "list all files here", "bash": "ls -la"},
+                 {"id": "b", "nl": "something else", "bash": "uname -r"}]
+        held = [{"index": 0, "nl": "list all files here.", "bash": "ls -lah"}]  # no bash2
+        hits = L.find_test_leakage(train, held)
+        self.assertEqual({m["reason"] for m in hits["a"]}, {"exact_nl", "near_cmd"})
+        self.assertNotIn("b", hits)
+
+
 class SplitRuleTests(unittest.TestCase):
     def test_candidates_exclude_leaked_and_shared(self):
         train, test = toy()

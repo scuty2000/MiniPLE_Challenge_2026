@@ -72,14 +72,15 @@ class PostprocessTests(unittest.TestCase):
 @unittest.skipIf(TOK is None, "tokenizers not installed")
 class BasePromptTests(unittest.TestCase):
     def test_frozen_fewshot_is_clean_and_hashed(self):
+        from eval_nl2bash.make_fewshot import flagged_ids
+
         doc = prompting.load_fewshot()
         self.assertEqual(len(doc["examples"]), prompting.FEWSHOT_K)
-        splits = ROOT / "eval_nl2bash" / "splits"
-        val = set(json.loads((splits / "val_ids.json").read_text())["ids"])
-        excl = set(json.loads((splits / "train_exclude_ids.json").read_text())["ids"])
+        flagged = flagged_ids()
         for e in doc["examples"]:
-            self.assertNotIn(e["id"], val | excl)
+            self.assertNotIn(e["id"], flagged)  # not near any test or dev item
             self.assertTrue(prompting.eligible_fewshot(e))
+        self.assertEqual(len({e["bash"].split()[0] for e in doc["examples"]}), prompting.FEWSHOT_K)
         ids = prompting.base_prompt_ids(TOK, "  show the date ", doc)
         self.assertEqual(ids[0], S["<|bos|>"])
         self.assertNotIn(S["<|assistant_start|>"], ids)

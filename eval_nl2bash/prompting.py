@@ -77,6 +77,8 @@ def sft_prompt_ids(tmpl, tok, nl: str) -> tuple[list[int], str]:
 # ----------------------------------------------------------------- base
 
 _PLACEHOLDER = re.compile(r"\S\|\S|path/to|\{\{|<[^ ]|\.\.\.")
+# Synthetic "random X" template family that dominates ALFA train but not the test.
+_RANDOM_FAMILY = re.compile(r"sort -R|\bshuf\b|RANDOM|\\`", re.IGNORECASE)
 _DESTRUCTIVE = re.compile(r"\b(rm|dd|mkfs|shutdown|reboot|kill|killall|pkill|chmod|chown|shred)\b")
 
 
@@ -92,24 +94,27 @@ def eligible_fewshot(row: dict) -> bool:
     """Lexical filter: well-formed, harmless, single-line, everyday demonstrations.
 
     Rejects tldr-style placeholders (`a|b` without spaces, `path/to`, `{{x}}`,
-    `<file>`, `...`), destructive or permission-changing utilities, and
-    commands whose leading utility is not in COMMON_UTILITIES.
+    `<file>`, `...`), destructive or permission-changing utilities, the
+    synthetic "random X" family (`sort -R`, `shuf`, `$RANDOM`, "random" in the
+    request), escaped backticks, and commands whose leading utility is not in
+    COMMON_UTILITIES.
     """
     nl, cmd = row["nl"].strip(), row["bash"].strip()
     return (cmd.isascii() and nl.isascii() and "\n" not in cmd and "\n" not in nl
             and " " in cmd and 8 <= len(cmd) <= 60 and 15 <= len(nl) <= 100
             and cmd.split()[0] in COMMON_UTILITIES
-            and not _PLACEHOLDER.search(cmd) and not _DESTRUCTIVE.search(cmd))
+            and not _PLACEHOLDER.search(cmd) and not _DESTRUCTIVE.search(cmd)
+            and not _RANDOM_FAMILY.search(cmd) and "random" not in nl.lower())
 
 
-def select_fewshot(train: list[dict], excluded: set[int], *, k: int = FEWSHOT_K,
+def select_fewshot(pool: list[dict], excluded: set, *, k: int = FEWSHOT_K,
                    seed: int = FEWSHOT_SEED) -> list[dict]:
-    """k training pairs, distinct leading utilities, deterministic in `seed`."""
-    pool = sorted(r["id"] for r in train if r["id"] not in excluded and eligible_fewshot(r))
-    random.Random(seed).shuffle(pool)
-    by_id = {r["id"]: r for r in train}
+    """k pairs from `pool` (rows with id/nl/bash), distinct leading utilities, deterministic."""
+    by_id = {r["id"]: r for r in pool}
+    ids = sorted(i for i, r in by_id.items() if i not in excluded and eligible_fewshot(r))
+    random.Random(seed).shuffle(ids)
     chosen, utilities = [], set()
-    for tid in pool:
+    for tid in ids:
         util = by_id[tid]["bash"].split()[0]
         if util in utilities:
             continue

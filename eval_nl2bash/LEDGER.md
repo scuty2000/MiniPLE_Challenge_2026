@@ -112,3 +112,31 @@ read-only at `../miniple-data`, with `PYTHONDONTWRITEBYTECODE=1`. The worktree s
 The 1,000 ALFA-train validation pairs are therefore very likely inside their training arms.
 Their test decontamination is also looser than ours (0.7 / 0.7 on 3-grams). The SFT
 checkpoint format is still unknown, because `feature/data` has no trainer.
+
+## 2026-11-26: adapted to feature/data's splits (team decision: "adatta")
+
+| # | What | Command | Result |
+|---|---|---|---|
+| 29 | Read feature/data design + report | `docs/data/nl2bash-data-pipeline.md`, `docs/data/nl2bash/report.md` (feature/data `d85fcc0`; main `8bc55d1` = clean merge of `bf4bda3` + feature/eval `455d551`) | primary test ALFA, secondary NL2Bash, `dev` = NL2Bash dev; arms `train_curated` / `train_control_matched` |
+| 30 | `main` check | eval tests in a temporary main worktree | 1 failure without `9ffeb59` (strip); 51/52 with it |
+| 31 | Download sources | `prepare_nl2bash_data.py download --raw-dir ~/Documents/miniple-nl2bash-data/raw` | first attempt **failed**: SSL CERTIFICATE_VERIFY_FAILED (python.org macOS has no CA bundle). Retried with `SSL_CERT_FILE=$(python -m certifi)`, verification kept on: 3 source groups verified |
+| 32 | Rebuild splits | `prepare_nl2bash_data.py build --out-dir ~/Documents/miniple-nl2bash-data/processed` (worktree left untouched, no bytecode written) | all 9 split SHA256 **identical** to `provenance.md`; ~53 s CPU |
+| 33 | Our phase-2 validation vs their training | ad-hoc check | 826/1000 inside `train_clean`, 638 in `train_curated`, 532 in `train_control_matched`: **retired** |
+| 34 | Base few-shot vs their pool | ad-hoc check | 3 of 5 frozen examples not in `train_clean`, so they were re-selected |
+| 35 | Independent audit | `python -m eval_nl2bash.audit_training_arms --out-dir eval_nl2bash/results/data_audit` | 0 exact matches. Near duplicates (char 3-gram ≥ 0.7) in rows: curated 51 ALFA / 160 NL2Bash / 118 dev; control 52 / 327 / 288. ~63 s |
+| 36 | Few-shot re-selection, attempt 1 (train_clean minus audit-flagged rows) | `make_fewshot` | **rejected**: 4/5 were the synthetic "random file" family (`sort -R`), plus escaped backticks |
+| 37 | Few-shot, final (adds the `_RANDOM_FAMILY` filter) | `make_fewshot` | `alfa:train:008080`, `nl2bash:train:003849`, `alfa:train:031461`, `alfa:train:027786`, `nl2bash:train:000526`; prompt sha256 `12922223…fcec0`. Still before any model output |
+| 38 | Encoding cross-check on all held-out rows (real ChatTemplate) | ad-hoc script | token totals equal feature/data on dev 29,440/11,483, test_nl2bash 31,281/12,373, test_alfa 15,041/6,301; alfa_icalfa 15,023/6,299; supervised targets after shift = assistant tokens; SFT prefix equals the training prefix on every row |
+| 39 | NL2Bash oracle classic metrics | `classic_metrics` on gold-as-prediction | EM 1.000, template 1.000; syntax 0.997: golds 188 and 249 are malformed in the data (curly quotes, unescaped `(`), not a bash-version effect; bashlint knows the utility of 605/606 |
+| 40 | Tests | `python -m unittest discover -s eval_nl2bash/tests -t .` (real template, real splits, real bashlint) | 58 run: 57 pass, 1 skipped (`render_prompt` absent) |
+
+**Changes made:**
+
+- **Splits:** `val_loss` now takes `--split dev|alfa_icalfa|test_alfa|test_nl2bash`; `val`
+  raises an error. `val_curve` uses `dev` and adds the untouched-dev CE.
+- **Generation:** `generate_predictions` accepts `--test alfa|nl2bash`. `classic_metrics`
+  handles tasks with a single gold.
+- **Pipeline:** `run_all.sh` takes the splits dir and also runs NL2Bash and the dev loss.
+- **Report:** adds the NL2Bash test, dev CE (full and untouched), and the
+  untouched-by-arm ALFA columns.
+- **Few-shot:** the prompt is re-frozen from `train_clean`.
