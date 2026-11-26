@@ -7,7 +7,8 @@ descriptive analysis for Track E (instruction tuning) on NL2Bash.
 and final benchmark scoring. Those are handled on separate branches.
 
 **Generated evidence:** [`report.md`](nl2bash/report.md), [`analysis.json`](nl2bash/analysis.json),
-[`mask_checks.json`](nl2bash/mask_checks.json), and the plots under `nl2bash/plots/`.
+[`provenance.md`](nl2bash/provenance.md), [`mask_checks.json`](nl2bash/mask_checks.json),
+and the plots under `nl2bash/plots/`.
 
 ## Question
 
