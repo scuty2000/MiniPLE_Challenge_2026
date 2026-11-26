@@ -51,9 +51,10 @@ claim that every curation filter is independently beneficial:
   estimates the effect of the bundle. If the pilot is promising and budget remains,
   ablate one filter at a time (especially removing the utility cap) before
   attributing the gain to a single mechanism.
-- The utility cap removes 10,339 eligible rows, mostly `find`; the control keeps the
-  clean pool's original utility mix. A utility-matched control would be needed to
-  separate "less utility dominance" from the other filters.
+- The utility cap removes 10,339 eligible rows; all of them are `find` (12,339
+  eligible `find` rows are capped to 2,000). The control keeps the clean pool's
+  original utility mix. A utility-matched control would be needed to separate "less
+  utility dominance" from the other filters.
 - At the same assistant-token budget, curated has 30,271 rows and the control 26,595.
   Report both row and token counts; do not describe the difference as a pure quality
   effect.
