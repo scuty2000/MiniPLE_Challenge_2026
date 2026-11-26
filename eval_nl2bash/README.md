@@ -16,21 +16,20 @@ files connect them:
 |---|---|---|---|
 | 1 benchmark + judge validation | done | pass | **not run**: needs Linux + Docker + Ollama |
 | 2 leakage + validation split | done | pass | **done**; splits frozen |
-| 3 masked loss | done | pass, except the real-template test, which is skipped | **not run**: needs `feature/data` and a checkpoint |
-| 4 generation | done | pass, except the 2 real-template tests, which are skipped | **not run**: needs CUDA, `feature/data` and a checkpoint |
+| 3 masked loss | done | pass; real-template test available when `torch` is installed | **not run**: needs a checkpoint |
+| 4 generation | done | pass; both real-template tests available when `tokenizers`/`datasets` are installed | **not run**: needs CUDA and a checkpoint |
 | 5 classic metrics | done | pass, with the real bashlint | oracle sanity check only (below) |
 | 6 retention + report | done | pass, on fabricated fixtures | **not run** |
 
-Until `feature/data` is on the remote, `ChatTemplate` has not been checked against the
-documented format. The fallback prefix (`encode(nl, "x")` truncated after 32762) is what
-`generate_predictions.py` uses until `render_prompt` lands. Once it lands, it is cross-checked
-against the fallback on every prompt.
+`ChatTemplate.render_prompt(nl)` is now present in `data_pipeline.chat`. The evaluation
+still cross-checks it against the fallback prefix (`encode(nl, "x")` truncated after 32762)
+on every prompt; the tests cover all 300 test prompts when the local ALFA data is available.
 
 ## Full run on the Linux / 3090 host
 
 ```bash
-git fetch origin && git worktree add ../miniple-data origin/feature/data
-export PYTHONPATH="$(cd ../miniple-data && pwd)"
+# data_pipeline.chat is in this checkout after the feature/data merge.
+export PYTHONPATH="$PWD"
 bash eval_nl2bash/fetch_nl2bash.sh ../nl2bash_ext
 python scripts/download_checkpoints.py --checkpoint 50b
 python -m unittest discover -s eval_nl2bash/tests -t .
@@ -55,7 +54,9 @@ python -m eval_nl2bash.report --base-dir runs/eval_nl2bash/base --sft-dir runs/e
 `leakage.py` (exact and near-duplicate matching) and `make_splits.py` produce the frozen files
 in `splits/`. The rules, thresholds and numbers are in [`splits/README.md`](splits/README.md).
 The training set is all train ids minus `splits/val_ids.json` minus
-`splits/train_exclude_ids.json`, at the pinned dataset revision.
+`splits/train_exclude_ids.json`, at the pinned dataset revision. The SFT data
+pipeline (`prepare_nl2bash_data.py`) additionally removes every NL2Bash/ALFA row
+that is an exact or character-3gram near duplicate of those val+exclude rows.
 
 ```bash
 python -m eval_nl2bash.make_splits --out-dir eval_nl2bash/splits

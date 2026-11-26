@@ -1,6 +1,7 @@
 # NL2Bash data pipeline design
 
-**Branch:** `feature/data`  
+**Branch:** `feature/sft` (data pipeline merged from `feature/data`)
+
 **Scope:** data acquisition, decontamination, split construction, token accounting, and
 descriptive analysis for Track E (instruction tuning) on NL2Bash.  
 **Out of scope:** SFT training, model code, generation, InterCode-ALFA execution harness,
@@ -51,11 +52,11 @@ claim that every curation filter is independently beneficial:
   estimates the effect of the bundle. If the pilot is promising and budget remains,
   ablate one filter at a time (especially removing the utility cap) before
   attributing the gain to a single mechanism.
-- The utility cap removes 10,339 eligible rows; all of them are `find` (12,339
+- The utility cap removes 6,966 eligible rows; all of them are `find` (8,966
   eligible `find` rows are capped to 2,000). The control keeps the clean pool's
   original utility mix. A utility-matched control would be needed to separate "less
   utility dominance" from the other filters.
-- At the same assistant-token budget, curated has 30,271 rows and the control 26,595.
+- At the same assistant-token budget, curated has 27,899 rows and the control 24,777.
   Report both row and token counts; do not describe the difference as a pure quality
   effect.
 - Exact/near-duplicate detection is lexical (word Jaccard plus character n-grams).
@@ -77,20 +78,26 @@ claim that every curation filter is independently beneficial:
 |---|---|---|---|
 | NL2Bash official splits | `jiacheng-ye/nl2bash` loading script, Dropbox archive `nl2bash.zip` (`train.json`, `dev.json`, `test.json`) | data MIT; repo code GPL-3.0 | primary NL2Bash train/dev/test |
 | NL2Bash raw corpus | `TellinaTool/nl2bash` at `d6b9f5bdff45621d190134e31ab63b7bf7002190`, `data/bash/all.nl` + `all.cm` | data MIT; repo code GPL-3.0 | provenance and cross-check only |
-| NL2SH-ALFA | `westenfelder/NL2SH-ALFA` at `a99cb5784cf5c2a42b1cc26c1903d9c3b35206ba`, `train.csv` + `test.csv` | MIT | additional training data and held-out ALFA test |
+| NL2SH-ALFA | `westenfelder/NL2SH-ALFA` at `aa717c642bea32c8eca775d9a29108f405c90716`, `train.csv` + `test.csv` | MIT | additional training data and held-out ALFA test |
 | Frozen tokenizer | `baselines/validation/tokenizer.json`, SHA256 recorded in manifest | frozen assignment asset | tokenization and chat template |
 
 Every download is pinned by URL plus SHA256. The generated manifest records the
 actual hash and byte size. No raw third-party data is committed to Git; `/data/`
 is ignored and splits are regenerated with the pipeline.
 
+ALFA is pinned to `aa717c64`, the revision whose 300 test rows are the task data
+used by `icalfa 0.3.6` and by `eval_nl2bash`. The later revisions `a99cb578` and
+`6cbd6af5` revise five test rows; `train.csv` is byte-identical at all three
+revisions (40,639 rows, SHA256 `f45ada6b…`). The generated `test_alfa` content
+hash is checked against the eval's expected 300-row hash.
+
 ### Preprocessing note
 
 The source loaders trim leading and trailing whitespace from `nl` and `bash`.
 This changes 16 ALFA-train NL fields and 13 ALFA-train command fields; it changes
-no NL2Bash rows and no ALFA-test or NL2Bash-test rows. The frozen test JSONL
-matches the published test strings exactly, and the test hashes are recorded in
-`nl2bash/provenance.md`.
+no NL2Bash rows and no ALFA-test or NL2Bash-test rows at the pinned revision. The
+generated `test_alfa` rows match the 300 rows expected by the eval (content hash
+`fba60f51…`), and the test hashes are recorded in `nl2bash/provenance.md`.
 
 ## Definitions
 
@@ -121,7 +128,7 @@ external check. Both are frozen and never used for model selection.
 | `test_alfa` | ALFA `test.csv`, 300 rows | frozen, unchanged |
 | `test_nl2bash` | NL2Bash official `test.json` | frozen, unchanged |
 | `dev` | NL2Bash official `dev.json` | remove overlaps with both frozen tests; never train on it |
-| `train_clean` | NL2Bash train + ALFA train | deduplicated and decontaminated against `dev`, `test_nl2bash`, `test_alfa` |
+| `train_clean` | NL2Bash train + ALFA train | remove eval ids/content, then deduplicate and decontaminate against `dev`, `test_nl2bash`, `test_alfa` |
 | `train_curated` | subset of `train_clean` | syntax-valid, no placeholders, length filters, utility cap |
 | `train_control_matched` | random subset of `train_clean` | same assistant-token budget as `train_curated`, seed 1337 |
 | `train_nl2bash_only` | subset of `train_clean` from NL2Bash | source-mix analysis |
@@ -129,16 +136,23 @@ external check. Both are frozen and never used for model selection.
 
 Decontamination is conservative by default:
 
-1. remove exact normalized prompt matches;
-2. remove exact normalized command matches (either ALFA reference command);
-3. remove near-duplicate prompts and commands above the documented threshold;
-4. remove source-level duplicates (an ALFA pair that repeats an NL2Bash pair is
+1. remove the frozen eval split first: the 1,000 validation and 1,849 exclusion
+   ALFA ids, plus every training row whose normalized NL or command is an exact or
+   char-3gram near duplicate (Jaccard ≥ 0.7 / 0.7) of those val+exclude rows. The
+   normalization, n-gram size and thresholds are imported from
+   `eval_nl2bash.leakage`, not redefined here;
+2. remove exact normalized prompt matches;
+3. remove exact normalized command matches (either ALFA reference command);
+4. remove near-duplicate prompts and commands above the documented threshold;
+5. remove source-level duplicates (an ALFA pair that repeats an NL2Bash pair is
    represented once, with NL2Bash provenance preferred);
-5. record every removal reason and count in the manifest.
+6. record every removal reason and count in the manifest.
 
-A lenient sensitivity split is also produced for analysis: only exact pairs and
-near-duplicate prompts are removed, while exact command overlap is retained. The
-strict split is the primary training pool.
+`dev` is also passed through the eval barrier before it is used for model
+selection, so it is disjoint from both frozen tests and from the eval
+validation/exclusion content. A lenient sensitivity split is also produced for
+analysis: only exact pairs and near-duplicate prompts are removed, while exact
+command overlap is retained. The strict split is the primary training pool.
 
 ## Training recipes
 
@@ -156,11 +170,11 @@ without the curation filters, sampled to the same number of unmasked assistant
 tokens as the curated arm. Both arms use seed 1337, the same chat template, and the
 same tokenizer.
 
-The materialized comparison uses **528,201 assistant tokens** for the curated arm
-and 528,186 for the matched control (delta -15). The pipeline also writes full pools
+The materialized comparison uses **489,884 assistant tokens** for the curated arm
+and 489,875 for the matched control (delta -9). The pipeline also writes full pools
 plus a token-budget sampler so a different budget can be fixed before training
 without regenerating data. Curated commands are shorter than the clean-pool average,
-so the curated arm contains more examples (30,271) than the control (26,595) at the
+so the curated arm contains more examples (27,899) than the control (24,777) at the
 same assistant-token budget; this is a property of the recipe, not a hidden match.
 
 ## Chat format and token accounting
@@ -197,7 +211,9 @@ The pipeline produces machine-readable JSON and a Markdown report covering:
 - utility distribution and long-tail coverage;
 - prompt/command length distributions;
 - exact and near-duplicate overlap matrices between all splits;
-- every decontamination removal by reason;
+- every decontamination removal by reason, including the eval val/exclude barrier;
+- a zero-leakage audit of every generated training pool against the eval
+  val+exclude content;
 - token counts and estimated SFT exposure at one epoch;
 - chat-template examples and mask boundary checks;
 - sensitivity of the overlap counts to the near-duplicate threshold.

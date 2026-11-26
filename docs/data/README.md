@@ -1,6 +1,6 @@
 # NL2Bash / InterCode-ALFA data pipeline
 
-This directory documents the `feature/data` branch: the data-only part of Track E
+This directory documents the data pipeline for the SFT part of Track E
 (instruction tuning) for the MiniPLE challenge. It covers acquisition,
 decontamination, split construction, token accounting, and descriptive analysis.
 SFT training, generation, and InterCode-ALFA scoring are out of scope and belong to
@@ -28,18 +28,18 @@ tokens, including `assistant_end`.
 
 | split | rows | input tokens | assistant tokens |
 |---|---:|---:|---:|
-| `test_alfa` | 300 | 15,041 | 6,301 |
+| `test_alfa` | 300 | 15,023 | 6,299 |
 | `test_nl2bash` | 606 | 31,281 | 12,373 |
-| `dev` | 573 | 29,440 | 11,483 |
-| `train_clean` | 41,506 | 2,025,059 | 824,679 |
-| `train_clean_lenient` | 41,713 | 2,033,090 | 827,597 |
-| `train_curated` | 30,271 | 1,307,790 | 528,201 |
-| `train_control_matched` | 26,595 | 1,295,806 | 528,186 |
-| `train_nl2bash_only` | 7,483 | 373,121 | 144,141 |
-| `train_alfa_only` | 34,023 | 1,651,938 | 680,538 |
+| `dev` | 526 | 27,219 | 10,654 |
+| `train_clean` | 35,661 | 1,726,707 | 705,256 |
+| `train_clean_lenient` | 35,749 | 1,731,308 | 707,250 |
+| `train_curated` | 27,899 | 1,214,629 | 489,884 |
+| `train_control_matched` | 24,777 | 1,198,646 | 489,875 |
+| `train_nl2bash_only` | 6,582 | 334,298 | 129,670 |
+| `train_alfa_only` | 29,079 | 1,392,409 | 575,586 |
 
 The two planned arms are `train_curated` and `train_control_matched`, matched on
-unmasked assistant tokens (delta −15). The control is a random sample of the same
+unmasked assistant tokens (delta −9). The control is a random sample of the same
 strictly cleaned pool; the curated arm applies syntax, placeholder, length and
 utility-cap filters. At equal token budget curated has more rows because its commands
 are shorter, so rows and tokens must be reported separately.
@@ -55,11 +55,20 @@ The published splits are not already clean:
 - ALFA train shares 51 unique commands with ALFA test.
 - The two frozen tests overlap: 8 NL2Bash-test rows touch ALFA test (2 prompts,
   4 commands, 1 exact pair).
+- The frozen SFT evaluation split (`eval_nl2bash/splits/`) holds out 1,000 validation
+  ids and 1,849 exclusion ids, all 0-based ALFA train rows. Removing only those ids is
+  insufficient because NL2Bash contains paraphrases and near-identical commands.
 
-The strict pipeline removes 1,956 rows from 48,729 by decontamination and 5,267 more
-by exact-pair deduplication, leaving `train_clean = 41,506`. The final generated
-checks are zero for every training arm against both tests and against `dev`. The
-frozen test strings are preserved exactly; see `nl2bash/provenance.md` for hashes.
+The pipeline applies the eval barrier first: 2,849 ALFA rows are removed by id and
+4,045 further rows (ALFA or NL2Bash) are removed as exact/char-3gram near duplicates
+of the val+exclude content (Jaccard ≥ 0.7 for NL and commands), leaving 41,835 rows.
+Strict decontamination against the two frozen tests and `dev` removes another 1,449;
+exact-pair deduplication removes 4,725, leaving `train_clean = 35,661`. `dev` is also
+decontaminated against the eval val+exclude content (47 rows) and has 526 rows. The
+final generated checks are zero for every training arm against both tests, against
+`dev`, and against the eval val+exclude content. The frozen test strings are preserved
+exactly; the generated `test_alfa` rows hash to the eval's expected 300-row hash. See
+`nl2bash/provenance.md`.
 
 ## Chat and loss contract
 
@@ -121,6 +130,6 @@ splits.
 
 No SFT training, GPU run, or benchmark score was produced on this branch. The
 curated-vs-control comparison is a bundle-level pilot, not an isolated estimate of
-each filter: the utility cap alone removes 10,339 `find` rows, and the curated arm has
+each filter: the utility cap alone removes 6,966 `find` rows, and the curated arm has
 more examples at the same token budget. The design document records the planned
 ablations, falsification criteria and remaining lexical/pretraining limitations.
