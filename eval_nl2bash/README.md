@@ -5,9 +5,48 @@ This is the evaluation pipeline for the SFT of `baselines/50b/final_l3_mix.pt` o
 (Westenfelder et al., NAACL 2025, arXiv:2502.06858). It has three stages, and
 files connect them:
 
-1. **Generation** (GPU): checkpoint → `predictions.jsonl`. *(phase 4, not written yet)*
-2. **Offline scoring** (CPU + Docker): `predictions.jsonl` → per-example scores and metrics.
-3. **Report**: metrics → tables and plots. *(phase 6, not written yet)*
+1. **Generation** (GPU): checkpoint → `predictions.jsonl` (`generate_predictions.py`).
+2. **Offline scoring** (CPU + Docker): `predictions.jsonl` → per-example scores
+   (`icalfa_scorer.py`, `classic_metrics.py`).
+3. **Report**: metrics → tables and plots (`report.py`).
+
+## Status (2026-11-26)
+
+| phase | code | CPU tests | run on real models |
+|---|---|---|---|
+| 1 benchmark + judge validation | done | pass | **not run**: needs Linux + Docker + Ollama |
+| 2 leakage + validation split | done | pass | **done**; splits frozen |
+| 3 masked loss | done | pass, except the real-template test, which is skipped | **not run**: needs `feature/data` and a checkpoint |
+| 4 generation | done | pass, except the 2 real-template tests, which are skipped | **not run**: needs CUDA, `feature/data` and a checkpoint |
+| 5 classic metrics | done | pass, with the real bashlint | oracle sanity check only (below) |
+| 6 retention + report | done | pass, on fabricated fixtures | **not run** |
+
+Until `feature/data` is on the remote, `ChatTemplate` has not been checked against the
+documented format. The fallback prefix (`encode(nl, "x")` truncated after 32762) is what
+`generate_predictions.py` uses until `render_prompt` lands. Once it lands, it is cross-checked
+against the fallback on every prompt.
+
+## Full run on the Linux / 3090 host
+
+```bash
+git fetch origin && git worktree add ../miniple-data origin/feature/data
+export PYTHONPATH="$(cd ../miniple-data && pwd)"
+bash eval_nl2bash/fetch_nl2bash.sh ../nl2bash_ext
+python scripts/download_checkpoints.py --checkpoint 50b
+python -m unittest discover -s eval_nl2bash/tests -t .
+bash eval_nl2bash/run_all.sh base baselines/50b/final_l3_mix.pt runs/eval_nl2bash/base ../nl2bash_ext
+bash eval_nl2bash/run_all.sh sft <sft_checkpoint.pt> runs/eval_nl2bash/sft ../nl2bash_ext
+python -m eval_nl2bash.report --base-dir runs/eval_nl2bash/base --sft-dir runs/eval_nl2bash/sft \
+    --judge-validation runs/eval_nl2bash/phase1/judge_validation --out-dir runs/eval_nl2bash/report
+```
+
+- The unit tests must report **0 skipped** before any reported run. The skipped tests are the
+  ones that exercise the real `ChatTemplate`.
+- `run_all.sh` skips any step whose output already exists.
+- The GPU steps are generation, the masked loss, the full 4-task suite and the L2 CE. Their
+  duration has not been measured. Ask before any GPU job that may exceed 30 minutes.
+- Checkpoint selection: run `python -m eval_nl2bash.val_curve --checkpoint-dir <sft run dir>
+  --out-dir <dir>`. It uses **validation only**.
 
 `LEDGER.md` records every attempt, including failed ones.
 
@@ -22,6 +61,76 @@ The training set is all train ids minus `splits/val_ids.json` minus
 python -m eval_nl2bash.make_splits --out-dir eval_nl2bash/splits
 python -m unittest eval_nl2bash.tests.test_splits -v
 ```
+
+## Phase 3: masked loss
+
+`masked_loss.py` builds sequences **only** with `tmpl.encode`. It applies the SFT loader's
+shift (`x = ids[:-1]`, `y = labels[1:]`), computes full-vocabulary logits, and calls
+`F.cross_entropy(..., ignore_index=-1)` explicitly. The loss is a token-weighted mean over the
+split, in nats.
+
+- `val_loss.py --checkpoint C --split val|test` writes CE, perplexity, supervised tokens,
+  non-padding input tokens and per-example (sum, count) pairs for the bootstrap CIs.
+- `val_curve.py` produces the validation curve over a checkpoint directory.
+- Tests (`tests/test_masked_loss.py`) cover:
+  - the mask/label contract;
+  - the shift: the first target is the first command token, the last target is 32763, and no
+    prompt token is ever a target;
+  - equality with a hand-computed `F.cross_entropy` on a padded batch;
+  - a token-weighted mean, not a mean of per-example means;
+  - invariance to batch size and padding;
+  - the special-token ids against `tokenizer.json`.
+
+## Phase 4: generation
+
+`generate_predictions.py` runs greedy decoding with `KVGenerator`, `max_new_tokens=128`, for
+both models.
+
+- **Batching.** `KVGenerator` needs equal-length prompts, so prompts are grouped by token
+  length. Each chunk is padded to the batch size with copies of a prompt, and those copies are
+  discarded.
+- **SFT prompt.** The prefix comes from `prompting.sft_prompt_ids`. Generation stops at
+  `<|assistant_end|>`.
+- **Base prompt.** The base model gets the frozen 5-shot plain-text prompt in
+  `prompts/base_fewshot.json` (created by `make_fewshot.py`; examples come from the training set
+  only). Generation stops at the end of the line or at `<|bos|>`.
+- **Output.** The JSONL rows have the fields `index, nl, bash, bash2, difficulty, prediction,
+  raw_output, no_stop, multiline, stop_reason, model, checkpoint_sha256, prompt_hash, decoding`.
+  A `.meta.json` file records the timings, the peak memory and the prompt provenance.
+
+## Phase 5: classic metrics
+
+`classic_metrics.py` computes three metrics:
+
+- **Exact match**, against `bash` or `bash2`, after whitespace normalization.
+- **Syntax validity**, with `bash --norc --noprofile -n` on stdin and an empty environment.
+  This parses the command and never executes it, as a test checks.
+- **Template accuracy**, with NL2Bash `bashlint` via `bashlint_adapter.py`:
+  `tree_dist.one_match(..., ignore_arg_value=True)`, with the `collections` shim. NL2Bash
+  (GPL-3.0) is fetched at commit `d6b9f5bd…` **outside** the repository with
+  `fetch_nl2bash.sh`. None of its code is copied here.
+
+bashlint's grammar knows 124 utilities; 51 of the 300 gold `bash` commands use none of them.
+On those tasks the template comparison degenerates, so the summary also reports the covered
+subset.
+
+**Oracle sanity check**, run on macOS with bash 3.2: gold-as-prediction scores 1.000 on every
+metric; bash2-as-prediction scores 1.000 (bash2 is itself a gold for exact match and template);
+rotated predictions score EM 0.000 and template 0.000, with syntax 1.000.
+
+## Phase 6: retention and report
+
+- **Retention.** `run_all.sh` runs `scripts/evaluate.py` (all 4 tasks, no `--limit`) and
+  `scripts/evaluate_loss.py` (batch 20) on each model. If the SFT checkpoint lacks the keys
+  those scripts read, `make_eval_checkpoint.py` repackages it without touching the weights.
+- **Report.** `report.py` builds:
+  - the base-vs-SFT table, overall, by difficulty and without the revised rows, with bootstrap
+    CIs;
+  - exact McNemar tests on both icalfa judges;
+  - the no_stop / multiline / empty counts;
+  - the automatic error categories with examples;
+  - the judge-validation table from phase 1;
+  - `result_eval.json`, the evaluation fields of `templates/result.json`.
 
 ## Phase 1: the InterCode-ALFA benchmark
 

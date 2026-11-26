@@ -1,0 +1,41 @@
+{
+  "dataset": "westenfelder/NL2SH-ALFA",
+  "revision": "aa717c642bea32c8eca775d9a29108f405c90716",
+  "selection": {
+    "seed": 1337,
+    "k": 5,
+    "rule": "see make_fewshot.py docstring"
+  },
+  "header": "Translate each request into one Bash command.\n\n",
+  "example_format": "Request: {nl}\nCommand: {bash}\n\n",
+  "query_format": "Request: {nl}\nCommand:",
+  "examples": [
+    {
+      "id": 22139,
+      "nl": "Find all *.foo files under current directory and print their contents",
+      "bash": "cat $(find . -name '*.foo')"
+    },
+    {
+      "id": 11006,
+      "nl": "Separate the output with a space instead of a newline",
+      "bash": "seq -s \" \" 5 3 20"
+    },
+    {
+      "id": 22791,
+      "nl": "find all the files in the current folder which have been modified in the last 60 minutes",
+      "bash": "find . -mmin -60"
+    },
+    {
+      "id": 33435,
+      "nl": "Print the current date and time in the format of YYYY-MM-DD HH:MM:SS",
+      "bash": "printf '%(%Y-%m-%d %H:%M:%S)T\\n' $(date +%s)"
+    },
+    {
+      "id": 24613,
+      "nl": "Print lines in file 'filename' that do not match the regex 'pattern'",
+      "bash": "grep -v 'pattern' filename"
+    }
+  ],
+  "stop": "first newline (or <|bos|>) in the generated text",
+  "prompt_text_sha256": "c50dea72abfa963124b363ac34072e3818c72a5631907cb01f895eb9bbd570db"
+}

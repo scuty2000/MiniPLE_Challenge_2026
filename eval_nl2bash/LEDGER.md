@@ -62,3 +62,27 @@ Split file hashes (`eval_nl2bash/splits/SHA256SUMS`):
 **Deliberate addition to the brief:** rule 4 also excludes near duplicates of the validation
 pairs from training, not only exact matches. The rationale is in `splits/README.md`.
 **Confirmed by the team on 2026-11-26.** The splits above are frozen.
+
+## 2026-11-26: phases 3–6, code only (macOS, CPU)
+
+`feature/data` is still absent from the remote (re-checked with `git ls-remote`), so no step
+here used the real `ChatTemplate`. `git push origin feature/eval` was attempted when asked and
+was blocked by the session's permission policy, so nothing was pushed.
+
+| # | What | Command | Result |
+|---|---|---|---|
+| 16 | Phase 3 tests (mask/shift/loss) | `python -m unittest eval_nl2bash.tests.test_masked_loss` | 6 pass; 1 skipped (real template not importable). Special-token ids match `tokenizer.json` (sha `78025606…`) |
+| 17 | Few-shot prompt, attempt 1 | `python -m eval_nl2bash.make_fewshot` | **Rejected**: the picks included tldr placeholders (`setenforce 0\|Permissive`, `clementine --next\|previous`) and `rm -r` |
+| 18 | Few-shot prompt, attempt 2 (placeholder and destructive filters) | same | **Rejected**: only niche tldr CLIs (virsh, pixi, glab, mcfly), unlike the test tasks |
+| 19 | Few-shot prompt, final (adds the `COMMON_UTILITIES` rule) | same | Train ids 22139, 11006, 22791, 33435, 24613; prompt text sha256 `c50dea72…70db`. All three attempts came before any model output existed |
+| 20 | Phase 4 tests | `python -m unittest eval_nl2bash.tests.test_generation` | 9 pass; 2 skipped (real template) |
+| 21 | Fetch NL2Bash | full `git clone` stopped (too big); `fetch_nl2bash.sh` shallow fetch of `d6b9f5bd…` | ok, 230 MB, outside the repo (scratch) |
+| 22 | bashlint needs `six` | import error | added `six==1.17.0` to `eval_nl2bash/requirements.txt` |
+| 23 | Oracle classic metrics | `classic_metrics --predictions …/{gold,alt,rotated}/predictions.jsonl` | gold 1/1/1/1 and alt 1/1/1/1 (EM/syntax/template/string); rotated 0/1/0/0. bashlint parses all 300 `bash` and `bash2`; 51/300 `bash` have no bashlint-known utility. bash 3.2 (macOS); to be repeated with Linux bash |
+| 24 | Phase 5/6 tests | `python -m unittest discover -s eval_nl2bash/tests -t .` (with `NL2BASH_ROOT`) | 52 run, 49 pass, 3 skipped (real template). The report tests use fabricated fixtures, which are plumbing only and not results |
+
+**Not run:**
+
+- **Needs a GPU:** generation, masked loss, `val_curve`, and the retention runs.
+- **Needs Docker:** icalfa scoring.
+- **No numbers yet:** no base or SFT result exists.
