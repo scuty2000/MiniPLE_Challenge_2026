@@ -253,5 +253,25 @@ class RecipePageTests(unittest.TestCase):
         self.assertIn("train_control_matched", text)
 
 
+@unittest.skipIf(AppTest is None, "Streamlit not installed")
+class ReproducibilityPageTests(unittest.TestCase):
+    def test_reproducibility_page_shows_commands_and_hashes(self) -> None:
+        page = AppTest.from_file(
+            ROOT / "app_pages" / "6_riproducibilita_limiti.py",
+            default_timeout=30,
+        ).run()
+        self.assertFalse(page.exception)
+        text = " ".join(
+            [item.value for item in page.title]
+            + [item.value for item in page.markdown]
+            + [item.value for item in page.caption]
+            + [item.value for item in page.subheader]
+            + [item.value for item in page.code]
+        )
+        self.assertIn("prepare_nl2bash_data.py", text)
+        self.assertIn("streamlit run viewer.py", text)
+        self.assertIn("SHA256", text)
+
+
 if __name__ == "__main__":
     unittest.main()
