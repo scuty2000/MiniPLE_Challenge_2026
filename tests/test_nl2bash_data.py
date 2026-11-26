@@ -195,6 +195,40 @@ class EvalSplitTests(unittest.TestCase):
             },
         )
 
+    def test_char_ngram_index_matches_bruteforce(self) -> None:
+        from data_pipeline.eval_exclusion import _CharNGramIndex
+        from eval_nl2bash import leakage
+
+        items = [
+            ("h1", "nl", leakage.norm_nl("list all files in the current directory")),
+            ("h2", "nl", leakage.norm_nl("delete all temporary files")),
+            ("h3", "nl", leakage.norm_nl("print the system hostname")),
+        ]
+        index = _CharNGramIndex(items, threshold=0.7)
+        for text in (
+            "list every file in the current directory",
+            "delete all temporary file",
+            "print the host name",
+            "compress this archive with tar",
+        ):
+            query = leakage.ngrams(leakage.norm_nl(text))
+            expected = None
+            for heldout_id, field, normalized in items:
+                other = leakage.ngrams(normalized)
+                if min(len(query), len(other)) < 0.7 * max(len(query), len(other)):
+                    continue
+                score = leakage.jaccard(query, other)
+                if score >= 0.7 and (
+                    expected is None or (score, heldout_id, field) > expected
+                ):
+                    expected = (score, heldout_id, field)
+            found = index.find_best(leakage.norm_nl(text))
+            if expected is None:
+                self.assertIsNone(found, text)
+            else:
+                assert found is not None
+                self.assertEqual((found.score, found.heldout_id, found.field), expected)
+
     def test_leakage_audit_returns_zero_after_exclusion(self) -> None:
         near_prompt = record(
             "nl2bash:train:000002",
