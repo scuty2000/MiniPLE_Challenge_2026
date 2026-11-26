@@ -120,5 +120,22 @@ class EntrypointTests(unittest.TestCase):
         self.assertTrue(at.code)
 
 
+@unittest.skipIf(AppTest is None, "Streamlit not installed")
+class SourcesPageTests(unittest.TestCase):
+    def test_sources_page_names_both_datasets_and_tokenizer(self) -> None:
+        page = AppTest.from_file(
+            ROOT / "app_pages" / "2_fonti.py", default_timeout=30
+        ).run()
+        self.assertFalse(page.exception)
+        text = " ".join(
+            [item.value for item in page.title]
+            + [item.value for item in page.markdown]
+            + [item.value for item in page.caption]
+            + [item.value for item in page.subheader]
+        )
+        for needle in ("NL2Bash", "InterCode-ALFA", "tokenizer"):
+            self.assertIn(needle, text)
+
+
 if __name__ == "__main__":
     unittest.main()
