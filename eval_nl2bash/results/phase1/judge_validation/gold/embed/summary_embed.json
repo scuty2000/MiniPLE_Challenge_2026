@@ -1,0 +1,157 @@
+{
+  "mode": "embed",
+  "eval_param": 0.75,
+  "judge": "mxbai-embed-large cosine > 0.75 (Ollama)",
+  "overall": {
+    "n_tasks": 300,
+    "n_benchmark_errors": 0,
+    "excluding_errors": {
+      "n": 300,
+      "correct": 299,
+      "accuracy": 0.9966666666666667,
+      "ci95": [
+        0.99,
+        1.0
+      ]
+    },
+    "errors_as_wrong": {
+      "n": 300,
+      "correct": 299,
+      "accuracy": 0.9966666666666667,
+      "ci95": [
+        0.99,
+        1.0
+      ]
+    }
+  },
+  "by_difficulty": {
+    "0": {
+      "n_tasks": 100,
+      "n_benchmark_errors": 0,
+      "excluding_errors": {
+        "n": 100,
+        "correct": 100,
+        "accuracy": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ]
+      },
+      "errors_as_wrong": {
+        "n": 100,
+        "correct": 100,
+        "accuracy": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ]
+      }
+    },
+    "1": {
+      "n_tasks": 100,
+      "n_benchmark_errors": 0,
+      "excluding_errors": {
+        "n": 100,
+        "correct": 99,
+        "accuracy": 0.99,
+        "ci95": [
+          0.97,
+          1.0
+        ]
+      },
+      "errors_as_wrong": {
+        "n": 100,
+        "correct": 99,
+        "accuracy": 0.99,
+        "ci95": [
+          0.97,
+          1.0
+        ]
+      }
+    },
+    "2": {
+      "n_tasks": 100,
+      "n_benchmark_errors": 0,
+      "excluding_errors": {
+        "n": 100,
+        "correct": 100,
+        "accuracy": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ]
+      },
+      "errors_as_wrong": {
+        "n": 100,
+        "correct": 100,
+        "accuracy": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ]
+      }
+    }
+  },
+  "excluding_revised_rows": {
+    "excluded_indices": [
+      38,
+      100,
+      150,
+      190,
+      284
+    ],
+    "n_tasks": 295,
+    "n_benchmark_errors": 0,
+    "excluding_errors": {
+      "n": 295,
+      "correct": 294,
+      "accuracy": 0.9966101694915255,
+      "ci95": [
+        0.9898305084745763,
+        1.0
+      ]
+    },
+    "errors_as_wrong": {
+      "n": 295,
+      "correct": 294,
+      "accuracy": 0.9966101694915255,
+      "ci95": [
+        0.9898305084745763,
+        1.0
+      ]
+    }
+  },
+  "run": {
+    "started": "2026-11-26T20:59:44+00:00",
+    "config": {
+      "mode": "embed",
+      "eval_param": 0.75,
+      "task_timeout": 300.0,
+      "max_attempts": 2,
+      "recreate_containers": true
+    },
+    "icalfa_version": "0.3.6",
+    "image_ids": {
+      "intercode-bash-1": "sha256:4f2d26f1f7088e499e4562f1968e2edd9c27ddacd749a7200cadf680cfbd5137",
+      "intercode-bash-2": "sha256:d7a0b710fd09bef04566c10b4210f46510ee895727d3eaba5bac6c5ab32be48c",
+      "intercode-bash-3": "sha256:dadee9921e861d6d0b79ad7c9417763346117a379a97e455d8b8d407c2abd7a3",
+      "intercode-bash-4": "sha256:1467c158c5b96ea1ec2baba83d3b1f00ae81641431b786995d92403615340fd9",
+      "intercode-bash-5": "sha256:96f875c40e660c3ea7a3c4b28c30b7b16502ff258e3f390f5b5f2edeafe1ebe5"
+    },
+    "containers_removed_at_start": [
+      "intercode-bash-1_ic_ctr",
+      "intercode-bash-1_ic_ctr_eval",
+      "intercode-bash-2_ic_ctr",
+      "intercode-bash-2_ic_ctr_eval",
+      "intercode-bash-3_ic_ctr",
+      "intercode-bash-3_ic_ctr_eval",
+      "intercode-bash-4_ic_ctr",
+      "intercode-bash-4_ic_ctr_eval",
+      "intercode-bash-5_ic_ctr",
+      "intercode-bash-5_ic_ctr_eval"
+    ],
+    "finished": "2026-11-26T21:07:03+00:00",
+    "reused_from_cache": 0,
+    "attempted": 300
+  }
+}

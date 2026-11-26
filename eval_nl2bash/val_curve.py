@@ -1,11 +1,15 @@
-"""Validation-loss curve over a directory of SFT checkpoints (for checkpoint choice).
+"""Dev-loss curve over a directory of SFT checkpoints (for checkpoint choice).
 
-    python -m eval_nl2bash.val_curve --checkpoint-dir runs/sft_x --out-dir runs/sft_x/val_curve
+    python -m eval_nl2bash.val_curve --checkpoint-dir runs/sft_x --out-dir runs/sft_x/dev_curve \
+        [--audit-dir eval_nl2bash/results/data_audit]
 
-Every `*.pt` under the directory is scored on the frozen VALIDATION split only
-(never test), one at a time, and appended to `val_curve.jsonl` keyed by the
-checkpoint sha256, so re-running only scores new checkpoints. Writes
-`val_curve.png` (CE vs training step) and reports the minimum. Choosing the
+Every `*.pt` under the directory is scored on feature/data's frozen `dev`
+split only (never a test split), one at a time, and appended to
+`val_curve.jsonl` keyed by the checkpoint sha256, so re-running only scores new
+checkpoints. Writes `val_curve.png` (CE vs training step) and reports the
+minimum. With --audit-dir, each row also gets the CE on the dev items that no
+training arm near-duplicates (same subset for both arms, so arm-vs-arm dev
+comparisons are not biased by unequal neighbour exposure). Choosing the
 checkpoint remains a human decision recorded in the ledger.
 """
 from __future__ import annotations
@@ -17,7 +21,7 @@ from pathlib import Path
 
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from eval_nl2bash import common, val_loss
+from eval_nl2bash import audit_training_arms, common, val_loss
 
 
 def load_done(path: Path) -> dict[str, dict]:
@@ -46,7 +50,7 @@ def plot(rows: list[dict], out: Path) -> None:
     ax.scatter([best["step"]], [best["ce"]], color="black", zorder=3,
                label=f"min {best['ce']:.4f} @ step {best['step']}")
     ax.set_xlabel("checkpoint 'step' field, as saved by the SFT trainer")
-    ax.set_ylabel("validation masked CE (nats/token)")
+    ax.set_ylabel("dev masked CE (nats/token)")
     ax.grid(alpha=0.3)
     ax.legend()
     fig.tight_layout()
@@ -64,7 +68,11 @@ def main() -> int:
     parser.add_argument("--device", default="auto")
     parser.add_argument("--dtype", choices=["auto", "bf16", "fp32"], default="auto")
     parser.add_argument("--tokenizer", type=Path, default=common.DEFAULT_TOKENIZER)
+    parser.add_argument("--data-dir", type=Path, default=None)
+    parser.add_argument("--audit-dir", type=Path, default=None)
     args = parser.parse_args()
+    exclude = (audit_training_arms.touched_indices(args.audit_dir, "dev")
+               if args.audit_dir else None)
     args.out_dir.mkdir(parents=True, exist_ok=True)
     curve_path = args.out_dir / "val_curve.jsonl"
     done = load_done(curve_path)
@@ -76,8 +84,12 @@ def main() -> int:
         if sha in done:
             print(f"skip {ckpt} (already scored)")
             continue
-        row = val_loss.run(ckpt, "val", batch_size=args.batch_size, device=args.device,
-                           dtype_name=args.dtype, tokenizer=args.tokenizer, encoded_cache=cache)
+        row = val_loss.run(ckpt, "dev", batch_size=args.batch_size, device=args.device,
+                           dtype_name=args.dtype, tokenizer=args.tokenizer, encoded_cache=cache,
+                           data_dir=args.data_dir)
+        if exclude is not None:
+            row["dev_untouched_by_any_arm"] = audit_training_arms.subset_ce(
+                row["per_example_ce_sum_and_count"], exclude)
         done[sha] = row
         with open(curve_path, "a") as handle:
             handle.write(json.dumps(row) + "\n")
@@ -88,7 +100,7 @@ def main() -> int:
         best = min(rows, key=lambda r: r["ce"])
         summary = {"n_checkpoints": len(rows), "best": {k: best[k] for k in
                    ("checkpoint", "checkpoint_sha256", "step", "ce", "perplexity")},
-                   "note": "selection uses validation only"}
+                   "note": "selection uses feature/data dev only"}
         (args.out_dir / "val_curve_summary.json").write_text(json.dumps(summary, indent=2) + "\n")
         print(json.dumps(summary, indent=2))
     return 0

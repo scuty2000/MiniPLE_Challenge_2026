@@ -10,58 +10,104 @@ files connect them:
    (`icalfa_scorer.py`, `classic_metrics.py`).
 3. **Report**: metrics → tables and plots (`report.py`).
 
+## Data: feature/data splits are authoritative
+
+The evaluation reads the frozen splits built by `feature/data` (`prepare_nl2bash_data.py`;
+design and numbers in `docs/data/nl2bash-data-pipeline.md` and `docs/data/nl2bash/report.md`).
+`data_splits.py` hash-checks every file against the SHA256 published in
+`docs/data/nl2bash/provenance.md`. On 2026-11-26 all 9 files were rebuilt here
+byte-for-byte.
+
+| use | split | rows |
+|---|---|---:|
+| model selection (dev loss, `val_curve.py`) | `dev`: NL2Bash official dev, decontaminated vs both tests | 526 |
+| **primary test**: icalfa, classic metrics, masked CE | `test_alfa`: the 300 ALFA tasks exactly as icalfa 0.3.6 scores them (NL2SH-ALFA `aa717c6`) | 300 |
+| cross-check only | `alfa_icalfa`: NL2SH-ALFA loaded directly from HF at `aa717c6` | 300 |
+| **secondary test**: classic metrics, masked CE | `test_nl2bash`: NL2Bash official test | 606 |
+
+Our own phase-2 validation (`splits/val_ids.json`) is **retired**. The SFT data pipeline
+excludes its 1,000 IDs plus the 1,849 `train_exclude_ids` rows, and additionally removes exact
+or character-3gram near duplicates of those rows from every training arm. The files stay in
+the repository only as a record.
+
+**Independent audit (`audit_training_arms.py`).** The audit re-checks feature/data's training
+pool against all held-out sets with this branch's stricter matcher (char 3-gram Jaccard ≥ 0.7).
+
+- **Exact matches:** none in any arm.
+- **Near duplicates:** the counts below predate `feature/sft`; rerun
+  `audit_training_arms.py` after the data alignment before quoting them.
+
+  | arm | ALFA test | NL2Bash test | dev |
+  |---|---:|---:|---:|
+  | `train_curated` | 51 rows (29 tasks) | 160 rows (128 tasks) | 118 rows (86 items) |
+  | `train_control_matched` | 52 rows (28 tasks) | 327 rows (184 tasks) | 288 rows (131 items) |
+
+  Many are template variants and some are different tasks with similar wording. The results
+  are in `results/data_audit/`.
+- **How the evaluation uses it:** the report adds columns on the test tasks that the SFT
+  model's own arm does not near-duplicate (`--audit-dir`, `--arm`). It also reports dev CE on
+  the dev items that no arm near-duplicates, because the control arm has about twice as many
+  dev neighbours as the curated arm. The splits are not modified; removal is the data owner's
+  decision.
+
 ## Status (2026-11-26)
 
 | phase | code | CPU tests | run on real models |
 |---|---|---|---|
-| 1 benchmark + judge validation | done | pass | **not run**: needs Linux + Docker + Ollama |
-| 2 leakage + validation split | done | pass | **done**; splits frozen |
-| 3 masked loss | done | pass; real-template test available when `torch` is installed | **not run**: needs a checkpoint |
-| 4 generation | done | pass; both real-template tests available when `tokenizers`/`datasets` are installed | **not run**: needs CUDA and a checkpoint |
-| 5 classic metrics | done | pass, with the real bashlint | oracle sanity check only (below) |
+| 1 benchmark + judge validation | done | pass | **not run**: needs Docker + Ollama |
+| 2 splits | adapted to feature/data; audit **to rerun** | pass | audit **done on old arms; rerun after feature/sft** |
+| 3 masked loss | done; real `ChatTemplate` checked | pass | **not run**: needs a checkpoint |
+| 4 generation (ALFA + NL2Bash) | done | pass | **not run**: needs CUDA and a checkpoint |
+| 5 classic metrics | done | pass, with the real bashlint | oracle sanity check only |
 | 6 retention + report | done | pass, on fabricated fixtures | **not run** |
 
-`ChatTemplate.render_prompt(nl)` is now present in `data_pipeline.chat`. The evaluation
-still cross-checks it against the fallback prefix (`encode(nl, "x")` truncated after 32762)
-on every prompt; the tests cover all 300 test prompts when the local ALFA data is available.
+- **Template checks.** With the real `ChatTemplate`, our encoding reproduces the current
+  feature/sft manifest token counts on `dev`, `test_nl2bash` and `test_alfa`. The SFT prefix
+  equals the training prefix on every held-out row.
+- `ChatTemplate.render_prompt(nl)` exists, so the real-template tests are enabled. The SFT
+  checkpoint format is `miniple_sft_checkpoint_v1`.
 
 ## Full run on the Linux / 3090 host
 
+From `main`, which contains `data_pipeline/`, so no extra worktree is needed:
+
 ```bash
+pip install -r requirements-data.txt -r eval_nl2bash/requirements.txt
+python prepare_nl2bash_data.py download --raw-dir data/nl2bash/raw
+python prepare_nl2bash_data.py build --raw-dir data/nl2bash/raw --out-dir data/nl2bash/processed
 # data_pipeline.chat is in this checkout after the feature/data merge.
 export PYTHONPATH="$PWD"
 bash eval_nl2bash/fetch_nl2bash.sh ../nl2bash_ext
 python scripts/download_checkpoints.py --checkpoint 50b
-python -m unittest discover -s eval_nl2bash/tests -t .
-bash eval_nl2bash/run_all.sh base baselines/50b/final_l3_mix.pt runs/eval_nl2bash/base ../nl2bash_ext
-bash eval_nl2bash/run_all.sh sft <sft_checkpoint.pt> runs/eval_nl2bash/sft ../nl2bash_ext
+MINIPLE_NL2BASH_DATA=data/nl2bash/processed NL2BASH_ROOT=../nl2bash_ext \
+    python -m unittest discover -s eval_nl2bash/tests -t .
+bash eval_nl2bash/run_all.sh base baselines/50b/final_l3_mix.pt runs/eval_nl2bash/base ../nl2bash_ext data/nl2bash/processed
+bash eval_nl2bash/run_all.sh sft <sft_checkpoint.pt> runs/eval_nl2bash/sft ../nl2bash_ext data/nl2bash/processed
 python -m eval_nl2bash.report --base-dir runs/eval_nl2bash/base --sft-dir runs/eval_nl2bash/sft \
-    --judge-validation runs/eval_nl2bash/phase1/judge_validation --out-dir runs/eval_nl2bash/report
+    --judge-validation runs/eval_nl2bash/phase1/judge_validation_trunc \
+    --audit-dir eval_nl2bash/results/data_audit --arm <train_curated|train_control_matched> \
+    --out-dir runs/eval_nl2bash/report
 ```
 
-- The unit tests must report **0 skipped** before any reported run. The skipped tests are the
-  ones that exercise the real `ChatTemplate`.
-- `run_all.sh` skips any step whose output already exists.
-- The GPU steps are generation, the masked loss, the full 4-task suite and the L2 CE. Their
-  duration has not been measured. Ask before any GPU job that may exceed 30 minutes.
-- Checkpoint selection: run `python -m eval_nl2bash.val_curve --checkpoint-dir <sft run dir>
-  --out-dir <dir>`. It uses **validation only**.
+- **Tests before a reported run.** The unit tests must report at most one skip, the
+  `render_prompt` equality test, which runs as soon as `render_prompt` exists. On macOS's
+  python.org build, downloads need `SSL_CERT_FILE=$(python -m certifi)`.
+- **Resuming.** `run_all.sh` skips any step whose output already exists.
+- **GPU steps.** These are generation (ALFA + NL2Bash), the masked losses, the full 4-task
+  suite and the L2 CE. Their duration has not been measured. Ask before any GPU job that may
+  exceed 30 minutes.
+- **Checkpoint selection.** Run `python -m eval_nl2bash.val_curve --checkpoint-dir <sft run dir>
+  --out-dir <dir> --audit-dir eval_nl2bash/results/data_audit`. It uses **`dev` only**.
 
 `LEDGER.md` records every attempt, including failed ones.
 
-## Phase 2: leakage and validation split
+## Phase 2 (historical): our own leakage split, retired
 
-`leakage.py` (exact and near-duplicate matching) and `make_splits.py` produce the frozen files
-in `splits/`. The rules, thresholds and numbers are in [`splits/README.md`](splits/README.md).
-The training set is all train ids minus `splits/val_ids.json` minus
-`splits/train_exclude_ids.json`, at the pinned dataset revision. The SFT data
-pipeline (`prepare_nl2bash_data.py`) additionally removes every NL2Bash/ALFA row
-that is an exact or character-3gram near duplicate of those val+exclude rows.
-
-```bash
-python -m eval_nl2bash.make_splits --out-dir eval_nl2bash/splits
-python -m unittest eval_nl2bash.tests.test_splits -v
-```
+`leakage.py` (exact and near-duplicate matching) is still used by the audit. `make_splits.py`
+produced `splits/`; see [`splits/README.md`](splits/README.md). These files are no longer
+used for any decision. The SFT data pipeline applies the same val+exclude barrier and also
+removes every NL2Bash/ALFA row that is an exact or character-3gram near duplicate of those
+rows, so they do not enter any training arm.
 
 ## Phase 3: masked loss
 
@@ -70,9 +116,9 @@ shift (`x = ids[:-1]`, `y = labels[1:]`), computes full-vocabulary logits, and c
 `F.cross_entropy(..., ignore_index=-1)` explicitly. The loss is a token-weighted mean over the
 split, in nats.
 
-- `val_loss.py --checkpoint C --split val|test` writes CE, perplexity, supervised tokens,
+- `val_loss.py --checkpoint C --split dev|alfa_icalfa|test_alfa|test_nl2bash` writes CE, perplexity, supervised tokens,
   non-padding input tokens and per-example (sum, count) pairs for the bootstrap CIs.
-- `val_curve.py` produces the validation curve over a checkpoint directory.
+- `val_curve.py` produces the dev curve over a checkpoint directory.
 - Tests (`tests/test_masked_loss.py`) cover:
   - the mask/label contract;
   - the shift: the first target is the first command token, the last target is 32763, and no
@@ -85,7 +131,8 @@ split, in nats.
 ## Phase 4: generation
 
 `generate_predictions.py` runs greedy decoding with `KVGenerator`, `max_new_tokens=128`, for
-both models.
+both models. It runs on the primary ALFA test with `--test alfa` (icalfa-aligned) and on the
+secondary NL2Bash test with `--test nl2bash`.
 
 - **Batching.** `KVGenerator` needs equal-length prompts, so prompts are grouped by token
   length. Each chunk is padded to the batch size with copies of a prompt, and those copies are
@@ -93,8 +140,8 @@ both models.
 - **SFT prompt.** The prefix comes from `prompting.sft_prompt_ids`. Generation stops at
   `<|assistant_end|>`.
 - **Base prompt.** The base model gets the frozen 5-shot plain-text prompt in
-  `prompts/base_fewshot.json` (created by `make_fewshot.py`; examples come from the training set
-  only). Generation stops at the end of the line or at `<|bos|>`.
+  `prompts/base_fewshot.json` (created by `make_fewshot.py`; examples come from feature/data's
+  `train_clean`, never from a row the audit flags near a test or dev item). Generation stops at the end of the line or at `<|bos|>`.
 - **Output.** The JSONL rows have the fields `index, nl, bash, bash2, difficulty, prediction,
   raw_output, no_stop, multiline, stop_reason, model, checkpoint_sha256, prompt_hash, decoding`.
   A `.meta.json` file records the timings, the peak memory and the prompt provenance.
@@ -248,6 +295,61 @@ re-run: the cache resumes it. Scoring a model's predictions:
 python -m eval_nl2bash.icalfa_scorer --predictions runs/<run>/predictions.jsonl --mode embed --out-dir runs/<run>/icalfa
 ```
 
+### Where icalfa was actually run (deviation)
+
+The judge validation ran on the team's **macOS / Apple Silicon** laptop on 2026-11-26, not on
+the planned Linux host.
+
+**Environment:**
+
+- **Containers:** Docker Desktop 29.1.3, `linux/arm64`. The five icalfa images were built
+  natively for arm64 from their unchanged Dockerfiles (`ubuntu:noble-20240429`,
+  `alpine:3.20.0`, unpinned `apt`/`apk`). Image ids are in
+  `runs/eval_nl2bash/env/environment.json` and in every scorer `preflight_*.json`.
+- **Embeddings:** Ollama 0.40.18 from Homebrew, run as `ollama serve` (no login service), with
+  `mxbai-embed-large` digest `468836162de7…83dd8` (1024-dimensional). icalfa's legacy
+  `/api/embeddings` endpoint works on this version.
+- **Python:** 3.11.4, icalfa 0.3.6, with files byte-identical to the release.
+
+**Consequence.** The scoring code is unchanged, but command outputs come from arm64 builds of
+the same distributions. Numbers from the Linux/amd64 host may differ slightly, so report the
+host with every icalfa number.
+
+**Missing `md5deep`.** No icalfa image installs `md5deep`, which icalfa uses to hash changed
+*directories*. Both containers then return the same "not found" text, so directory changes
+compare equal. This is upstream behaviour and is left unchanged.
+
+**macOS commands:**
+
+```bash
+open -a Docker
+brew install ollama
+OLLAMA_HOST=127.0.0.1:11435 ollama serve &                 # real Ollama, moved off 11434
+OLLAMA_HOST=127.0.0.1:11435 ollama pull mxbai-embed-large
+python -m eval_nl2bash.ollama_truncate_proxy --listen 127.0.0.1:11434 \
+    --upstream http://127.0.0.1:11435 --log runs/eval_nl2bash/env/proxy_events.jsonl &
+python -m eval_nl2bash.validate_benchmark score --out-dir runs/eval_nl2bash/phase1/judge_validation_trunc --modes tfidf embed
+```
+
+### Embedding inputs longer than 512 tokens (truncating proxy, team decision)
+
+- **Problem.** icalfa embeds the first 1,000 characters of each output, but `mxbai-embed-large`
+  has a 512-token context. Ollama 0.40 **rejects** longer inputs on icalfa's legacy
+  `/api/embeddings` endpoint ("input length exceeds the context length").
+- **Fix.** `ollama_truncate_proxy.py` listens on the address icalfa hard-codes (`localhost:11434`)
+  and forwards every request unchanged. Only when Ollama returns that context-length error does
+  it call `/api/embed` with `truncate: true`, Ollama's documented truncation to the model
+  context, and return that embedding.
+- **Checks.**
+  - Inputs that fit get a **byte-identical** embedding.
+  - `/api/embed` and the legacy endpoint agree in direction: cosine ≥ 1 − 1e-15, pairwise
+    similarity differences ≤ 3e-9.
+  - The proxy counts every truncation (`GET /proxy/info`) and the scorer records it as
+    `judge_backend`.
+  - The cache key includes the backend, so results from the two backends never mix.
+- **Scope.** This is an environment deviation; icalfa's scoring code is unchanged. Use the same
+  setup on the Linux host for every reported `embed` number.
+
 ### Judge validation (no human labels)
 
 | set | prediction | measures |
@@ -257,6 +359,25 @@ python -m eval_nl2bash.icalfa_scorer --predictions runs/<run>/predictions.jsonl 
 | `rotated` | `bash[(i+10) mod 300]` | false positives: a correct command for another task, as with the paper's rotated pairs |
 
 Results for each mode and difficulty go in `validation_summary.md`.
+
+**Measured on macOS/arm64, 2026-11-26.** Full tables, by difficulty, are in
+`results/phase1/judge_validation/validation_summary.md`.
+
+Embed was scored through the truncating proxy (below), with 0 benchmark errors; tfidf does
+not use Ollama.
+
+| set | embed (primary) | tfidf |
+|---|---|---|
+| gold (sanity) | 0.997 (299/300) | 0.997 (299/300) |
+| bash2 (recall) | 0.860 (258/300); 0.846 on bash2≠bash | 0.663 (199/300); 0.624 on bash2≠bash |
+| rotated (false positives) | 0.030 (9/300) | 0.007 (2/300) |
+
+- **Results.** Full tables are in `results/phase1/judge_validation_trunc/` (embed) and
+  `results/phase1/judge_validation/` (tfidf, and the first embed run without the proxy).
+- **Task 104 cannot be solved.** `openssl enc` uses a random salt, so even the gold command
+  fails.
+- **Run-to-run noise.** Between two embed runs, 1 of 885 task scores changed (`uptime`, whose
+  output depends on the time).
 
 At the pinned revision, `bash2 == bash` on 34/300 rows. Those rows say nothing about recall,
 so the `alt` result is also reported on the 266 rows where `bash2 != bash`.

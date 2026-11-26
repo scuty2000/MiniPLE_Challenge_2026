@@ -1,0 +1,173 @@
+{
+  "predictions": "runs/eval_nl2bash/phase1/judge_validation_trunc/rotated/predictions.jsonl",
+  "predictions_sha256": "d6414307279823ce730987cfc02fd2ef12d569ec8f1b2537a510284723f8d651",
+  "argv": [
+    "eval_nl2bash/validate_benchmark.py",
+    "score",
+    "--out-dir",
+    "runs/eval_nl2bash/phase1/judge_validation_trunc",
+    "--modes",
+    "embed"
+  ],
+  "icalfa_integrity": {
+    "package_dir": "site-packages/icalfa",
+    "version": "0.3.6",
+    "matches_release_0_3_6": true,
+    "mismatched_files": [],
+    "missing_files": []
+  },
+  "ollama": {
+    "url": "http://localhost:11434",
+    "reachable": true,
+    "version": "0.40.18",
+    "embed_model": {
+      "name": "mxbai-embed-large:latest",
+      "digest": "468836162de7f81e041c43663fedbbba921dcea9b9fefea135685a39b2d83dd8",
+      "size": 669615493,
+      "details": {
+        "parent_model": "",
+        "format": "gguf",
+        "family": "bert",
+        "families": [
+          "bert"
+        ],
+        "parameter_size": "334M",
+        "quantization_level": "F16",
+        "context_length": 512,
+        "embedding_length": 1024,
+        "runner": "ggml"
+      }
+    },
+    "proxy": {
+      "proxy": "ollama-truncate-proxy/1",
+      "upstream": "http://127.0.0.1:11435",
+      "embeddings_requests": 222,
+      "passthrough_ok": 215,
+      "truncated": 7,
+      "upstream_errors": 0
+    },
+    "embedding_dim": 1024
+  },
+  "judge_backend": "ollama-truncate-proxy/1",
+  "environment": {
+    "python": "3.11.4 (v3.11.4:d2340ef257, Jun  6 2023, 19:15:51) [Clang 13.0.0 (clang-1300.0.29.30)]",
+    "platform": "macOS-27.0.1-arm64-arm-64bit",
+    "machine": "arm64",
+    "packages": {
+      "icalfa": "0.3.6",
+      "docker": "7.2.0",
+      "scikit-learn": "1.9.1",
+      "scipy": "1.17.1",
+      "requests": "2.34.2",
+      "datasets": "5.0.1",
+      "torch": "2.15.0",
+      "numpy": "2.4.6"
+    },
+    "repo": {
+      "commit": "20e75cdbef46cbaf8ca915ab6547079b40abecf1",
+      "branch": "feature/eval",
+      "dirty": true
+    },
+    "docker": {
+      "version": {
+        "Client": {
+          "Version": "29.1.3",
+          "ApiVersion": "1.52",
+          "DefaultAPIVersion": "1.52",
+          "GitCommit": "f52814d",
+          "GoVersion": "go1.25.5",
+          "Os": "darwin",
+          "Arch": "arm64",
+          "BuildTime": "Fri Dec 12 14:48:46 2025",
+          "Context": "desktop-linux"
+        },
+        "Server": {
+          "Platform": {
+            "Name": "Docker Desktop 4.55.0 (213807)"
+          },
+          "Version": "29.1.3",
+          "ApiVersion": "1.52",
+          "MinAPIVersion": "1.44",
+          "Os": "linux",
+          "Arch": "arm64",
+          "Components": [
+            {
+              "Name": "Engine",
+              "Version": "29.1.3",
+              "Details": {
+                "ApiVersion": "1.52",
+                "Arch": "arm64",
+                "BuildTime": "Fri Dec 12 14:50:40 2025",
+                "Experimental": "false",
+                "GitCommit": "fbf3ed2",
+                "GoVersion": "go1.25.5",
+                "KernelVersion": "6.12.54-linuxkit",
+                "MinAPIVersion": "1.44",
+                "Os": "linux"
+              }
+            },
+            {
+              "Name": "containerd",
+              "Version": "v2.2.0",
+              "Details": {
+                "GitCommit": "1c4457e00facac03ce1d75f7b6777a7a851e5c41"
+              }
+            },
+            {
+              "Name": "runc",
+              "Version": "1.3.4",
+              "Details": {
+                "GitCommit": "v1.3.4-0-gd6d73eb8"
+              }
+            },
+            {
+              "Name": "docker-init",
+              "Version": "0.19.0",
+              "Details": {
+                "GitCommit": "de40ad0"
+              }
+            }
+          ],
+          "GitCommit": "fbf3ed2",
+          "GoVersion": "go1.25.5",
+          "KernelVersion": "6.12.54-linuxkit",
+          "BuildTime": "2025-12-12T14:50:40.000000000+00:00"
+        }
+      },
+      "images": {
+        "intercode-bash-1": {
+          "id": "sha256:4f2d26f1f7088e499e4562f1968e2edd9c27ddacd749a7200cadf680cfbd5137",
+          "created": "2026-11-26T20:50:37.841599839Z",
+          "architecture": "arm64"
+        },
+        "intercode-bash-2": {
+          "id": "sha256:d7a0b710fd09bef04566c10b4210f46510ee895727d3eaba5bac6c5ab32be48c",
+          "created": "2026-11-26T20:50:47.401862135Z",
+          "architecture": "arm64"
+        },
+        "intercode-bash-3": {
+          "id": "sha256:dadee9921e861d6d0b79ad7c9417763346117a379a97e455d8b8d407c2abd7a3",
+          "created": "2026-11-26T20:50:56.792514875Z",
+          "architecture": "arm64"
+        },
+        "intercode-bash-4": {
+          "id": "sha256:1467c158c5b96ea1ec2baba83d3b1f00ae81641431b786995d92403615340fd9",
+          "created": "2026-11-26T20:51:06.340318713Z",
+          "architecture": "arm64"
+        },
+        "intercode-bash-5": {
+          "id": "sha256:96f875c40e660c3ea7a3c4b28c30b7b16502ff258e3f390f5b5f2edeafe1ebe5",
+          "created": "2026-11-26T20:51:23.639119347Z",
+          "architecture": "arm64"
+        }
+      }
+    },
+    "icalfa_integrity": {
+      "package_dir": "site-packages/icalfa",
+      "version": "0.3.6",
+      "matches_release_0_3_6": true,
+      "mismatched_files": [],
+      "missing_files": []
+    }
+  }
+}

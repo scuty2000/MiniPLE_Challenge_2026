@@ -72,14 +72,15 @@ class PostprocessTests(unittest.TestCase):
 @unittest.skipIf(TOK is None, "tokenizers not installed")
 class BasePromptTests(unittest.TestCase):
     def test_frozen_fewshot_is_clean_and_hashed(self):
+        from eval_nl2bash.make_fewshot import flagged_ids
+
         doc = prompting.load_fewshot()
         self.assertEqual(len(doc["examples"]), prompting.FEWSHOT_K)
-        splits = ROOT / "eval_nl2bash" / "splits"
-        val = set(json.loads((splits / "val_ids.json").read_text())["ids"])
-        excl = set(json.loads((splits / "train_exclude_ids.json").read_text())["ids"])
+        flagged = flagged_ids()
         for e in doc["examples"]:
-            self.assertNotIn(e["id"], val | excl)
+            self.assertNotIn(e["id"], flagged)  # not near any test or dev item
             self.assertTrue(prompting.eligible_fewshot(e))
+        self.assertEqual(len({e["bash"].split()[0] for e in doc["examples"]}), prompting.FEWSHOT_K)
         ids = prompting.base_prompt_ids(TOK, "  show the date ", doc)
         self.assertEqual(ids[0], S["<|bos|>"])
         self.assertNotIn(S["<|assistant_start|>"], ids)
@@ -148,8 +149,12 @@ class RealTemplatePrefixTests(unittest.TestCase):
         tmpl, tok = REAL
         for row in nl2sh_data.load_test():
             ids = prompting.sft_prefix_fallback(tmpl, tok, row["nl"])
-            full = list(tmpl.encode(tok, row["nl"], row["bash"])["input_ids"])
+            full = list(tmpl.encode(tok, row["nl"].strip(), row["bash"].strip())["input_ids"])
             self.assertEqual(full[: len(ids)], ids)  # byte-identical to the training prefix
+            self.assertEqual(len(ids), full.index(common.ASSISTANT_START) + 1)
+        # padding spaces around nl must not change the prefix (training text is stripped)
+        self.assertEqual(prompting.sft_prefix_fallback(tmpl, tok, "  list files \n"),
+                         prompting.sft_prefix_fallback(tmpl, tok, "list files"))
 
     @unittest.skipIf(REAL is None or not hasattr(REAL[0], "render_prompt"),
                      "ChatTemplate.render_prompt not available yet")

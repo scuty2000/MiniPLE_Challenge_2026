@@ -49,6 +49,17 @@ def write_model(d: Path, correct: set[int], preds: dict[int, str], errors: set[i
     (d / "masked_loss_test.json").write_text(json.dumps(
         {"ce": 1.0, "supervised_tokens": 3 * N, "nonpad_input_tokens": 10 * N,
          "per_example_ce_sum_and_count": [[3.0, 3]] * N}))
+    # dev: example 0 has CE 10/1, all others 1.0
+    (d / "masked_loss_dev.json").write_text(json.dumps(
+        {"ce": (10 + 9) / 10, "examples": 10,
+         "per_example_ce_sum_and_count": [[10.0, 1]] + [[1.0, 1]] * 9}))
+    (d / "nl2bash" / "classic").mkdir(parents=True)
+    with open(d / "nl2bash" / "classic" / "classic_scores.jsonl", "w") as h:
+        for i in range(4):
+            h.write(json.dumps({"index": i, "difficulty": None, "exact_match": int(i == 0),
+                                "syntax_valid": 1, "template_match": int(i < 2)}) + "\n")
+    (d / "nl2bash" / "masked_loss.json").write_text(json.dumps(
+        {"ce": 2.0, "per_example_ce_sum_and_count": [[2.0, 1]] * 4}))
 
 
 class ReportTests(unittest.TestCase):
@@ -89,6 +100,33 @@ class ReportTests(unittest.TestCase):
         self.assertIn("not run", md)  # benchmarks were not provided
         self.assertEqual(res["track"], "E")
         self.assertAlmostEqual(r["loss"]["sft"]["all"]["ce"], 1.0)
+
+
+class AuditColumnsTests(unittest.TestCase):
+    def test_untouched_subsets(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            write_model(d / "base", correct=set(range(0, 100)), preds={})
+            write_model(d / "sft", correct=set(range(0, 100)), preds={})
+            audit = d / "audit"
+            audit.mkdir()
+            with open(audit / "audit_matches.jsonl", "w") as h:
+                for held, idx, arms in (("alfa_icalfa", 0, ["train_curated"]),
+                                        ("alfa_icalfa", 1, ["train_control_matched"]),
+                                        ("test_nl2bash", 0, ["train_curated"]),
+                                        ("dev", 0, ["train_control_matched"]),
+                                        ("dev", 5, [])):  # pool-only row: ignored
+                    h.write(json.dumps({"heldout": held, "heldout_index": idx, "arms": arms}) + "\n")
+            with patch("eval_nl2bash.nl2sh_data.load_test", fake_test):
+                r, _ = rp.build(d / "base", d / "sft", None, audit, "train_curated")
+                md = rp.render_markdown(r)
+        self.assertEqual(r["robustness"]["n_excluded_alfa"], 1)
+        self.assertEqual(r["robustness"]["alfa"]["icalfa_embed"]["sft"]["n"], 299)
+        self.assertEqual(r["robustness"]["alfa"]["icalfa_embed"]["sft"]["correct"], 99)
+        self.assertEqual(r["nl2bash"]["sft"]["exact_match"]["correct"], 1)
+        self.assertEqual(r["nl2bash"]["sft"]["exact_match_untouched"]["n"], 3)
+        self.assertAlmostEqual(r["dev"]["sft"]["untouched_by_any_arm"]["ce"], 1.0)
+        self.assertIn("Secondary test: NL2Bash", md)
 
 
 if __name__ == "__main__":

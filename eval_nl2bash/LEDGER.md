@@ -86,3 +86,126 @@ was blocked by the session's permission policy, so nothing was pushed.
 - **Needs a GPU:** generation, masked loss, `val_curve`, and the retention runs.
 - **Needs Docker:** icalfa scoring.
 - **No numbers yet:** no base or SFT result exists.
+
+## 2026-11-26: `feature/data` available, ChatTemplate checked
+
+`feature/data` is at `abdb70ba6e1d403a108b4003921e7606098dc799`. It is checked out detached and
+read-only at `../miniple-data`, with `PYTHONDONTWRITEBYTECODE=1`. The worktree stayed clean;
+`data_pipeline/chat.py` has sha256 `86d2de38…8d77`.
+
+| # | What | Result |
+|---|---|---|
+| 25 | `chat.py` vs the brief | Match: instruction `"Write a bash command for: "`, ids 32759–32763 (asserted by `load_tokenizer`), mask 0 up to and including `<|assistant_start|>` and 1 on command + `<|assistant_end|>`, labels −1 elsewhere. **Differences:** (a) `encode()` does **not** `.strip()` `nl`/`bash`; the pipeline strips at load (`data_pipeline/sources.py`); (b) `render_prompt` does not exist; (c) inputs containing special-token strings raise `ValueError` |
+| 26 | Real-template tests, first run | 1 failure: `' wc -l a.txt '` was not stripped (difference (a)). Fixed by stripping at our call sites (`masked_loss.encode_rows`, `prompting.sft_prefix_fallback` / `_render_prompt_ids`), which matches both the brief and the pipeline |
+| 27 | Token-count cross-check vs `docs/data/nl2bash/provenance.md` | Our encode of the ALFA test at their revision `a99cb57`: 15,041 input and 6,301 assistant tokens, **identical** to their `test_alfa`. At our pinned `aa717c6`: 15,023 / 6,299 (5 revised rows). No test row has leading/trailing whitespace |
+| 28 | All tests with the real template | 52 run: 51 pass, 1 skipped (`render_prompt` absent). The fallback prefix equals the training prefix up to `<|assistant_start|>` on all 300 test rows |
+
+**Open issue: two different split policies.**
+
+- **Theirs:** `feature/data` builds its own splits from NL2Bash official train/dev/test plus ALFA
+  train. `dev` is NL2Bash official `dev.json`, 573 rows, decontaminated against both tests. The
+  training arms (`train_clean`, `train_curated`, `train_control_matched`, …) are deduplicated and
+  decontaminated against `dev`, `test_alfa` and `test_nl2bash`, using prompt 5-gram Jaccard 0.80,
+  command 0.90 and a length-ratio guard.
+- **Ours:** neither `splits/val_ids.json` nor `splits/train_exclude_ids.json` is used.
+
+The 1,000 ALFA-train validation pairs are therefore very likely inside their training arms.
+Their test decontamination is also looser than ours (0.7 / 0.7 on 3-grams). The SFT
+checkpoint format is still unknown, because `feature/data` has no trainer.
+
+## 2026-11-26: adapted to feature/data's splits (team decision: "adatta")
+
+| # | What | Command | Result |
+|---|---|---|---|
+| 29 | Read feature/data design + report | `docs/data/nl2bash-data-pipeline.md`, `docs/data/nl2bash/report.md` (feature/data `d85fcc0`; main `8bc55d1` = clean merge of `bf4bda3` + feature/eval `455d551`) | primary test ALFA, secondary NL2Bash, `dev` = NL2Bash dev; arms `train_curated` / `train_control_matched` |
+| 30 | `main` check | eval tests in a temporary main worktree | 1 failure without `9ffeb59` (strip); 51/52 with it |
+| 31 | Download sources | `prepare_nl2bash_data.py download --raw-dir ~/Documents/miniple-nl2bash-data/raw` | first attempt **failed**: SSL CERTIFICATE_VERIFY_FAILED (python.org macOS has no CA bundle). Retried with `SSL_CERT_FILE=$(python -m certifi)`, verification kept on: 3 source groups verified |
+| 32 | Rebuild splits | `prepare_nl2bash_data.py build --out-dir ~/Documents/miniple-nl2bash-data/processed` (worktree left untouched, no bytecode written) | all 9 split SHA256 **identical** to `provenance.md`; ~53 s CPU |
+| 33 | Our phase-2 validation vs their training | ad-hoc check | 826/1000 inside `train_clean`, 638 in `train_curated`, 532 in `train_control_matched`: **retired** |
+| 34 | Base few-shot vs their pool | ad-hoc check | 3 of 5 frozen examples not in `train_clean`, so they were re-selected |
+| 35 | Independent audit | `python -m eval_nl2bash.audit_training_arms --out-dir eval_nl2bash/results/data_audit` | 0 exact matches. Near duplicates (char 3-gram ≥ 0.7) in rows: curated 51 ALFA / 160 NL2Bash / 118 dev; control 52 / 327 / 288. ~63 s |
+| 36 | Few-shot re-selection, attempt 1 (train_clean minus audit-flagged rows) | `make_fewshot` | **rejected**: 4/5 were the synthetic "random file" family (`sort -R`), plus escaped backticks |
+| 37 | Few-shot, final (adds the `_RANDOM_FAMILY` filter) | `make_fewshot` | `alfa:train:008080`, `nl2bash:train:003849`, `alfa:train:031461`, `alfa:train:027786`, `nl2bash:train:000526`; prompt sha256 `12922223…fcec0`. Still before any model output |
+| 38 | Encoding cross-check on all held-out rows (real ChatTemplate) | ad-hoc script | token totals equal feature/data on dev 29,440/11,483, test_nl2bash 31,281/12,373, test_alfa 15,041/6,301; alfa_icalfa 15,023/6,299; supervised targets after shift = assistant tokens; SFT prefix equals the training prefix on every row |
+| 39 | NL2Bash oracle classic metrics | `classic_metrics` on gold-as-prediction | EM 1.000, template 1.000; syntax 0.997: golds 188 and 249 are malformed in the data (curly quotes, unescaped `(`), not a bash-version effect; bashlint knows the utility of 605/606 |
+| 40 | Tests | `python -m unittest discover -s eval_nl2bash/tests -t .` (real template, real splits, real bashlint) | 58 run: 57 pass, 1 skipped (`render_prompt` absent) |
+
+**Changes made:**
+
+- **Splits:** `val_loss` now takes `--split dev|alfa_icalfa|test_alfa|test_nl2bash`; `val`
+  raises an error. `val_curve` uses `dev` and adds the untouched-dev CE.
+- **Generation:** `generate_predictions` accepts `--test alfa|nl2bash`. `classic_metrics`
+  handles tasks with a single gold.
+- **Pipeline:** `run_all.sh` takes the splits dir and also runs NL2Bash and the dev loss.
+- **Report:** adds the NL2Bash test, dev CE (full and untouched), and the
+  untouched-by-arm ALFA columns.
+- **Few-shot:** the prompt is re-frozen from `train_clean`.
+
+## 2026-11-26: phase 1 executed on macOS (team decision: "Qui sul Mac")
+
+Deviation from the planned Linux host. The macOS environment is described in
+`README.md` ("Where icalfa was actually run"), and the full record is in
+`results/phase1/environment_macos.json`.
+
+| # | What | Command | Result |
+|---|---|---|---|
+| 41 | Docker Desktop | `open -a Docker` | daemon 29.1.3 `linux/arm64`. The user's unrelated containers were untouched; the scorer removes only the 10 `intercode-bash-N_ic_ctr*` names |
+| 42 | Ollama | `brew install ollama`; `ollama serve` (foreground process, no login service); `ollama pull mxbai-embed-large` | Ollama 0.40.18; model digest `468836162de7…83dd8`, 1024-dim, context 512 |
+| 43 | icalfa images | `bash_build_docker` ×5 | arm64 images `4f2d26f1…`, `d7a0b710…`, `dadee992…`, `1467c158…`, `96f875c4…`. Build times: 198.7 s (first, apt download), then ~9–17 s each. No image installs `md5deep` (upstream) |
+| 44 | Smoke test (5 gold tasks, one per image) | `icalfa_scorer --allow-partial`, tfidf and embed | 5/5 in both modes, 0 errors, ~11.5 s per run |
+| 45 | **Judge validation** | `validate_benchmark score --modes tfidf embed`, then `summarize` | 6 × 300 tasks, 20:52–21:37 UTC (~45 min, CPU + Docker). Exit 2 because benchmark errors remain (embed only). Results are in `results/phase1/judge_validation/validation_summary.md` |
+
+Results (accuracy excludes benchmark errors, which are counted separately; 95% bootstrap CI):
+
+| set | embed (primary) | tfidf |
+|---|---|---|
+| gold = `bash` (sanity) | 299/300 = 0.997 [0.990, 1.000], 0 errors | 299/300 = 0.997, 0 errors |
+| alt = `bash2` (recall) | 253/295 = 0.858 [0.817, 0.895], 5 errors; on bash2≠bash: 220/261 = 0.843 | 199/300 = 0.663 [0.610, 0.717]; on bash2≠bash: 166/266 = 0.624 |
+| rotated `(i+10) mod 300` (false positives) | 9/295 = 0.031 [0.014, 0.051], 5 errors | 2/300 = 0.007 [0.000, 0.017] |
+
+Findings:
+
+- **Task 104 fails even with the gold command, in both modes.** `openssl enc -aes-256-cbc …`
+  uses a random salt, so `out.enc` hashes differ between the two containers. The task cannot be
+  solved by design. This is a benchmark property, independent of the host.
+- **Every benchmark error is the same Ollama error** ("the input length exceeds the context
+  length"), in embed mode only:
+  - alt: tasks 91, 155, 200, 231, 254;
+  - rotated: tasks 67, 77, 226, 231, 236.
+
+  Cause: icalfa truncates outputs to 1,000 characters, but these outputs are still more than
+  512 tokens long. Ollama 0.40's legacy `/api/embeddings` endpoint rejects such input instead
+  of truncating it. The error is deterministic, so the retries also failed.
+- **The wrapper worked as intended.** Plain icalfa would have scored these tasks 0 silently.
+  The errors-as-wrong numbers are in `summary_embed.json`.
+- **Open decision:** how to handle embed inputs longer than 512 tokens.
+
+## 2026-11-26: truncating embedding proxy (team decision: "Proxy con troncamento")
+
+| # | What | Command | Result |
+|---|---|---|---|
+| 46 | Proxy | `ollama_truncate_proxy.py --listen 127.0.0.1:11434 --upstream http://127.0.0.1:11435`; Ollama moved to 11435 | — |
+| 47 | Proxy checks (7 short texts plus one long text, against the real Ollama) | ad-hoc script | proxy output equals the legacy endpoint byte for byte; cos(legacy, `/api/embed`) ≥ 1 − 1e-15; max pairwise similarity difference 3.1e-9; the long text gives HTTP 500 on the legacy endpoint and a 1024-dim vector through the proxy |
+| 48 | Sensitivity with a long-context embedder (bge-m3) | `ollama pull bge-m3` | **abandoned at the team's request** (the proxy run is enough). Download stopped, partial blobs deleted, override option removed |
+| 49 | **Embed re-score through the proxy** (fresh dir `judge_validation_trunc`; predictions byte-identical to the first run; tfidf copied, since it does not depend on Ollama) | `validate_benchmark score --modes embed` | 21:43–22:05 UTC (~22 min), **0 benchmark errors**. 633 embedding calls during the run; 11 truncated (12 in total, including 1 from check #47) |
+
+Final embed numbers, with the proxy (they supersede the embed column of entry 45):
+
+| set | embed |
+|---|---|
+| gold | 299/300 = 0.997 [0.990, 1.000] |
+| alt (bash2) | 258/300 = 0.860 [0.820, 0.897]; on bash2≠bash: 225/266 = 0.846 [0.801, 0.887] |
+| rotated (false positives) | 9/300 = 0.030 [0.013, 0.050] |
+
+**The previously errored tasks resolved as follows:**
+
+- alt: 91 → 1, 155 → 1, 200 → 0, 231 → 1, 254 → 1;
+- rotated: 67, 77, 226, 231, 236 → 0.
+
+**Run-to-run reproducibility (legacy run vs proxy run).** Over the 885 task scores that were
+`ok` in both runs, exactly **1 changed**: alt task 23. Its gold is `uptime` and its prediction
+`uptime -p`; `uptime` prints the clock, the uptime and the load, so its embedding similarity
+depends on when it runs. Time-dependent outputs are a small source of measurement noise.
+
+The commits from this point on are on `main`. The remote feature branches were deleted after
+the merge, and the team asked for commits on `main`. Nothing has been pushed.

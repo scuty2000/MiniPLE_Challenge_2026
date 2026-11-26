@@ -32,7 +32,9 @@ def encode_rows(tmpl, tok, rows: Iterable[dict], max_len: int | None = None) -> 
 
     out = []
     for row in rows:
-        enc = tmpl.encode(tok, row["nl"], row["bash"])
+        # ChatTemplate.encode does not strip; the data pipeline strips at load
+        # (data_pipeline/sources.py), so the caller must do the same here.
+        enc = tmpl.encode(tok, row["nl"].strip(), row["bash"].strip())
         enc = {k: list(enc[k]) for k in ("input_ids", "labels", "loss_mask")}
         check_encoding(enc, max_len)
         out.append(enc)

@@ -99,7 +99,8 @@ def find_test_leakage(train: list[dict], test: list[dict], *,
     for t in test:
         test_nl.setdefault(norm_nl(t["nl"]), []).append(t["index"])
         for field in ("bash", "bash2"):
-            test_cmd.setdefault(norm_cmd(t[field]), []).append((t["index"], field))
+            if t.get(field):  # held-out sets without bash2 (NL2Bash, dev) are fine
+                test_cmd.setdefault(norm_cmd(t[field]), []).append((t["index"], field))
     for r in train:
         for ti in test_nl.get(norm_nl(r["nl"]), []):
             add(r["id"], reason="exact_nl", test_index=ti, field="nl", similarity=1.0)
@@ -115,9 +116,10 @@ def find_test_leakage(train: list[dict], test: list[dict], *,
             add(train[j]["id"], reason="near_nl", test_index=test[i]["index"], field="nl",
                 similarity=round(s, 4))
     for field in ("bash", "bash2"):
-        q_cmd = [ngrams(norm_cmd(t[field])) for t in test]
+        rows = [t for t in test if t.get(field)]
+        q_cmd = [ngrams(norm_cmd(t[field])) for t in rows]
         for i, j, s in similar_pairs(q_cmd, train_cmd, cmd_threshold):
-            if norm_cmd(test[i][field]) != norm_cmd(train[j]["bash"]):
-                add(train[j]["id"], reason="near_cmd", test_index=test[i]["index"], field=field,
+            if norm_cmd(rows[i][field]) != norm_cmd(train[j]["bash"]):
+                add(train[j]["id"], reason="near_cmd", test_index=rows[i]["index"], field=field,
                     similarity=round(s, 4))
     return hits

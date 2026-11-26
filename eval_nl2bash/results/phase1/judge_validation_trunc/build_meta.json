@@ -1,0 +1,8 @@
+{
+  "dataset": "westenfelder/NL2SH-ALFA",
+  "revision": "aa717c642bea32c8eca775d9a29108f405c90716",
+  "test_rows_sha256": "fba60f519455c8c5bd7a54294618360f531ba5c0e537f0e0a19207d7fe0f8510",
+  "rotation": 10,
+  "rotated_identical_to_gold": 0,
+  "alt_identical_to_gold": 34
+}
