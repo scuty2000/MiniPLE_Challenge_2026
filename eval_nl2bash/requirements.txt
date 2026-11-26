@@ -1,0 +1,6 @@
+# Evaluation-only dependencies for eval_nl2bash (in addition to ../requirements.txt).
+icalfa==0.3.6
+# Same pin as ../requirements-eval.txt.
+datasets==5.0.1
+# Needed by NL2Bash's bashlint (external GPL checkout, see fetch_nl2bash.sh).
+six==1.17.0

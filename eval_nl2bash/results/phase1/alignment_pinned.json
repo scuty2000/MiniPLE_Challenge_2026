@@ -1,0 +1,43 @@
+{
+  "n_hf": 300,
+  "n_icalfa": 300,
+  "fields": {
+    "nl~query": {
+      "exact": 300,
+      "whitespace_only": 0,
+      "different": 0,
+      "mismatches": []
+    },
+    "bash~gold": {
+      "exact": 300,
+      "whitespace_only": 0,
+      "different": 0,
+      "mismatches": []
+    },
+    "bash2~gold2": {
+      "exact": 300,
+      "whitespace_only": 0,
+      "different": 0,
+      "mismatches": []
+    },
+    "difficulty~difficulty": {
+      "exact": 300,
+      "whitespace_only": 0,
+      "different": 0,
+      "mismatches": []
+    }
+  },
+  "aligned": true,
+  "dataset": {
+    "id": "westenfelder/NL2SH-ALFA",
+    "revision": "aa717c642bea32c8eca775d9a29108f405c90716",
+    "test_rows_sha256": "fba60f519455c8c5bd7a54294618360f531ba5c0e537f0e0a19207d7fe0f8510"
+  },
+  "icalfa": {
+    "package_dir": "site-packages/icalfa",
+    "version": "0.3.6",
+    "matches_release_0_3_6": true,
+    "mismatched_files": [],
+    "missing_files": []
+  }
+}
