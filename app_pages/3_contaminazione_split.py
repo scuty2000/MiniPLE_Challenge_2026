@@ -96,8 +96,24 @@ if alignment.ok and analysis is not None:
 
     st.subheader("Controlli finali di leakage")
     leakage = vd.leakage_rows(analysis)
-    passed = sum(1 for row in leakage if row["stato"] == "PASS")
-    st.markdown(f"**Esito: PASS — {passed}/{len(leakage)} controlli a zero.**")
+    failed = [row for row in leakage if row["stato"] != "PASS"]
+    all_zero = bool(leakage) and not failed
+    if all_zero and analysis.get("leakage_pass") is not False:
+        st.badge("PASS", color="green", icon=":material/check_circle:")
+        st.markdown(
+            f"**Esito: PASS — {len(leakage)}/{len(leakage)} controlli a zero.**"
+        )
+    elif leakage:
+        st.badge("FAIL", color="red", icon=":material/error:")
+        st.error(
+            f"Esito: FAIL — {len(failed)}/{len(leakage)} controlli non sono a zero.",
+            icon=":material/error:",
+        )
+    else:
+        st.warning(
+            "Nessun controllo di leakage disponibile nell'analisi.",
+            icon=":material/warning:",
+        )
     table(
         leakage,
         alt="Controlli di leakage tra split di addestramento, dev e test",
@@ -170,7 +186,7 @@ st.caption(
 )
 table(
     vd.split_summary_rows(manifest),
-    alt="I nove split finali con ruolo, dimensione e utilizzo previsto",
+    alt="Gli split finali con ruolo, dimensione e utilizzo previsto",
     column_order=(
         "split",
         "nome",

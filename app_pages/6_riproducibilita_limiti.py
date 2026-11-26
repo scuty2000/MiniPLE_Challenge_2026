@@ -75,7 +75,7 @@ st.caption(
 )
 table(
     vd.hash_rows(manifest),
-    alt="Hash SHA256, numero di esempi e file dei nove split finali",
+    alt="Hash SHA256, numero di esempi e file degli split finali",
     column_order=("split", "esempi", "sha256", "file"),
 )
 

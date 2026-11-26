@@ -56,8 +56,8 @@ with right:
         st.markdown("### InterCode-ALFA")
         st.markdown(
             "**Più dati e un test verificato.** Aggiunge molte coppie di "
-            "addestramento e mette a disposizione un test da 300 prompt / 600 "
-            "comandi, costruito con verifica funzionale."
+            "addestramento e mette a disposizione un test ampio, con due comandi "
+            "equivalenti per prompt e verifica funzionale."
         )
         st.markdown(
             "**Limite:** il train ALFA contiene esempi del test NL2Bash. Non è "
@@ -103,8 +103,8 @@ with card_alfa:
             f"**Licenza:** {alfa_source.get('license', 'n/d')}"
         )
         st.markdown(
-            "Il test è composto da **300 prompt** e **600 comandi** "
-            "(due comandi equivalenti per prompt)."
+            f"Il test è composto da **{vd.format_int(raw_counts.get('alfa_test'))} "
+            "prompt** e **due comandi equivalenti per prompt**."
         )
 
 with card_tokenizer:

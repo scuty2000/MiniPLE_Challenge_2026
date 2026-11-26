@@ -114,10 +114,10 @@ table(
 )
 callout(
     "Il filtro più grande",
-    "Nel build documentato il limite per utility è il filtro che rimuove più "
-    "righe (10.339) e riguarda soltanto esempi con utility `find`. Gli altri "
-    "filtri sono molto più piccoli. Il tetto evita che una singola utility "
-    "domini il gruppo sperimentale.",
+    f"Nel build documentato il limite per utility è il filtro che rimuove più "
+    f"righe ({vd.format_int(report.get('utility_cap'))}) e riguarda soltanto "
+    "esempi con utility `find`. Gli altri filtri sono molto più piccoli. Il tetto "
+    "evita che una singola utility domini il gruppo sperimentale.",
     icon=":material/filter_alt:",
 )
 

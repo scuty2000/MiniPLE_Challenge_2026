@@ -41,7 +41,14 @@ split_count = len(manifest.get("splits", {}))
 if alignment.ok and analysis is not None:
     checks = analysis.get("final_leakage_checks", {})
     passed = sum(1 for value in checks.values() if int(value) == 0)
-    leakage = f"{passed}/{len(checks)} PASS" if checks else "n/d"
+    if checks:
+        leakage = (
+            f"{passed}/{len(checks)} PASS"
+            if passed == len(checks)
+            else f"{passed}/{len(checks)} a zero"
+        )
+    else:
+        leakage = "n/d"
 else:
     leakage = "n/d"
 
@@ -106,7 +113,7 @@ table(
         },
         {
             "Fase": "Split",
-            "Cosa produce": "Nove split finali con ruoli espliciti.",
+            "Cosa produce": "Split finali con ruoli espliciti.",
             "Perché": "Separare test, dev, pool e gruppi di addestramento.",
         },
         {

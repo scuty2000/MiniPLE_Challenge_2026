@@ -57,9 +57,8 @@ SPLIT_INFO: dict[str, SplitInfo] = {
         badge_color="blue",
         when="solo valutazione finale",
         description=(
-            "300 prompt pubblici e 600 comandi verificati (due comandi equivalenti "
-            "per prompt). Da non usare per l'addestramento né per scegliere gli "
-            "iperparametri."
+            "Prompt pubblici con due comandi di riferimento verificati per prompt. "
+            "Da non usare per l'addestramento né per scegliere gli iperparametri."
         ),
     ),
     "test_nl2bash": SplitInfo(
@@ -70,7 +69,7 @@ SPLIT_INFO: dict[str, SplitInfo] = {
         badge_color="blue",
         when="solo valutazione finale",
         description=(
-            "606 coppie del test ufficiale NL2Bash. È un secondo test congelato, "
+            "Coppie del test ufficiale NL2Bash. È un secondo test congelato, "
             "ma non è indipendente da InterCode-ALFA."
         ),
     ),
@@ -82,7 +81,7 @@ SPLIT_INFO: dict[str, SplitInfo] = {
         badge_color="orange",
         when="scelte di modello e early stopping",
         description=(
-            "573 coppie del dev ufficiale NL2Bash, ripulite dalle sovrapposizioni "
+            "Coppie del dev ufficiale NL2Bash, ripulite dalle sovrapposizioni "
             "con entrambi i test. Da usare solo per le decisioni sul modello e per "
             "l'early stopping."
         ),
@@ -95,9 +94,8 @@ SPLIT_INFO: dict[str, SplitInfo] = {
         badge_color="gray",
         when="insieme di partenza per i due gruppi",
         description=(
-            "41.506 coppie dopo la decontaminazione rigorosa e la deduplicazione "
-            "esatta. È l'insieme da cui vengono campionati i due gruppi "
-            "dell'esperimento."
+            "Coppie dopo la decontaminazione rigorosa e la deduplicazione esatta. "
+            "È l'insieme da cui vengono campionati i due gruppi dell'esperimento."
         ),
     ),
     "train_clean_lenient": SplitInfo(
@@ -108,7 +106,7 @@ SPLIT_INFO: dict[str, SplitInfo] = {
         badge_color="gray",
         when="confronto di sensibilità alla decontaminazione",
         description=(
-            "41.713 coppie con una decontaminazione più permissiva; mantiene le "
+            "Coppie con una decontaminazione più permissiva; mantiene le "
             "sovrapposizioni in cui coincide solo il comando."
         ),
     ),
@@ -120,9 +118,9 @@ SPLIT_INFO: dict[str, SplitInfo] = {
         badge_color="violet",
         when="addestramento del gruppo sperimentale",
         description=(
-            "30.271 coppie dopo i filtri su sintassi, placeholder, lunghezza e "
-            "numero massimo di esempi per utility. È la variante sperimentale, "
-            "con 528.201 token della risposta."
+            "Coppie dopo i filtri su sintassi, placeholder, lunghezza e numero "
+            "massimo di esempi per utility. È la variante sperimentale, con lo "
+            "stesso budget di token della risposta del gruppo di controllo."
         ),
     ),
     "train_control_matched": SplitInfo(
@@ -133,9 +131,9 @@ SPLIT_INFO: dict[str, SplitInfo] = {
         badge_color="green",
         when="addestramento del gruppo di controllo",
         description=(
-            "26.595 coppie campionate dall'insieme rigoroso e bilanciate a 528.186 "
-            "token della risposta. È il gruppo di controllo, con lo stesso budget "
-            "di token della variante sperimentale."
+            "Coppie campionate dall'insieme rigoroso e bilanciate allo stesso "
+            "budget di token della risposta della variante sperimentale. È il "
+            "gruppo di controllo dell'esperimento."
         ),
     ),
     "train_nl2bash_only": SplitInfo(
@@ -146,7 +144,7 @@ SPLIT_INFO: dict[str, SplitInfo] = {
         badge_color="gray",
         when="analisi per sorgente",
         description=(
-            "7.483 coppie provenienti solo da NL2Bash, dopo la decontaminazione."
+            "Coppie provenienti solo da NL2Bash, dopo la decontaminazione."
         ),
     ),
     "train_alfa_only": SplitInfo(
@@ -157,7 +155,7 @@ SPLIT_INFO: dict[str, SplitInfo] = {
         badge_color="gray",
         when="analisi per sorgente",
         description=(
-            "34.023 coppie provenienti solo da ALFA train, dopo la decontaminazione."
+            "Coppie provenienti solo da ALFA train, dopo la decontaminazione."
         ),
     ),
 }
@@ -256,33 +254,31 @@ def short_sha(value: Any, length: int = 12) -> str:
     return str(value)[:length]
 
 
-@st.cache_data(show_spinner=False)
-def load_manifest() -> dict[str, Any]:
-    with open(MANIFEST_PATH, encoding="utf-8") as handle:
-        return json.load(handle)
+def _file_state(path: Path) -> tuple[str, int | None, int | None]:
+    """Return a cache key that changes whenever the file changes."""
+    try:
+        stat = path.stat()
+    except FileNotFoundError:
+        return str(path), None, None
+    return str(path), stat.st_mtime_ns, stat.st_size
 
 
 @st.cache_data(show_spinner=False)
-def load_analysis() -> dict[str, Any] | None:
-    if not ANALYSIS_PATH.exists():
+def _read_json(
+    path: str, mtime_ns: int | None, size: int | None
+) -> dict[str, Any] | None:
+    if mtime_ns is None:
         return None
-    with open(ANALYSIS_PATH, encoding="utf-8") as handle:
+    with open(path, encoding="utf-8") as handle:
         return json.load(handle)
 
 
 @st.cache_data(show_spinner=False)
-def load_source_manifest() -> dict[str, Any] | None:
-    if not SOURCE_MANIFEST_PATH.exists():
-        return None
-    with open(SOURCE_MANIFEST_PATH, encoding="utf-8") as handle:
-        return json.load(handle)
-
-
-@st.cache_data(show_spinner=False)
-def load_split(name: str) -> list[dict[str, Any]]:
-    manifest = load_manifest()
-    summary = manifest["splits"][name]
-    path = DATA_DIR / summary["file"]
+def _read_jsonl(
+    path: str, mtime_ns: int | None, size: int | None
+) -> list[dict[str, Any]]:
+    if mtime_ns is None:
+        raise FileNotFoundError(path)
     rows: list[dict[str, Any]] = []
     with open(path, encoding="utf-8") as handle:
         for line in handle:
@@ -290,6 +286,28 @@ def load_split(name: str) -> list[dict[str, Any]]:
             if line:
                 rows.append(json.loads(line))
     return rows
+
+
+def load_manifest() -> dict[str, Any]:
+    manifest = _read_json(*_file_state(MANIFEST_PATH))
+    if manifest is None:
+        raise FileNotFoundError(MANIFEST_PATH)
+    return manifest
+
+
+def load_analysis() -> dict[str, Any] | None:
+    return _read_json(*_file_state(ANALYSIS_PATH))
+
+
+def load_source_manifest() -> dict[str, Any] | None:
+    return _read_json(*_file_state(SOURCE_MANIFEST_PATH))
+
+
+def load_split(name: str) -> list[dict[str, Any]]:
+    manifest = load_manifest()
+    summary = manifest["splits"][name]
+    path = DATA_DIR / summary["file"]
+    return _read_jsonl(*_file_state(path))
 
 
 @st.cache_resource(show_spinner=False)
