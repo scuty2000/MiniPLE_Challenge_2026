@@ -78,7 +78,8 @@ def template_provenance() -> dict[str, Any]:
                             capture_output=True, text=True).stdout.strip() or None
     dirty = subprocess.run(["git", "-C", str(root), "status", "--porcelain"],
                            capture_output=True, text=True).stdout.strip()
-    return {"worktree": str(root), "commit": commit, "dirty": bool(dirty),
+    # Directory name only: outputs must not carry host paths or user names.
+    return {"worktree": root.name, "commit": commit, "dirty": bool(dirty),
             "chat_py_sha256": sha256_file(chat) if chat.exists() else None}
 
 

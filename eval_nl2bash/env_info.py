@@ -60,6 +60,15 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+def portable_path(path: Path) -> str:
+    """Path from the enclosing site-/dist-packages dir: no host or user names in outputs."""
+    parts = Path(path).parts
+    for i in range(len(parts) - 1, -1, -1):
+        if parts[i] in ("site-packages", "dist-packages"):
+            return "/".join(parts[i:])
+    return Path(path).name
+
+
 def icalfa_package_dir() -> Path:
     import importlib.util
 
@@ -79,7 +88,7 @@ def icalfa_integrity() -> dict[str, Any]:
             missing.append(rel)
         elif sha256_file(path) != expected:
             mismatched.append(rel)
-    return {"package_dir": str(root),
+    return {"package_dir": portable_path(root),
             "version": importlib.metadata.version("icalfa"),
             "matches_release_0_3_6": not mismatched and not missing,
             "mismatched_files": mismatched, "missing_files": missing}
