@@ -24,17 +24,22 @@ with ``G`` microbatches, ``N`` is the total number of supervised tokens and
 microbatch ``i`` contributes ``loss_i * n_i / N`` to backward.  This makes
 gradient accumulation exactly equivalent to one large token-weighted batch.
 
+A run consumes at most one shuffled epoch.  The final optimizer update may be
+short (fewer than ``grad_accum`` microbatches and/or a smaller last microbatch);
+it never wraps into the next epoch, so examples are never repeated.
+
 Checkpoints:
 
 * ``best_dev.pt`` / ``last.pt`` are generation/eval-ready: ``model``,
-  ``model_config``, ``step`` (completed SFT updates), and a ``schedule`` with
-  lineage and token accounting.
+  ``model_config``, ``step`` (count of completed SFT updates, including 0), and
+  a ``schedule`` with lineage, resolved backends, provenance, epoch/exposure
+  accounting, and token counts.
 * ``last_state.pt`` is the separate full-state file used by ``--resume``.  It
   also contains the optimizer, GradScaler, loader position, counters, and RNG
   states.  It is not needed for generation.
 
-Only development/eval splits may be used for decisions.  Names containing
-``test`` are rejected for both training and evaluation.
+Only development/eval splits may be used for decisions.  The exact split names
+``test``, ``test_alfa``, and ``test_nl2bash`` are rejected.
 """
 from __future__ import annotations
 
@@ -42,11 +47,14 @@ import argparse
 import contextlib
 from dataclasses import asdict
 import hashlib
+import importlib.metadata
 import json
 import math
 import os
 from pathlib import Path
+import platform
 import random
+import subprocess
 import time
 from typing import Any, Iterable, Sequence
 
@@ -73,8 +81,16 @@ ASSISTANT_START = 32762
 ASSISTANT_END = 32763
 IGNORE_INDEX = -1
 INHERITED_TRAINING_TOKENS = 49_999_872_000
+KNOWN_50B_SHA256 = "957249a427b31e4237063cdc70d789551da6971c3da106a27a8c623d043a7898"
 SFT_CHECKPOINT_FORMAT = "miniple_sft_checkpoint_v1"
 SFT_STATE_FORMAT = "miniple_sft_full_state_v1"
+TEST_SPLIT_NAMES = frozenset({"test", "test_alfa", "test_nl2bash"})
+PROVENANCE_SOURCES = (
+    "train_sft.py",
+    "model.py",
+    "muon.py",
+    "data_pipeline/chat.py",
+)
 
 
 # --------------------------------------------------------------------- CLI
@@ -91,6 +107,9 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--base-checkpoint", type=Path,
                         default=Path("baselines/50b/final_l3_mix.pt"),
                         help="Trusted pretrained full checkpoint; only its model weights are used")
+    parser.add_argument("--allow-unverified-base", action="store_true",
+                        help="Accept a base checkpoint whose SHA256 is not the known 50B reference "
+                             "(lineage is still recorded and checked on resume)")
     parser.add_argument("--data-dir", type=Path, default=Path("data/nl2bash/processed"),
                         help="Directory containing <split>.jsonl files")
     parser.add_argument("--train-split", default="train_curated",
@@ -111,7 +130,9 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
                         help="Peak AdamW LR for embeddings, norms, and other auxiliary parameters")
     parser.add_argument("--muon-lr", type=float, default=2e-4,
                         help="Peak Muon LR for hidden matrices")
-    parser.add_argument("--weight-decay", type=float, default=0.1)
+    parser.add_argument("--weight-decay", type=float, default=0.1,
+                        help="Decoupled weight decay for Muon hidden matrices only; "
+                             "embeddings, norms, and other auxiliary parameters use wd=0")
     parser.add_argument("--beta1", type=float, default=0.9)
     parser.add_argument("--beta2", type=float, default=0.95)
     parser.add_argument("--muon-momentum", type=float, default=0.95)
@@ -131,7 +152,9 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--seed", type=int, default=1337)
     parser.add_argument("--device", default="auto", help="auto, cuda, cuda:0, mps, cpu, ...")
     parser.add_argument("--dtype", choices=["auto", "bf16", "fp16", "fp32"], default="auto",
-                        help="Autocast compute dtype; parameters and optimizer remain FP32")
+                        help="Autocast compute dtype; parameters and optimizer remain FP32. "
+                             "FP16 is rejected for now (use bf16 or fp32); auto picks bf16 on "
+                             "CUDA GPUs that support it")
     parser.add_argument("--grad-clip", type=float, default=1.0,
                         help="Global gradient-norm clip after unscaling, before the optimizer step")
     parser.add_argument("--max-seq-len", type=int, default=2048,
@@ -180,6 +203,21 @@ def choose_device(spec: str):
     return torch.device("cpu")
 
 
+def cuda_device_index(device) -> int:
+    return device.index if device.index is not None else torch.cuda.current_device()
+
+
+def cuda_bf16_supported(device) -> bool:
+    """Check BF16 for the requested device, not whichever CUDA device is current."""
+    if not torch.cuda.is_available():
+        return False
+    try:
+        major, _ = torch.cuda.get_device_capability(cuda_device_index(device))
+        return major >= 8
+    except Exception:  # pragma: no cover - defensive for unusual CUDA builds
+        return False
+
+
 def choose_dtype(spec: str, device):
     if spec == "bf16":
         return torch.bfloat16
@@ -188,10 +226,163 @@ def choose_dtype(spec: str, device):
     if spec == "fp32":
         return torch.float32
     if device.type == "cuda":
-        return torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
-    if device.type == "mps":
-        return torch.float16
+        return torch.bfloat16 if cuda_bf16_supported(device) else torch.float32
     return torch.float32
+
+
+def _flash_attention_available() -> bool:
+    try:
+        import attention_sinks
+        return bool(getattr(attention_sinks, "FLASH_ATTN_AVAILABLE", False))
+    except ImportError:  # pragma: no cover
+        return False
+
+
+def _liger_available() -> bool:
+    try:
+        import model as model_module
+        return bool(getattr(model_module, "_LIGER_AVAILABLE", False))
+    except ImportError:  # pragma: no cover
+        return False
+
+
+def resolve_backends(cfg, device, dtype) -> dict[str, Any]:
+    """Resolve ``auto`` backends exactly as the model will execute them.
+
+    The resolved values are recorded in checkpoints so a resume cannot silently
+    switch kernels or precision paths.
+    """
+    requested_attn = cfg.attn_backend
+    flash_ok = (
+        _flash_attention_available()
+        and device.type == "cuda"
+        and dtype in {torch.float16, torch.bfloat16}
+    )
+    if requested_attn == "flash":
+        if not flash_ok:
+            raise ValueError(
+                "--attn flash requires CUDA, BF16/FP16 autocast, and flash-attn"
+            )
+        attn_backend = "flash"
+    elif requested_attn == "sdpa":
+        attn_backend = "sdpa"
+    elif requested_attn == "auto":
+        attn_backend = "flash" if flash_ok else "sdpa"
+    else:  # pragma: no cover - MiniPLEConfig validates this
+        raise ValueError(f"Unknown attention backend {requested_attn!r}")
+
+    requested_loss = cfg.loss_backend
+    liger_ok = _liger_available() and device.type == "cuda"
+    torch_ok = MiniPLE._torch_memory_efficient_ce_available()
+    if requested_loss in {"auto", "liger"} and liger_ok:
+        loss_backend = "liger"
+    elif requested_loss == "liger":
+        raise ValueError("--loss-backend liger requires CUDA and the Liger Kernel")
+    elif requested_loss in {"auto", "torch"} and torch_ok:
+        loss_backend = "torch"
+    elif requested_loss == "torch":
+        raise ValueError(
+            "--loss-backend torch requires PyTorch's memory-efficient "
+            "linear_cross_entropy API; use --loss-backend chunked instead"
+        )
+    elif requested_loss == "chunked":
+        loss_backend = "chunked"
+    else:  # pragma: no cover - MiniPLEConfig validates this
+        raise ValueError(f"Unknown loss backend {requested_loss!r}")
+
+    cfg.attn_backend = attn_backend
+    cfg.loss_backend = loss_backend
+    return {
+        "attn_backend": attn_backend,
+        "loss_backend": loss_backend,
+        "gradient_checkpointing": bool(cfg.gradient_checkpointing),
+        "ce_chunk_size": int(cfg.ce_chunk_size),
+        "dtype": str(dtype),
+        "device_type": device.type,
+    }
+
+
+def _git_state(root: Path) -> dict[str, Any]:
+    def run(*args: str) -> str:
+        try:
+            return subprocess.run(
+                ["git", "-C", str(root), *args],
+                capture_output=True, text=True, check=False,
+            ).stdout.strip()
+        except OSError:  # pragma: no cover
+            return ""
+
+    return {
+        "commit": run("rev-parse", "HEAD") or None,
+        "dirty": bool(run("status", "--porcelain")),
+    }
+
+
+def _package_version(distribution: str) -> str | None:
+    try:
+        return importlib.metadata.version(distribution)
+    except importlib.metadata.PackageNotFoundError:
+        return None
+
+
+def _gpu_provenance(device) -> dict[str, Any] | None:
+    if device.type != "cuda" or not torch.cuda.is_available():
+        return None
+    index = cuda_device_index(device)
+    properties = torch.cuda.get_device_properties(index)
+    driver = None
+    try:
+        driver = subprocess.run(
+            ["nvidia-smi", f"--id={index}", "--query-gpu=driver_version",
+             "--format=csv,noheader"],
+            capture_output=True, text=True, check=False, timeout=10,
+        ).stdout.strip() or None
+    except (OSError, subprocess.SubprocessError):  # pragma: no cover
+        driver = None
+    return {
+        "name": properties.name,
+        "uuid": str(getattr(properties, "uuid", "") or "") or None,
+        "driver": driver,
+        "capability": f"{properties.major}.{properties.minor}",
+        "total_memory_bytes": int(properties.total_memory),
+    }
+
+
+def build_provenance(*, device, dtype, backends: dict[str, Any],
+                     template_instruction: str | None = None) -> dict[str, Any]:
+    """Source, template, environment, and hardware block stored with every run."""
+    root = Path(__file__).resolve().parent
+    try:
+        from eval_nl2bash.common import template_provenance
+        template = dict(template_provenance())
+    except Exception:  # pragma: no cover - keep training importable without eval deps
+        template = {"worktree": None}
+    template["instruction"] = template_instruction
+    return {
+        "git": _git_state(root),
+        "source_sha256": {
+            name: (sha256_file(root / name) if (root / name).exists() else None)
+            for name in PROVENANCE_SOURCES
+        },
+        "chat_template": template,
+        "backends": dict(backends),
+        "environment": {
+            "python": platform.python_version(),
+            "torch": torch.__version__,
+            "cuda_runtime": torch.version.cuda,
+            "cuda_available": torch.cuda.is_available(),
+            "flash_attn": _package_version("flash-attn"),
+            "liger_kernel": _package_version("liger-kernel"),
+            "gpu": _gpu_provenance(device),
+            "threads": {
+                "torch": torch.get_num_threads(),
+                "torch_interop": torch.get_num_interop_threads(),
+                "OMP_NUM_THREADS": os.environ.get("OMP_NUM_THREADS"),
+                "MKL_NUM_THREADS": os.environ.get("MKL_NUM_THREADS"),
+            },
+            "dtype": str(dtype),
+        },
+    }
 
 
 def autocast_context(device, dtype):
@@ -341,6 +532,21 @@ def split_stats(encoded: Sequence[dict[str, list[int]]]) -> dict[str, int]:
     }
 
 
+def _path_independent(value: Any) -> Any:
+    """Drop host directories while preserving file names and corpus statistics."""
+    if isinstance(value, dict):
+        return {
+            key: _path_independent(item)
+            for key, item in value.items()
+            if key not in {"out_dir", "raw_dir"}
+        }
+    if isinstance(value, list):
+        return [_path_independent(item) for item in value]
+    if isinstance(value, str) and os.path.isabs(value):
+        return os.path.basename(value)
+    return value
+
+
 def build_dataset_manifest(
     *,
     train_split: str,
@@ -374,7 +580,18 @@ def build_dataset_manifest(
     }
     split_manifest = train_path.parent / "split_manifest.json"
     if split_manifest.exists():
-        manifest["split_manifest_sha256"] = sha256_file(split_manifest)
+        # split_manifest.json records an absolute out_dir from preparation.
+        # Hash its path-independent content so the same corpus resumes at a new host path.
+        try:
+            split_payload = json.loads(split_manifest.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            split_payload = {"unreadable": sha256_file(split_manifest)}
+        canonical_split = json.dumps(
+            _path_independent(split_payload), sort_keys=True, separators=(",", ":"),
+        )
+        manifest["split_manifest_content_sha256"] = hashlib.sha256(
+            canonical_split.encode("utf-8")
+        ).hexdigest()
     canonical = json.dumps(manifest, sort_keys=True, separators=(",", ":"))
     return manifest, hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
@@ -404,20 +621,36 @@ def run_optimizer_step(
     model,
     optimizer,
     scaler,
-    microbatches: Sequence[tuple[Any, Any]],
+    microbatches: Sequence[tuple[Any, ...]],
     *,
     grad_clip: float,
     device,
     dtype,
 ) -> dict[str, float | int]:
-    """One token-weighted accumulated update using prebuilt microbatches."""
-    counts = [int((y != IGNORE_INDEX).sum()) for _, y in microbatches]
+    """One token-weighted accumulated update using prebuilt microbatches.
+
+    Each item is ``(x, y)`` or ``(x, y, loss_mask)``.  When a mask is supplied,
+    it must equal ``(y != -1)``; the trainer passes it so the serialized mask
+    contract is checked on the actual training path.
+    """
+    prepared: list[tuple[Any, Any]] = []
+    for batch in microbatches:
+        if len(batch) == 2:
+            x, y = batch
+        elif len(batch) == 3:
+            x, y, mask = batch
+            if not torch.equal(mask, y != IGNORE_INDEX):
+                raise RuntimeError("Training loss mask does not equal (labels != -1)")
+        else:
+            raise ValueError("Microbatches must be (x, y) or (x, y, mask) tuples")
+        prepared.append((x, y))
+    counts = [int((y != IGNORE_INDEX).sum()) for _, y in prepared]
     total_supervised = sum(counts)
     if total_supervised <= 0:
         raise ValueError("Optimizer step has no supervised assistant tokens")
 
     step_loss = None
-    for (x, y), count in zip(microbatches, counts):
+    for (x, y), count in zip(prepared, counts):
         with autocast_context(device, dtype):
             loss, supervised = masked_lm_loss(model, x, y)
         if supervised != count:
@@ -527,6 +760,10 @@ class ShuffleLoader:
             self._order = self._permutation(self.epoch)
             self._order_epoch = self.epoch
 
+    @property
+    def epoch_finished(self) -> bool:
+        return self.cursor >= len(self.examples)
+
     def next_microbatch(self) -> list[dict[str, list[int]]]:
         self._ensure_order()
         if self.cursor >= len(self.examples):
@@ -554,14 +791,42 @@ class ShuffleLoader:
         self._order_epoch = None
 
 
-def resolve_max_steps(requested: int, examples: int, micro_batch: int,
-                      grad_accum: int) -> int:
-    if requested > 0:
-        return requested
-    if requested < 0:
-        raise ValueError("--max-steps must be nonnegative")
+def epoch_updates(examples: int, micro_batch: int, grad_accum: int) -> int:
+    """Optimizer updates needed to consume one epoch without repeating data."""
+    if examples <= 0 or micro_batch <= 0 or grad_accum <= 0:
+        raise ValueError("examples, micro_batch, and grad_accum must be positive")
     per_step = micro_batch * grad_accum
     return max(1, math.ceil(examples / per_step))
+
+
+def resolve_max_steps(requested: int, examples: int, micro_batch: int,
+                      grad_accum: int) -> int:
+    """Plan at most one epoch; a request beyond the epoch end is capped."""
+    if requested < 0:
+        raise ValueError("--max-steps must be nonnegative")
+    one_epoch = epoch_updates(examples, micro_batch, grad_accum)
+    if requested == 0:
+        return one_epoch
+    return min(requested, one_epoch)
+
+
+def next_accumulation(loader: ShuffleLoader, grad_accum: int):
+    """Collect up to ``grad_accum`` microbatches without crossing an epoch.
+
+    Returns ``(examples_per_microbatch, epoch_finished)``.  The final update of
+    an epoch may contain fewer than ``grad_accum`` microbatches and its last
+    microbatch may be shorter than ``micro_batch``.
+    """
+    if grad_accum <= 0:
+        raise ValueError("grad_accum must be positive")
+    microbatches: list[list[dict[str, list[int]]]] = []
+    epoch_finished = False
+    while len(microbatches) < grad_accum:
+        microbatches.append(loader.next_microbatch())
+        if loader.epoch_finished:
+            epoch_finished = True
+            break
+    return microbatches, epoch_finished
 
 
 # -------------------------------------------------------------- checkpoints
@@ -594,6 +859,15 @@ def build_schedule(
     val_loss: float | None,
     val_loss_step: int | None,
     dtype,
+    epochs_completed: int = 0,
+    repeated_examples: int = 0,
+    train_split_examples: int | None = None,
+    base_step: int | None = None,
+    base_declared_total_tokens: int | None = None,
+    inherited_training_tokens: int | None = INHERITED_TRAINING_TOKENS,
+    requested_max_steps: int | None = None,
+    backends: dict[str, Any] | None = None,
+    provenance: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Lineage and accounting stored in generation checkpoints."""
     tokens_per_step = (
@@ -609,13 +883,27 @@ def build_schedule(
             "mean non-padding input tokens per completed SFT update; "
             "sft_train_tokens is exact"
         ),
-        "step_semantics": "completed SFT optimizer updates",
+        "step_semantics": "completed SFT optimizer updates (0-based count)",
         "base_checkpoint": str(args.base_checkpoint),
         "base_checkpoint_sha256": base_checkpoint_sha256,
-        "inherited_training_tokens": INHERITED_TRAINING_TOKENS,
+        "base_step": None if base_step is None else int(base_step),
+        "base_declared_total_tokens": (
+            None if base_declared_total_tokens is None
+            else int(base_declared_total_tokens)
+        ),
+        "inherited_training_tokens": (
+            None if inherited_training_tokens is None
+            else int(inherited_training_tokens)
+        ),
         "sft_train_tokens": int(train_tokens),
         "sft_assistant_tokens": int(assistant_tokens),
         "sft_examples": int(examples),
+        "train_examples": int(examples),
+        "epochs_completed": int(epochs_completed),
+        "repeated_examples": int(repeated_examples),
+        "train_split_examples": (
+            None if train_split_examples is None else int(train_split_examples)
+        ),
         "dataset_manifest_sha256": dataset_manifest_sha256,
         "tokenizer_sha256": tokenizer_sha256,
         "train_split": args.train_split,
@@ -624,10 +912,15 @@ def build_schedule(
         "grad_accum": args.grad_accum,
         "max_seq_len": args.max_seq_len,
         "max_steps": int(max_steps),
+        "requested_max_steps": (
+            int(args.max_steps) if requested_max_steps is None
+            else int(requested_max_steps)
+        ),
         "warmup_steps": args.warmup_steps,
         "lr": args.lr,
         "muon_lr": args.muon_lr,
         "weight_decay": args.weight_decay,
+        "weight_decay_scope": "Muon hidden-matrix group only; AdamW group wd=0",
         "beta1": args.beta1,
         "beta2": args.beta2,
         "muon_momentum": args.muon_momentum,
@@ -636,10 +929,150 @@ def build_schedule(
         "seed": args.seed,
         "dtype": str(dtype),
         "too_long": args.too_long,
+        "backends": dict(backends or {}),
+        "provenance": dict(provenance or {}),
         "val_loss": None if val_loss is None else float(val_loss),
         "val_loss_step": None if val_loss_step is None else int(val_loss_step),
         "args": args_dict,
     }
+
+
+def validate_base_checkpoint(
+    base_state: dict[str, Any],
+    *,
+    path: Path,
+    sha256: str,
+    allow_unverified: bool,
+) -> dict[str, Any]:
+    """Reject SFT states, unfinished bases, and undeclared lineage."""
+    if not isinstance(base_state, dict) or "model" not in base_state \
+            or "model_config" not in base_state:
+        raise ValueError(f"{path} is not a readable MiniPLE full checkpoint")
+    if base_state.get("format") in {SFT_CHECKPOINT_FORMAT, SFT_STATE_FORMAT}:
+        raise ValueError(
+            f"{path} is an SFT checkpoint; --base-checkpoint must be the "
+            "pretrained model that starts the new SFT stage"
+        )
+
+    schedule = base_state.get("schedule") or {}
+    if not isinstance(schedule, dict):
+        schedule = {}
+    base_step = base_state.get("step")
+    total_steps = schedule.get("total_steps")
+    declared_total = schedule.get("total_scheduled_tokens")
+    verified = sha256 == KNOWN_50B_SHA256
+
+    if verified:
+        if declared_total is None:
+            raise ValueError(
+                "The known 50B base checkpoint must declare schedule.total_scheduled_tokens"
+            )
+        if int(declared_total) != INHERITED_TRAINING_TOKENS:
+            raise ValueError(
+                f"Base checkpoint declares {int(declared_total):,} pretraining tokens; "
+                f"Track E expects the supplied 50B checkpoint "
+                f"({INHERITED_TRAINING_TOKENS:,})."
+            )
+        if base_step is None or total_steps is None:
+            raise ValueError(
+                "The known 50B base checkpoint must record its completed step and total_steps"
+            )
+    elif not allow_unverified:
+        raise ValueError(
+            f"Base checkpoint SHA256 {sha256} is not the known 50B reference "
+            f"{KNOWN_50B_SHA256}. Pass --allow-unverified-base only if you have "
+            "verified the checkpoint yourself."
+        )
+
+    if base_step is not None and total_steps is not None \
+            and int(base_step) + 1 != int(total_steps):
+        raise ValueError(
+            f"Base checkpoint is not complete: step={int(base_step):,}, "
+            f"total_steps={int(total_steps):,}"
+        )
+    if verified and (base_step is None or total_steps is None):  # pragma: no cover
+        raise ValueError("Verified 50B base lacks completion metadata")
+
+    inherited = int(declared_total) if declared_total is not None else None
+    return {
+        "base_checkpoint_sha256": sha256,
+        "base_step": None if base_step is None else int(base_step),
+        "base_total_steps": None if total_steps is None else int(total_steps),
+        "base_declared_total_tokens": (
+            None if declared_total is None else int(declared_total)
+        ),
+        "base_verified_50b": bool(verified),
+        "inherited_training_tokens": inherited,
+    }
+
+
+def load_base_model(base_state: dict[str, Any], cfg, device):
+    """Build the SFT model from base weights only; optimizer/RNG are ignored."""
+    model_state, prefix_stripped = _strip_compile_prefix(base_state["model"])
+    model = MiniPLE(cfg)
+    model.load_state_dict(model_state, strict=True)
+    model.to(device)
+    # Do not retain ~0.6 GB of CPU master tensors after the strict load.
+    del model_state
+    return model, prefix_stripped
+
+
+def _atomic_write_text(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(text, encoding="utf-8")
+    os.replace(temporary, path)
+
+
+def write_dataset_manifest(path: Path, payload: dict[str, Any]) -> None:
+    """Replace the manifest only after validation, keeping a ``.prev`` copy."""
+    if path.exists():
+        os.replace(path, path.with_name(path.name + ".prev"))
+    _atomic_write_text(path, json.dumps(payload, indent=2) + "\n")
+
+
+def check_fresh_out_dir(out_dir: Path) -> None:
+    markers = (
+        "metrics.jsonl", "best_dev.pt", "last.pt", "last_state.pt",
+        "dataset_manifest.json", "run_config.json",
+    )
+    existing = [name for name in markers if (out_dir / name).exists()]
+    if existing:
+        raise ValueError(
+            f"Output directory {out_dir} already contains {existing}. Use a fresh "
+            "directory or --resume runs/<name>/last_state.pt."
+        )
+
+
+class RunLock:
+    """Non-blocking POSIX lock held for the lifetime of a direct trainer run."""
+
+    def __init__(self, fd: int):
+        self.fd: int | None = fd
+
+    def close(self) -> None:
+        if self.fd is not None:
+            os.close(self.fd)
+            self.fd = None
+
+    def __del__(self):  # pragma: no cover - best-effort cleanup on exceptions
+        self.close()
+
+
+def acquire_run_lock(out_dir: Path):
+    """Hold a non-blocking direct-trainer lock (the launcher also uses job.lock)."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        import fcntl
+    except ImportError:  # pragma: no cover - non-POSIX
+        return None
+    fd = os.open(out_dir / ".train_sft.lock", os.O_RDWR | os.O_CREAT, 0o644)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError as exc:
+        os.close(fd)
+        raise ValueError(f"Another SFT process owns {out_dir}") from exc
+    return RunLock(fd)
 
 
 def _atomic_save(payload: Any, path: Path) -> None:
@@ -714,13 +1147,15 @@ def check_resume_metadata(
     *,
     base_checkpoint_sha256: str,
     dataset_manifest_sha256: str,
-    expected: dict[str, Any],
+    expected: dict[str, Any] | None = None,
+    inherited_training_tokens: int | None = INHERITED_TRAINING_TOKENS,
 ) -> None:
     """Reject a resume that would silently change the SFT experiment."""
     required = (
         "tokens_per_step", "base_checkpoint_sha256", "inherited_training_tokens",
-        "sft_train_tokens", "sft_assistant_tokens", "dataset_manifest_sha256",
-        "args", "val_loss",
+        "sft_train_tokens", "sft_assistant_tokens", "sft_examples",
+        "train_examples", "epochs_completed", "repeated_examples",
+        "dataset_manifest_sha256", "args", "val_loss", "backends",
     )
     missing = [key for key in required if key not in saved_schedule]
     if missing:
@@ -728,16 +1163,16 @@ def check_resume_metadata(
     checks = {
         "base_checkpoint_sha256": base_checkpoint_sha256,
         "dataset_manifest_sha256": dataset_manifest_sha256,
-        "inherited_training_tokens": INHERITED_TRAINING_TOKENS,
+        "inherited_training_tokens": inherited_training_tokens,
     }
-    for key, value in expected.items():
+    for key, value in (expected or {}).items():
         checks[key] = value
     for key, value in checks.items():
         if saved_schedule.get(key) != value:
             raise ValueError(
                 f"Resume mismatch for {key}: checkpoint={saved_schedule.get(key)!r}, "
-                f"current={value!r}. Use the original base checkpoint, data, and "
-                "training geometry/schedule."
+                f"current={value!r}. Use the original base checkpoint, data, backend, "
+                "and training geometry/schedule."
             )
 
 
@@ -754,6 +1189,8 @@ def restore_full_state(
     tokenizer_sha256: str,
     dtype,
     device,
+    backends: dict[str, Any] | None = None,
+    inherited_training_tokens: int | None = INHERITED_TRAINING_TOKENS,
 ) -> dict[str, Any]:
     """Restore model/optimizer/step/RNG/loader for an interrupted SFT run."""
     state = torch.load(path, map_location="cpu", weights_only=False)
@@ -769,31 +1206,35 @@ def restore_full_state(
             raise ValueError(f"Resume checkpoint is missing {key!r}")
 
     saved_schedule = state["schedule"]
+    expected = {
+        "tokenizer_sha256": tokenizer_sha256,
+        "dtype": str(dtype),
+        "max_steps": max_steps,
+        "micro_batch": args.micro_batch,
+        "grad_accum": args.grad_accum,
+        "max_seq_len": args.max_seq_len,
+        "warmup_steps": args.warmup_steps,
+        "lr": args.lr,
+        "muon_lr": args.muon_lr,
+        "weight_decay": args.weight_decay,
+        "beta1": args.beta1,
+        "beta2": args.beta2,
+        "muon_momentum": args.muon_momentum,
+        "muon_ns_steps": args.muon_ns_steps,
+        "grad_clip": args.grad_clip,
+        "seed": args.seed,
+        "too_long": args.too_long,
+        "train_split": args.train_split,
+        "eval_split": args.eval_split,
+    }
+    if backends is not None:
+        expected["backends"] = dict(backends)
     check_resume_metadata(
         saved_schedule,
         base_checkpoint_sha256=base_checkpoint_sha256,
         dataset_manifest_sha256=dataset_manifest_sha256,
-        expected={
-            "tokenizer_sha256": tokenizer_sha256,
-            "dtype": str(dtype),
-            "max_steps": max_steps,
-            "micro_batch": args.micro_batch,
-            "grad_accum": args.grad_accum,
-            "max_seq_len": args.max_seq_len,
-            "warmup_steps": args.warmup_steps,
-            "lr": args.lr,
-            "muon_lr": args.muon_lr,
-            "weight_decay": args.weight_decay,
-            "beta1": args.beta1,
-            "beta2": args.beta2,
-            "muon_momentum": args.muon_momentum,
-            "muon_ns_steps": args.muon_ns_steps,
-            "grad_clip": args.grad_clip,
-            "seed": args.seed,
-            "too_long": args.too_long,
-            "train_split": args.train_split,
-            "eval_split": args.eval_split,
-        },
+        expected=expected,
+        inherited_training_tokens=inherited_training_tokens,
     )
 
     saved_cfg = MiniPLEConfig.from_checkpoint(state["model_config"])
@@ -801,19 +1242,21 @@ def restore_full_state(
         "architecture_version", "vocab_size", "max_seq_len", "n_layers",
         "d_model", "d_ff", "n_heads", "n_kv_heads", "head_dim", "local_window",
         "attention_pattern", "global_nope", "ple_dim", "dropout", "rope_base",
-        "rms_eps",
+        "rms_eps", "attn_backend", "loss_backend", "gradient_checkpointing",
+        "ce_chunk_size",
     )
     current_cfg = asdict(model.cfg)
     saved_cfg_dict = asdict(saved_cfg)
     for field in architecture_fields:
         if saved_cfg_dict[field] != current_cfg[field]:
             raise ValueError(
-                f"Resume architecture mismatch for {field}: "
+                f"Resume architecture/backend mismatch for {field}: "
                 f"checkpoint={saved_cfg_dict[field]!r}, current={current_cfg[field]!r}"
             )
 
     model_state, _ = _strip_compile_prefix(state["model"])
     model.load_state_dict(model_state, strict=True)
+    del model_state
     optimizer.load_state_dict(state["optimizer"])
     if "scaler" in state:
         scaler.load_state_dict(state["scaler"])
@@ -834,15 +1277,33 @@ def restore_full_state(
         torch.mps.set_rng_state(state["mps_rng"])
 
     counters = {key: int(value) for key, value in state["counters"].items()}
-    for key in ("train_tokens", "assistant_tokens", "examples"):
+    for key in ("train_tokens", "assistant_tokens", "examples", "train_examples",
+                "epochs_completed", "repeated_examples"):
         if key not in counters:
             raise ValueError(f"Resume counters are missing {key!r}")
-    if int(saved_schedule["sft_train_tokens"]) != counters["train_tokens"]:
-        raise ValueError("Resume schedule/counter mismatch for sft_train_tokens")
-    if int(saved_schedule["sft_assistant_tokens"]) != counters["assistant_tokens"]:
-        raise ValueError("Resume schedule/counter mismatch for sft_assistant_tokens")
+    for schedule_key, counter_key in (
+        ("sft_train_tokens", "train_tokens"),
+        ("sft_assistant_tokens", "assistant_tokens"),
+        ("sft_examples", "examples"),
+        ("train_examples", "train_examples"),
+        ("epochs_completed", "epochs_completed"),
+        ("repeated_examples", "repeated_examples"),
+    ):
+        if int(saved_schedule[schedule_key]) != counters[counter_key]:
+            raise ValueError(
+                f"Resume schedule/counter mismatch for {schedule_key}"
+            )
+    saved_val_loss = saved_schedule.get("val_loss")
+    checkpoint_val_loss = state["val_loss"]
+    if (saved_val_loss is None) != (checkpoint_val_loss is None):
+        raise ValueError("Resume schedule/state mismatch for val_loss")
+    if saved_val_loss is not None and float(saved_val_loss) != float(checkpoint_val_loss):
+        raise ValueError("Resume schedule/state mismatch for val_loss")
+    saved_val_step = saved_schedule.get("val_loss_step")
+    if saved_val_step is not None and int(saved_val_step) > step:
+        raise ValueError("Resume schedule has a val_loss_step beyond the saved step")
 
-    return {
+    result = {
         "step": step,
         "loader": state["loader"],
         "counters": counters,
@@ -850,6 +1311,8 @@ def restore_full_state(
         "val_loss_step": saved_schedule.get("val_loss_step"),
         "best_val_loss": state["best_val_loss"],
     }
+    del state
+    return result
 
 
 # --------------------------------------------------------------------- main
@@ -874,8 +1337,8 @@ def _validate_args(args: argparse.Namespace) -> None:
     if not 0 <= args.muon_momentum < 1:
         raise ValueError("--muon-momentum must be in [0, 1)")
     for name in ("train_split", "eval_split"):
-        split = getattr(args, name).lower()
-        if "test" in split:
+        split = getattr(args, name).strip().lower()
+        if split in TEST_SPLIT_NAMES:
             raise ValueError(
                 f"--{name.replace('_', '-')} {getattr(args, name)!r} is a test split. "
                 "Use dev/eval-val for SFT decisions; the test split is final-report only."
@@ -895,15 +1358,25 @@ def main(argv: Sequence[str] | None = None) -> None:
         raise SystemExit("NumPy is required for SFT. Install requirements.txt and retry.")
     _validate_args(args)
     args.out_dir.mkdir(parents=True, exist_ok=True)
+    _run_lock = acquire_run_lock(args.out_dir)
+    if args.resume is None:
+        check_fresh_out_dir(args.out_dir)
+    device = choose_device(args.device)
+    if device.type == "cuda":
+        # Make every device query/monitor below use the requested GPU.
+        torch.cuda.set_device(device)
+    dtype = choose_dtype(args.dtype, device)
+    if dtype == torch.float16:
+        raise ValueError(
+            "--dtype fp16 is not supported yet; use bf16 (recommended) or fp32"
+        )
+    if device.type == "cpu" and dtype != torch.float32:
+        raise ValueError("CPU SFT supports --dtype auto or fp32")
     seed_everything(args.seed)
     torch.set_float32_matmul_precision("high")
     if torch.cuda.is_available():
         torch.backends.cuda.matmul.allow_tf32 = True
         torch.backends.cudnn.allow_tf32 = True
-    device = choose_device(args.device)
-    dtype = choose_dtype(args.dtype, device)
-    if device.type == "cpu" and dtype != torch.float32:
-        raise ValueError("CPU SFT supports --dtype auto or fp32")
 
     print(f"device: {device}; autocast dtype: {dtype}")
     print(f"base checkpoint: {args.base_checkpoint}")
@@ -913,18 +1386,12 @@ def main(argv: Sequence[str] | None = None) -> None:
     # ------------------------------------------------------- base weights only
     base_state = torch.load(args.base_checkpoint, map_location="cpu",
                             weights_only=False)
-    if not isinstance(base_state, dict) or "model" not in base_state \
-            or "model_config" not in base_state:
-        raise ValueError(
-            f"{args.base_checkpoint} is not a readable MiniPLE full checkpoint"
-        )
-    base_schedule = base_state.get("schedule") or {}
-    declared_inherited = base_schedule.get("total_scheduled_tokens")
-    if declared_inherited is not None and int(declared_inherited) != INHERITED_TRAINING_TOKENS:
-        raise ValueError(
-            f"Base checkpoint declares {int(declared_inherited):,} pretraining tokens; "
-            f"Track E expects the supplied 50B checkpoint ({INHERITED_TRAINING_TOKENS:,})."
-        )
+    lineage = validate_base_checkpoint(
+        base_state,
+        path=args.base_checkpoint,
+        sha256=base_checkpoint_sha256,
+        allow_unverified=args.allow_unverified_base,
+    )
     cfg = MiniPLEConfig.from_checkpoint(base_state["model_config"])
     cfg.attn_backend = args.attn
     cfg.loss_backend = args.loss_backend
@@ -934,16 +1401,22 @@ def main(argv: Sequence[str] | None = None) -> None:
         raise ValueError(
             f"--max-seq-len {args.max_seq_len} exceeds checkpoint context {cfg.max_seq_len}"
         )
-    model_state, prefix_stripped = _strip_compile_prefix(base_state["model"])
-    model = MiniPLE(cfg)
-    model.load_state_dict(model_state, strict=True)
-    model.to(device)
+    backends = resolve_backends(cfg, device, dtype)
+    model, prefix_stripped = load_base_model(base_state, cfg, device)
     del base_state
     print(f"trainable parameters: {model.num_parameters():,} "
           f"({model.num_parameters() / 1e6:.3f}M)")
-    if declared_inherited is None:
-        print("note: base checkpoint has no pretraining schedule; using the documented "
-              f"inherited budget {INHERITED_TRAINING_TOKENS:,}")
+    print(f"resolved backends: attention={backends['attn_backend']}, "
+          f"loss={backends['loss_backend']}, "
+          f"gradient_checkpointing={backends['gradient_checkpointing']}")
+    print("weight decay applies only to Muon hidden matrices; "
+          "embeddings/norms/auxiliary parameters use wd=0")
+    if lineage["base_declared_total_tokens"] is None:
+        print("note: unverified base has no declared token budget; lineage records it as null")
+    else:
+        print("base declared pretraining tokens: "
+              f"{lineage['base_declared_total_tokens']:,} "
+              f"(base step {lineage['base_step']})")
     if prefix_stripped:
         print("note: stripped a uniform _orig_mod. prefix from base weights")
 
@@ -988,10 +1461,6 @@ def main(argv: Sequence[str] | None = None) -> None:
         "manifest_sha256": dataset_manifest_sha256,
     }
     manifest_path = args.out_dir / "dataset_manifest.json"
-    manifest_path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = manifest_path.with_name(manifest_path.name + ".tmp")
-    temporary.write_text(json.dumps(manifest_payload, indent=2) + "\n")
-    os.replace(temporary, manifest_path)
     print(f"train split {args.train_split}: {train_stats['examples']:,} examples, "
           f"{train_stats['nonpadding_input_tokens']:,} non-padding input tokens, "
           f"{train_stats['assistant_tokens']:,} assistant targets"
@@ -1002,11 +1471,18 @@ def main(argv: Sequence[str] | None = None) -> None:
           + (f" ({eval_skipped:,} skipped too long)" if eval_skipped else ""))
     print(f"dataset manifest SHA256: {dataset_manifest_sha256}")
 
+    one_epoch_updates = epoch_updates(
+        len(train_encoded), args.micro_batch, args.grad_accum,
+    )
     max_steps = resolve_max_steps(
         args.max_steps, len(train_encoded), args.micro_batch, args.grad_accum,
     )
     if args.max_steps == 0:
         print(f"--max-steps 0 -> one epoch = {max_steps:,} optimizer updates")
+    elif args.max_steps > one_epoch_updates:
+        print(f"note: --max-steps {args.max_steps:,} exceeds one epoch "
+              f"({one_epoch_updates:,} updates); stopping at the epoch end without "
+              "repeating examples")
     if args.warmup_steps >= max_steps:
         raise ValueError("--warmup-steps must be smaller than --max-steps")
     print(f"updates: {max_steps:,}; micro-batch {args.micro_batch}; "
@@ -1033,12 +1509,25 @@ def main(argv: Sequence[str] | None = None) -> None:
     )
     loader = ShuffleLoader(train_encoded, args.micro_batch, args.seed)
 
-    counters = {"train_tokens": 0, "assistant_tokens": 0, "examples": 0}
+    counters = {
+        "train_tokens": 0,
+        "assistant_tokens": 0,
+        "examples": 0,
+        "train_examples": 0,
+        "epochs_completed": 0,
+        "repeated_examples": 0,
+    }
     start_step = 0
     last_val_loss = None
     last_val_step = None
     best_val_loss = None
     loader_state = loader.state_dict()
+    provenance = build_provenance(
+        device=device,
+        dtype=dtype,
+        backends=backends,
+        template_instruction=getattr(template, "instruction", None),
+    )
     if args.resume is not None:
         restored = restore_full_state(
             args.resume,
@@ -1052,6 +1541,8 @@ def main(argv: Sequence[str] | None = None) -> None:
             tokenizer_sha256=tokenizer_sha256,
             dtype=dtype,
             device=device,
+            backends=backends,
+            inherited_training_tokens=lineage["inherited_training_tokens"],
         )
         start_step = restored["step"]
         loader.load_state_dict(restored["loader"])
@@ -1060,7 +1551,21 @@ def main(argv: Sequence[str] | None = None) -> None:
         last_val_loss = restored["val_loss"]
         last_val_step = restored["val_loss_step"]
         best_val_loss = restored["best_val_loss"]
+        if loader.epoch != 0 or loader.epoch_finished:
+            raise ValueError(
+                "Resume loader is at or beyond the first epoch end; this trainer "
+                "stops at the epoch end and never repeats next-epoch examples"
+            )
+        consumed = loader.epoch * len(train_encoded) + loader.cursor
+        if consumed != counters["train_examples"]:
+            raise ValueError(
+                "Resume loader/counter mismatch: loader has consumed "
+                f"{consumed} examples, counters record {counters['train_examples']}"
+            )
         print(f"resumed {args.resume} at completed SFT step {start_step:,}")
+
+    # Validation (including resume lineage) passed; only now touch the manifest.
+    write_dataset_manifest(manifest_path, manifest_payload)
 
     # ------------------------------------------------------------- run setup
     args_dict = _jsonable(vars(args))
@@ -1070,25 +1575,36 @@ def main(argv: Sequence[str] | None = None) -> None:
         max_steps=max_steps,
         resume=str(args.resume) if args.resume else None,
         base_checkpoint_sha256=base_checkpoint_sha256,
+        base_step=lineage["base_step"],
+        base_declared_total_tokens=lineage["base_declared_total_tokens"],
+        inherited_training_tokens=lineage["inherited_training_tokens"],
         dataset_manifest_sha256=dataset_manifest_sha256,
-        inherited_training_tokens=INHERITED_TRAINING_TOKENS,
         train_stats=train_stats,
         eval_stats=eval_stats,
         parameters=model.num_parameters(),
         device=str(device),
         dtype=str(dtype),
+        backends=backends,
+        provenance=provenance,
         args=args_dict,
     )
-    (args.out_dir / "run_config.json").write_text(
+    _atomic_write_text(
+        args.out_dir / "run_config.json",
         json.dumps({
             "args": args_dict,
             "max_steps": max_steps,
+            "requested_max_steps": args.max_steps,
             "base_checkpoint_sha256": base_checkpoint_sha256,
+            "base_step": lineage["base_step"],
+            "base_declared_total_tokens": lineage["base_declared_total_tokens"],
+            "base_verified_50b": lineage["base_verified_50b"],
+            "inherited_training_tokens": lineage["inherited_training_tokens"],
             "dataset_manifest_sha256": dataset_manifest_sha256,
-            "inherited_training_tokens": INHERITED_TRAINING_TOKENS,
             "train_stats": train_stats,
             "eval_stats": eval_stats,
-        }, indent=2) + "\n"
+            "backends": backends,
+            "provenance": provenance,
+        }, indent=2) + "\n",
     )
 
     model.train()
@@ -1118,6 +1634,14 @@ def main(argv: Sequence[str] | None = None) -> None:
             val_loss=val_loss,
             val_loss_step=val_step,
             dtype=dtype,
+            epochs_completed=counters["epochs_completed"],
+            repeated_examples=counters["repeated_examples"],
+            train_split_examples=len(train_encoded),
+            base_step=lineage["base_step"],
+            base_declared_total_tokens=lineage["base_declared_total_tokens"],
+            inherited_training_tokens=lineage["inherited_training_tokens"],
+            backends=backends,
+            provenance=provenance,
         )
 
     for step_index in range(start_step, max_steps):
@@ -1131,10 +1655,14 @@ def main(argv: Sequence[str] | None = None) -> None:
         step_examples = 0
         step_input_tokens = 0
         step_assistant_tokens = 0
-        for _ in range(args.grad_accum):
-            examples = loader.next_microbatch()
-            x, y, _ = collate(examples)
-            microbatches.append((x.to(device), y.to(device)))
+        example_batches, epoch_finished = next_accumulation(
+            loader, args.grad_accum,
+        )
+        for examples in example_batches:
+            x, y, mask = collate(examples)
+            if not torch.equal(mask, y != IGNORE_INDEX):
+                raise RuntimeError("Training loss mask does not equal (labels != -1)")
+            microbatches.append((x.to(device), y.to(device), mask.to(device)))
             step_examples += len(examples)
             step_input_tokens += sum(len(example["input_ids"]) - 1 for example in examples)
             step_assistant_tokens += sum(
@@ -1159,12 +1687,26 @@ def main(argv: Sequence[str] | None = None) -> None:
         counters["train_tokens"] += step_input_tokens
         counters["assistant_tokens"] += step_assistant_tokens
         counters["examples"] += step_examples
+        counters["train_examples"] += step_examples
         recent_step_loss = float(stats["loss"])
         window_examples += step_examples
         window_input_tokens += step_input_tokens
         window_assistant_tokens += step_assistant_tokens
         window_loss_sum += recent_step_loss * int(stats["supervised_tokens"])
         window_supervised += int(stats["supervised_tokens"])
+        if epoch_finished:
+            counters["epochs_completed"] += 1
+            if counters["train_examples"] != len(train_encoded):
+                raise RuntimeError(
+                    "Epoch-boundary example accounting mismatch: "
+                    f"consumed {counters['train_examples']} of "
+                    f"{len(train_encoded)} examples"
+                )
+            if completed != max_steps:
+                raise RuntimeError(
+                    "Reached the epoch end before the planned final update; "
+                    "the run must not start another epoch"
+                )
 
         is_final = completed == max_steps
         do_eval = is_final or (
@@ -1322,11 +1864,16 @@ def main(argv: Sequence[str] | None = None) -> None:
         sft_train_tokens=counters["train_tokens"],
         sft_assistant_tokens=counters["assistant_tokens"],
         sft_examples=counters["examples"],
+        train_examples=counters["train_examples"],
+        epochs_completed=counters["epochs_completed"],
+        repeated_examples=counters["repeated_examples"],
         best_val_loss=best_val_loss,
         last_val_loss=last_val_loss,
         segment_elapsed_seconds=elapsed,
         checkpoint=str(args.out_dir / "last.pt"),
     )
+    if _run_lock is not None:
+        _run_lock.close()
 
 
 if __name__ == "__main__":

@@ -10,6 +10,7 @@ import sys
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from eval_nl2bash.common import SFT_CHECKPOINT_FORMAT, completed_steps
 from model import MiniPLE, MiniPLEConfig
 from train import MemmapTokenLoader, choose_device, choose_dtype, evaluate, load_metadata, sha256_file
 from validation_reference import TOKENIZER_SHA256, VALIDATION_SHA256
@@ -63,8 +64,13 @@ def main():
     cfg.gradient_checkpointing = False
     model = MiniPLE(cfg)
     model.load_state_dict(state["model"], strict=True)
-    completed_steps = int(state["step"]) + 1
-    tokens_per_step = int(state["schedule"]["tokens_per_step"])
+    completed = completed_steps(state)
+    is_sft = state.get("format") == SFT_CHECKPOINT_FORMAT
+    if is_sft:
+        training_tokens = int(state["schedule"]["sft_train_tokens"])
+    else:
+        tokens_per_step = int(state["schedule"]["tokens_per_step"])
+        training_tokens = completed * tokens_per_step
     del state
     model.to(device).eval()
     batch_size = min(args.batch_size, SEQUENCES)
@@ -75,7 +81,12 @@ def main():
         raise ValueError("Non-finite validation loss")
     report = {
         "checkpoint": str(args.checkpoint), "checkpoint_sha256": sha256_file(args.checkpoint),
-        "step": completed_steps, "training_tokens": completed_steps * tokens_per_step,
+        "step": completed, "step_semantics": "completed optimizer updates",
+        "training_tokens": training_tokens,
+        "training_tokens_source": (
+            "schedule.sft_train_tokens" if is_sft
+            else "completed_steps * schedule.tokens_per_step"
+        ),
         "loss": loss, "perplexity": math.exp(loss), "full_vocabulary": True,
         "sequences": SEQUENCES, "sequence_length": SEQ_LEN,
         "validation_tokens": SEQUENCES * SEQ_LEN, "validation_sha256": val_sha,

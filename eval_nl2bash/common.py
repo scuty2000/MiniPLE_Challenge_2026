@@ -19,6 +19,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_TOKENIZER = REPO_ROOT / "baselines" / "validation" / "tokenizer.json"
 BASE_CHECKPOINT = REPO_ROOT / "baselines" / "50b" / "final_l3_mix.pt"
 BASE_CHECKPOINT_SHA256 = "957249a427b31e4237063cdc70d789551da6971c3da106a27a8c623d043a7898"
+SFT_CHECKPOINT_FORMAT = "miniple_sft_checkpoint_v1"
 
 SPECIAL_TOKENS = {
     "<|bos|>": 32759,
@@ -120,6 +121,21 @@ def check_encoding(enc: dict, max_len: int | None = None) -> None:
 
 # ------------------------------------------------------------ checkpoints
 
+def is_sft_checkpoint(state: dict[str, Any]) -> bool:
+    return state.get("format") == SFT_CHECKPOINT_FORMAT
+
+
+def completed_steps(state: dict[str, Any]) -> int:
+    """Completed optimizer updates for either checkpoint convention.
+
+    Pretraining stores the zero-based index of the last completed update and
+    readers report ``step + 1``.  SFT checkpoints already store the completed
+    update count, including ``0`` before the first update.
+    """
+    step = int(state["step"])
+    return step if is_sft_checkpoint(state) else step + 1
+
+
 def _strip_compile_prefix(state_dict: dict) -> tuple[dict, bool]:
     prefix = "_orig_mod."
     if state_dict and all(k.startswith(prefix) for k in state_dict):
@@ -130,10 +146,10 @@ def _strip_compile_prefix(state_dict: dict) -> tuple[dict, bool]:
 def read_checkpoint(path: Path) -> dict[str, Any]:
     """Load a trusted checkpoint and normalize it to {model, model_config, step, ...}.
 
-    Accepted formats: the trainer's full state (train.save_checkpoint) and a
-    minimal {"model": state_dict, "model_config": dict}. A `_orig_mod.` prefix
-    from torch.compile is stripped. Weights are never modified.
-    TODO(sft-format): extend once the SFT checkpoint format is known.
+    Accepted formats: the trainer's full state (train.save_checkpoint), the
+    SFT generation checkpoint (`miniple_sft_checkpoint_v1`), and a minimal
+    {"model": state_dict, "model_config": dict}. A `_orig_mod.` prefix from
+    torch.compile is stripped. Weights are never modified.
     """
     import torch
 
@@ -144,7 +160,8 @@ def read_checkpoint(path: Path) -> dict[str, Any]:
         raise ValueError(f"Unknown checkpoint format at {path}: {keys}")
     model_sd, stripped = _strip_compile_prefix(state["model"])
     return {"model": model_sd, "model_config": state["model_config"],
-            "step": state.get("step"), "schedule": state.get("schedule"),
+            "step": state.get("step"), "format": state.get("format"),
+            "schedule": state.get("schedule"),
             "adapter_notes": ["stripped _orig_mod. prefix"] if stripped else []}
 
 

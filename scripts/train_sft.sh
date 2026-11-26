@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Track E SFT launcher. Loads model weights only and starts a fresh SFT stage.
-# Override the documented defaults with environment variables. The only
+# Override the documented defaults with environment variables (including ATTN,
+# LOSS_BACKEND, GRAD_CHECKPOINTING, and ALLOW_UNVERIFIED_BASE). The only
 # positional option accepted is --resume FULL_STATE_PATH.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -30,6 +31,9 @@ grad_clip="${GRAD_CLIP:-1.0}"
 max_seq_len="${MAX_SEQ_LEN:-2048}"
 too_long="${TOO_LONG:-skip}"
 grad_checkpointing="${GRAD_CHECKPOINTING:-0}"
+attn="${ATTN:-auto}"
+loss_backend="${LOSS_BACKEND:-auto}"
+allow_unverified_base="${ALLOW_UNVERIFIED_BASE:-0}"
 
 export OMP_NUM_THREADS="${OMP_NUM_THREADS:-4}"
 export TORCHINDUCTOR_COMPILE_THREADS="${TORCHINDUCTOR_COMPILE_THREADS:-4}"
@@ -69,6 +73,10 @@ grad_checkpoint_args=()
 if [[ "$grad_checkpointing" == "1" ]]; then
   grad_checkpoint_args+=(--grad-checkpointing)
 fi
+lineage_args=()
+if [[ "$allow_unverified_base" == "1" ]]; then
+  lineage_args+=(--allow-unverified-base)
+fi
 
 trap 'code=$?; if (( code != 0 )); then printf "failed (exit %s)\n" "$code" >"$out_dir/status"; fi' EXIT
 printf '%s\n' training >"$out_dir/status"
@@ -96,6 +104,9 @@ printf '%s\n' training >"$out_dir/status"
   --grad-clip "$grad_clip" \
   --max-seq-len "$max_seq_len" \
   --too-long "$too_long" \
+  --attn "$attn" \
+  --loss-backend "$loss_backend" \
   "${grad_checkpoint_args[@]}" \
+  "${lineage_args[@]}" \
   "$@" 2>&1 | tee -a "$out_dir/train.log"
 printf '%s\n' complete >"$out_dir/status"

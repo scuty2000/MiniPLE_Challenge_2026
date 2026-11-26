@@ -15,6 +15,7 @@ from lm_eval.tasks._yaml_loader import load_yaml
 from tqdm import tqdm
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from eval_nl2bash.common import completed_steps
 from model import MiniPLE, MiniPLEConfig
 from tokenizer_utils import load_fixed_nanochat_tokenizer
 
@@ -41,7 +42,7 @@ class MiniPLEHarness(TemplateLM):
         cfg.gradient_checkpointing = False
         self.model = MiniPLE(cfg)
         self.model.load_state_dict(state["model"], strict=True)
-        self.step = int(state["step"]) + 1
+        self.step = completed_steps(state)
         self.max_length = cfg.max_seq_len
         del state
         self.model.to(self.device).eval()

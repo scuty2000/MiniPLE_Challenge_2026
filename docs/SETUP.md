@@ -125,7 +125,7 @@ GPU_ID=0 OUT_DIR=runs/my_candidate_3b bash scripts/train.sh \
   --resume runs/my_candidate_3b/latest.pt
 ```
 
-Keep the original data, model, schedule, optimizer settings, output directory, and batch geometry. The loader/RNG/optimizer state is restored. The checkpoint can lag behind the log: preserve the original log, reconcile records after the saved step, and account for replayed compute before making plots or timing claims. The starter does not automatically repair duplicate log segments after a crash.
+Keep the original data, model, schedule, optimizer settings, output directory, and batch geometry. For Track E SFT, also keep the resolved attention/loss backend and gradient-checkpointing flag; resume rejects a mismatch instead of silently changing kernels. The loader/RNG/optimizer state is restored. The checkpoint can lag behind the log: preserve the original log, reconcile records after the saved step, and account for replayed compute before making plots or timing claims. The starter does not automatically repair duplicate log segments after a crash.
 
 Do not use `--resume` on a completed reference checkpoint to start SFT, change data, or extend a zero-LR schedule. E/F load model weights into a deliberate new stage with a fresh optimizer and schedule. Preserve data fingerprints when resuming your own interrupted run.
 
@@ -173,7 +173,7 @@ Only load instructor-provided or self-produced `.pt` files: these full training 
 
 ## 9. SFT (Track E)
 
-Track E starts a deliberate new SFT stage from the **model weights** of `baselines/50b/final_l3_mix.pt`. The pretraining optimizer, schedule, and loader state are not resumed. `train_sft.py` uses `ChatTemplate.encode`, trains only assistant content plus `<|assistant_end|>`, right-pads without packing, and refuses split names containing `test`.
+Track E starts a deliberate new SFT stage from the **model weights** of `baselines/50b/final_l3_mix.pt`. The pretraining optimizer, schedule, and loader state are not resumed. `train_sft.py` uses `ChatTemplate.encode`, trains only assistant content plus `<|assistant_end|>`, right-pads without packing, and refuses the exact `test`, `test_alfa`, and `test_nl2bash` split names. A base checkpoint whose SHA256 is not the known 50B reference is rejected unless `--allow-unverified-base`/`ALLOW_UNVERIFIED_BASE=1` is passed; its declared token budget and completion step are still recorded. SFT checkpoints cannot be used as a base.
 
 ```bash
 # One shuffled epoch with the default geometry (about 872 updates on train_curated).
@@ -184,15 +184,17 @@ GPU_ID=0 OUT_DIR=runs/sft_curated bash scripts/train_sft.sh \
   --resume runs/sft_curated/last_state.pt
 ```
 
-The launcher exposes `MICRO_BATCH`, `GRAD_ACCUM`, `LR`, `MUON_LR`, `WARMUP_STEPS`, `MAX_STEPS`, `EVAL_INTERVAL`, `SAVE_INTERVAL`, `MAX_SEQ_LEN`, `DTYPE`, `DEVICE`, and related documented settings as environment variables. Full fine-tuning keeps FP32 masters, uses BF16 autocast on CUDA, builds a fresh `MuonAdamW`, and applies linear warmup/decay. `GRAD_CHECKPOINTING=1` trades compute for activation memory. The launcher does not reserve or wait for a GPU; confirm that the selected allocation is yours before starting.
+The launcher exposes `MICRO_BATCH`, `GRAD_ACCUM`, `LR`, `MUON_LR`, `WARMUP_STEPS`, `MAX_STEPS`, `EVAL_INTERVAL`, `SAVE_INTERVAL`, `MAX_SEQ_LEN`, `DTYPE`, `DEVICE`, `ATTN`, `LOSS_BACKEND`, `GRAD_CHECKPOINTING`, `ALLOW_UNVERIFIED_BASE`, and related documented settings as environment variables. Full fine-tuning keeps FP32 masters, uses BF16 autocast on CUDA, builds a fresh `MuonAdamW`, and applies linear warmup/decay. `--dtype fp16` is rejected for now; `auto` selects BF16 on CUDA GPUs that support it and FP32 otherwise. `--weight-decay` applies only to the Muon hidden-matrix group; embeddings, norms, PLE tables, sinks, and other auxiliary parameters use `wd=0`. `GRAD_CHECKPOINTING=1` trades compute for activation memory. The launcher does not reserve or wait for a GPU; confirm that the selected allocation is yours before starting.
 
-Data contract: every row is encoded as `<|bos|><|user_start|>...<|user_end|><|assistant_start|>{bash}<|assistant_end|>`, then shifted once (`input_ids[:-1]` against `labels[1:]`). Prompt and padding labels are `-1`; command tokens and `assistant_end` are supervised. The trainer logs non-padding input tokens and unmasked assistant targets separately. `runs/<name>/dataset_manifest.json` records the split/tokenizer hashes and token counts.
+Data contract: every row is encoded as `<|bos|><|user_start|>...<|user_end|><|assistant_start|>{bash}<|assistant_end|>`, then shifted once (`input_ids[:-1]` against `labels[1:]`). Prompt and padding labels are `-1`; command tokens and `assistant_end` are supervised. The trainer logs non-padding input tokens and unmasked assistant targets separately. `runs/<name>/dataset_manifest.json` records the split/tokenizer hashes and token counts. Its split-manifest fingerprint removes preparation-time absolute paths, so the same corpus can resume from a different host directory.
+
+One run consumes at most one shuffled epoch. The final optimizer update may contain fewer than `GRAD_ACCUM` microbatches and a shorter last microbatch; it never wraps into the next epoch and never repeats an example. `schedule` records `epochs_completed`, `train_examples`, and `repeated_examples` (expected 0).
 
 Checkpoints:
 
 - `best_dev.pt` and `last.pt` are generation/eval-ready (`model`, `model_config`, `step`, `schedule`) and load with `scripts/evaluate.py` and `scripts/evaluate_loss.py`.
-- `last_state.pt` is the separate full-state resume file (optimizer, scaler, loader position, counters, RNG). `--resume` verifies the base checkpoint hash, architecture, data manifest, tokenizer, and training schedule before restoring it.
-- `step` is the number of completed SFT updates. `schedule` records `base_checkpoint_sha256`, the inherited pretraining budget **49,999,872,000** separately from `sft_train_tokens`/`sft_assistant_tokens`, `dataset_manifest_sha256`, and `val_loss`. Because SFT batches are variable-length, `tokens_per_step` is a mean; use the explicit SFT counters for accounting.
+- `last_state.pt` is the separate full-state resume file (optimizer, scaler, loader position, counters, RNG). `--resume` verifies the base checkpoint hash, architecture, data manifest, tokenizer, resolved attention/loss/gradient-checkpointing backends, and training schedule before restoring it. An existing `dataset_manifest.json` is preserved as `.prev` and replaced only after those checks pass.
+- `step` is the count of completed SFT updates, including `0` before the first update. SFT-aware readers detect `format == "miniple_sft_checkpoint_v1"` and do not add one; pretraining checkpoints keep their historical `step + 1` convention. `schedule` records `base_checkpoint_sha256`, `base_step`, `base_declared_total_tokens`, the inherited pretraining budget **49,999,872,000** for the known 50B base separately from `sft_train_tokens`/`sft_assistant_tokens`, `dataset_manifest_sha256`, `val_loss`, resolved `backends`, and a `provenance` block (git commit/dirty, source hashes, chat-template provenance, environment/GPU/threads). Because SFT batches are variable-length, `tokens_per_step` is a mean; use the explicit SFT counters for accounting.
 
 Use `dev`/the frozen eval-val split for decisions only:
 
@@ -204,4 +206,4 @@ python scripts/evaluate_loss.py \
   --batch-size 20 --out runs/sft_curated/retention_loss.json
 ```
 
-`scripts/evaluate_loss.py` derives `step × tokens_per_step` for display; for SFT that is only an approximation. `sft_train_tokens` and `sft_assistant_tokens` in the checkpoint schedule are authoritative. Keep the 300-row test splits untouched until the final report; NL→Bash generation scoring lives in `eval_nl2bash/`.
+`scripts/evaluate_loss.py` reports SFT `step` as completed updates (no `+1`) and uses `schedule.sft_train_tokens` for `training_tokens`; for pretraining checkpoints it keeps `completed_steps × tokens_per_step`. `sft_train_tokens` and `sft_assistant_tokens` in the checkpoint schedule are the authoritative SFT counters. Keep the 300-row test splits untouched until the final report; NL→Bash generation scoring lives in `eval_nl2bash/`.

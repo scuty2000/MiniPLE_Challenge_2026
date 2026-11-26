@@ -60,4 +60,4 @@ Use tiny inputs and small models for correctness. A test that only repeats the i
 6. Run the budgeted controlled experiment, keep its raw outputs, and evaluate the saved model.
 7. Decide whether the evidence supports the hypothesis; report limitations and the next discriminating experiment.
 
-The provided starter implements pretraining. SFT, Italian adaptation, MoEs, n-gram features, and MTP are student research implementations, not hidden flags already supplied in the code.
+The provided starter implements pretraining plus the Track E assistant-only SFT stage in `train_sft.py`/`scripts/train_sft.sh`. Italian adaptation, MoEs, n-gram features, and MTP are student research implementations, not hidden flags already supplied in the code.
