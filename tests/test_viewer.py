@@ -1,7 +1,12 @@
 from __future__ import annotations
 
 import logging
+import tempfile
 import unittest
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parent.parent
 
 try:
     import streamlit  # noqa: F401
@@ -12,6 +17,9 @@ else:
 
 if STREAMLIT_AVAILABLE:
     logging.getLogger("streamlit.runtime.caching.cache_data_api").setLevel(logging.ERROR)
+    logging.getLogger(
+        "streamlit.runtime.scriptrunner_utils.script_run_context"
+    ).setLevel(logging.ERROR)
     import viewer_data as vd
     from streamlit.testing.v1 import AppTest
 else:  # pragma: no cover
@@ -86,6 +94,30 @@ class SummaryTests(unittest.TestCase):
         self.assertNotIn(
             "eligible", {row["filtro"] for row in curation}
         )
+
+
+@unittest.skipIf(AppTest is None, "Streamlit not installed")
+class EntrypointTests(unittest.TestCase):
+    def test_entrypoint_and_panoramica_render(self) -> None:
+        at = AppTest.from_file(ROOT / "viewer.py", default_timeout=30).run()
+        self.assertFalse(at.exception)
+        self.assertTrue(at.title)
+        page = AppTest.from_file(
+            ROOT / "app_pages" / "1_panoramica.py", default_timeout=30
+        ).run()
+        self.assertFalse(page.exception)
+        self.assertTrue(any("Panoramica" in item.value for item in page.title))
+
+    def test_missing_manifest_shows_setup_not_exception(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            missing = Path(tmp) / "missing.json"
+            with mock.patch.object(vd, "MANIFEST_PATH", missing):
+                at = AppTest.from_file(
+                    ROOT / "viewer.py", default_timeout=30
+                ).run()
+        self.assertFalse(at.exception)
+        self.assertTrue(at.error)
+        self.assertTrue(at.code)
 
 
 if __name__ == "__main__":
