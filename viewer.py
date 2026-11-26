@@ -29,45 +29,47 @@ TOKENIZER_PATH = Path(
 
 SPLIT_INFO = {
     "test_alfa": (
-        "Frozen test · InterCode-ALFA",
-        "300 prompt pubblici, 600 comandi verificati (due comandi equivalenti per prompt). "
-        "Non usare per il training né per scegliere iperparametri.",
+        "Test congelato · InterCode-ALFA",
+        "300 prompt pubblici e 600 comandi verificati (due comandi equivalenti per prompt). "
+        "Da non usare per l'addestramento né per scegliere gli iperparametri.",
     ),
     "test_nl2bash": (
-        "Frozen test · NL2Bash ufficiale",
-        "606 coppie del test ufficiale NL2Bash. È un secondo test congelato, non indipendente da ALFA.",
+        "Test congelato · NL2Bash ufficiale",
+        "606 coppie del test ufficiale NL2Bash. È un secondo test congelato, "
+        "ma non è indipendente da InterCode-ALFA.",
     ),
     "dev": (
-        "Development",
-        "573 coppie del dev ufficiale NL2Bash, decontaminate contro entrambi i test. "
-        "Usare solo per decisioni di modello/early stopping.",
+        "Sviluppo (dev)",
+        "573 coppie del dev ufficiale NL2Bash, ripulite dalle sovrapposizioni con entrambi i test. "
+        "Da usare solo per le decisioni sul modello e per l'early stopping.",
     ),
     "train_clean": (
-        "Training pool · strict",
-        "41.506 coppie dopo decontaminazione strict e deduplicazione esatta. "
-        "È il pool da cui vengono campionati i due bracci.",
+        "Insieme di addestramento · rigoroso",
+        "41.506 coppie dopo la decontaminazione rigorosa e la deduplicazione esatta. "
+        "È l'insieme da cui vengono campionati i due gruppi dell'esperimento.",
     ),
     "train_clean_lenient": (
-        "Training pool · lenient",
-        "41.713 coppie con decontaminazione più permissiva; conserva sovrapposizioni di solo comando.",
+        "Insieme di addestramento · permissivo",
+        "41.713 coppie con una decontaminazione più permissiva; "
+        "mantiene le sovrapposizioni in cui coincide solo il comando.",
     ),
     "train_curated": (
-        "Training arm · curated",
-        "30.271 coppie dopo filtri di sintassi, placeholder, lunghezza e cap per utility. "
-        "Braccio trattamento, 528.201 token assistant.",
+        "Gruppo sperimentale · curated",
+        "30.271 coppie dopo i filtri su sintassi, placeholder, lunghezza e numero massimo "
+        "di esempi per utility. È la variante sperimentale, con 528.201 token della risposta.",
     ),
     "train_control_matched": (
-        "Training arm · control",
-        "26.595 coppie campionate dal pool strict e bilanciate a 528.186 token assistant. "
-        "Braccio controllo, stessa soglia di token del curated.",
+        "Gruppo di controllo · control",
+        "26.595 coppie campionate dall'insieme rigoroso e bilanciate a 528.186 token della risposta. "
+        "È il gruppo di controllo, con lo stesso budget di token della variante sperimentale.",
     ),
     "train_nl2bash_only": (
-        "Training pool · NL2Bash only",
-        "7.483 coppie provenienti solo da NL2Bash, dopo decontaminazione.",
+        "Insieme di addestramento · solo NL2Bash",
+        "7.483 coppie provenienti solo da NL2Bash, dopo la decontaminazione.",
     ),
     "train_alfa_only": (
-        "Training pool · ALFA only",
-        "34.023 coppie provenienti solo da ALFA train, dopo decontaminazione.",
+        "Insieme di addestramento · solo ALFA",
+        "34.023 coppie provenienti solo da ALFA train, dopo la decontaminazione.",
     ),
 }
 
@@ -122,16 +124,16 @@ def filtered_rows(
 
 
 st.set_page_config(
-    page_title="NL2Bash dataset viewer",
+    page_title="Visualizzatore del dataset NL2Bash",
     page_icon="🐚",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
-st.title("🐚 NL2Bash / InterCode-ALFA dataset viewer")
+st.title("Visualizzatore del dataset NL2Bash / InterCode-ALFA", icon=":material/terminal:")
 st.caption(
     "Esplora gli split generati dalla pipeline dati. I test sono congelati: "
-    "il viewer è in sola lettura."
+    "il visualizzatore è in sola lettura."
 )
 
 if not MANIFEST_PATH.exists():
@@ -163,7 +165,7 @@ ordered_splits += [name for name in split_names if name not in ordered_splits]
 with st.sidebar:
     st.header("Filtri")
     split = st.selectbox(
-        "Split",
+        "Split del dataset",
         ordered_splits,
         format_func=lambda name: f"{name} · {SPLIT_INFO.get(name, (name, ''))[0]}",
         key="split",
@@ -184,7 +186,7 @@ with st.sidebar:
     query = st.text_input(
         "Cerca",
         placeholder="prompt, comando, id o utility…",
-        help="Ricerca case-insensitive su prompt, comando, id e utility.",
+        help="Ricerca senza distinzione tra maiuscole e minuscole su prompt, comando, id e utility.",
         key="query",
     )
 
@@ -207,14 +209,14 @@ with st.sidebar:
     difficulty = "Tutte"
     if difficulties:
         difficulty = st.selectbox(
-            "Difficoltà (ALFA test)",
+            "Difficoltà (solo test ALFA)",
             ["Tutte", *difficulties],
             key="difficulty",
         )
 
     st.divider()
-    page_size = st.selectbox("Righe per pagina", [20, 50, 100], key="page_size")
-    st.caption(f"Data: `{DATA_DIR}`")
+    page_size = st.selectbox("Esempi per pagina", [20, 50, 100], key="page_size")
+    st.caption(f"Dati: `{DATA_DIR}`")
     st.caption(f"Tokenizer: `{TOKENIZER_PATH.name}`")
 
 label, description = SPLIT_INFO.get(split, (split, ""))
@@ -223,17 +225,17 @@ st.write(description)
 
 stats = split_summary["token_stats"]
 metric_cols = st.columns(4)
-metric_cols[0].metric("Righe", f"{stats['examples']:,}")
-metric_cols[1].metric("Token input", f"{stats['input_tokens']:,}")
-metric_cols[2].metric("Token assistant", f"{stats['assistant_tokens']:,}")
-metric_cols[3].metric("Lunghezza input p95", f"{stats['input_p95']:,}")
+metric_cols[0].metric("Esempi", f"{stats['examples']:,}")
+metric_cols[1].metric("Token di input", f"{stats['input_tokens']:,}")
+metric_cols[2].metric("Token della risposta", f"{stats['assistant_tokens']:,}")
+metric_cols[3].metric("Lunghezza input (p95)", f"{stats['input_p95']:,}")
 
 if stats["too_long"]:
-    st.warning(f"{stats['too_long']:,} esempi superano la context window di 2.048 token.")
+    st.warning(f"{stats['too_long']:,} esempi superano la finestra di contesto di 2.048 token.")
 
 visible = filtered_rows(rows, query, sources, utility, difficulty)
 if len(visible) != len(rows):
-    st.info(f"Filtro attivo: {len(visible):,} di {len(rows):,} righe.")
+    st.info(f"Filtri attivi: {len(visible):,} esempi su {len(rows):,}.")
 
 if not visible:
     st.warning("Nessun esempio corrisponde ai filtri.")
@@ -254,33 +256,38 @@ page = st.number_input(
 
 start = (page - 1) * page_size
 page_rows = visible[start : start + page_size]
-st.caption(f"Righe {start + 1:,}–{start + len(page_rows):,} di {len(visible):,}")
+st.caption(f"Esempi {start + 1:,}–{start + len(page_rows):,} di {len(visible):,}")
 
 has_bash2 = any(row.get("bash2") for row in page_rows)
 has_difficulty = any(row.get("difficulty") for row in page_rows)
 table_rows = []
 for row in page_rows:
     item = {
-        "id": row.get("id", ""),
-        "source": row.get("source", ""),
-        "utility": row.get("utility", ""),
-        "prompt": row.get("nl", ""),
-        "bash": row.get("bash", ""),
+        "ID": row.get("id", ""),
+        "Sorgente": row.get("source", ""),
+        "Utility": row.get("utility", ""),
+        "Prompt": row.get("nl", ""),
+        "Comando": row.get("bash", ""),
     }
     if has_difficulty:
-        item["difficulty"] = row.get("difficulty", "")
+        item["Difficoltà"] = row.get("difficulty", "")
     if has_bash2:
-        item["bash2"] = row.get("bash2", "")
+        item["Comando B"] = row.get("bash2", "")
     table_rows.append(item)
 
-st.dataframe(table_rows, hide_index=True, width="stretch")
+st.dataframe(
+    table_rows,
+    hide_index=True,
+    width="stretch",
+    alt="Tabella degli esempi dello split selezionato",
+)
 
 detail_index_key = "detail_index"
 st.session_state[detail_index_key] = min(
     max(1, int(st.session_state.get(detail_index_key, 1))), len(page_rows)
 )
 detail_index = st.number_input(
-    "Riga nella pagina da aprire",
+    "Numero della riga da aprire",
     min_value=1,
     max_value=len(page_rows),
     key=detail_index_key,
@@ -292,7 +299,7 @@ st.subheader(record["id"])
 meta_cols = st.columns(4)
 meta_cols[0].metric("Sorgente", record.get("source", "—"))
 meta_cols[1].metric("Utility", record.get("utility", "—"))
-meta_cols[2].metric("Split originale", record.get("source_split", "—"))
+meta_cols[2].metric("Split di provenienza", record.get("source_split", "—"))
 meta_cols[3].metric("Difficoltà", record.get("difficulty", "—"))
 
 st.markdown("**Prompt in linguaggio naturale**")
@@ -300,7 +307,7 @@ st.text(record["nl"])
 
 if record.get("bash2"):
     st.markdown("**Comandi di riferimento**")
-    command_tab_a, command_tab_b = st.tabs(["Comando A (primario)", "Comando B (equivalente)"])
+    command_tab_a, command_tab_b = st.tabs(["Comando A (principale)", "Comando B (equivalente)"])
     with command_tab_a:
         st.code(record["bash"], language="bash")
     with command_tab_b:
@@ -332,20 +339,20 @@ except Exception as exc:  # pragma: no cover - surfaced in the UI
     st.json(record)
     st.stop()
 
-chat_tab, tokens_tab, json_tab = st.tabs(["Chat template", "Token e maschera", "JSON"])
+chat_tab, tokens_tab, json_tab = st.tabs(["Template della chat", "Token e maschera", "JSON"])
 
 with chat_tab:
     st.markdown(
-        "Il rendering usa il template congelato. `loss=0` sul prefisso, "
+        "La formattazione usa il template congelato. `loss=0` sul prefisso, "
         "`loss=1` sul comando e su `assistant_end`."
     )
     st.code(chat.render(record["nl"], selected_bash), language="text")
 
 with tokens_tab:
     token_metrics = st.columns(3)
-    token_metrics[0].metric("Token input", f"{encoded['n_input_tokens']:,}")
-    token_metrics[1].metric("Token assistant", f"{encoded['n_assistant_tokens']:,}")
-    token_metrics[2].metric("Context window", "OK" if not encoded["too_long"] else "SUPERATA")
+    token_metrics[0].metric("Token di input", f"{encoded['n_input_tokens']:,}")
+    token_metrics[1].metric("Token della risposta", f"{encoded['n_assistant_tokens']:,}")
+    token_metrics[2].metric("Finestra di contesto", "OK" if not encoded["too_long"] else "SUPERATA")
 
     token_rows = []
     for position, (token_id, mask) in enumerate(
@@ -359,9 +366,14 @@ with tokens_tab:
                 "loss": mask,
             }
         )
-    st.dataframe(token_rows, hide_index=True, width="stretch")
+    st.dataframe(
+        token_rows,
+        hide_index=True,
+        width="stretch",
+        alt="Token, ID e maschera di loss dell'esempio selezionato",
+    )
     st.caption(
-        "Il loader SFT deve shiftare i target di una posizione: "
+        "Il loader SFT deve spostare i target di una posizione: "
         "`target[t] = input_ids[t + 1]`, usando `loss_mask[t + 1]`. "
         f"`assistant_start={encoded['assistant_start']}`, "
         f"`assistant_end={encoded['assistant_end']}`."
@@ -373,14 +385,18 @@ with json_tab:
 with st.expander("Legenda degli split e delle metriche"):
     st.markdown(
         """
-        - **Token input**: tutti i token non-padding della sequenza chat, inclusi
-          BOS, prompt, delimitatori e risposta.
-        - **Token assistant**: i token non mascherati su cui si calcola la loss,
-          cioè comando + `assistant_end`.
-        - **Tuning**: solo `train_curated` e `train_control_matched` sono i due
-          bracci dell'esperimento; `dev` serve per le decisioni; i due `test_*`
+        - **Token di input**: tutti i token della sequenza chat, esclusi quelli di
+          padding; comprendono BOS, prompt, delimitatori e risposta.
+        - **Token della risposta**: i token non mascherati su cui si calcola la loss,
+          cioè il comando e `assistant_end`.
+        - **Addestramento**: solo `train_curated` e `train_control_matched` sono i due
+          gruppi dell'esperimento; `dev` serve per le decisioni; i due `test_*`
           restano congelati.
-        - La pipeline rimuove prompt e comandi sovrapposti ai test, ma i due test
-          non sono indipendenti tra loro: vanno riportati separatamente.
+        - **Gruppo di controllo**: stessa procedura e stesso budget di token del
+          gruppo sperimentale, ma esempi campionati a caso dall'insieme rigoroso.
+          Serve a capire se un eventuale guadagno viene dai filtri di qualità o
+          soltanto dalla quantità e dalla ricetta di addestramento.
+        - La pipeline rimuove i prompt e i comandi che si sovrappongono ai test, ma i
+          due test non sono indipendenti l'uno dall'altro: vanno riportati separatamente.
         """
     )
