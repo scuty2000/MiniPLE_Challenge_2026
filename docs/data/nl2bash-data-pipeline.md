@@ -43,6 +43,33 @@ commands are shorter, it contains more examples at the same token budget, so rep
 rows and tokens separately and treat example count as a possible confound, not a
 quality effect.
 
+**Known confounds.** The two-arm comparison is deliberately a first pilot, not a
+claim that every curation filter is independently beneficial:
+
+- `train_curated` changes four things at once: syntax validity, placeholder removal,
+  prompt/command length limits, and the per-utility cap. The primary comparison
+  estimates the effect of the bundle. If the pilot is promising and budget remains,
+  ablate one filter at a time (especially removing the utility cap) before
+  attributing the gain to a single mechanism.
+- The utility cap removes 10,339 eligible rows, mostly `find`; the control keeps the
+  clean pool's original utility mix. A utility-matched control would be needed to
+  separate "less utility dominance" from the other filters.
+- At the same assistant-token budget, curated has 30,271 rows and the control 26,595.
+  Report both row and token counts; do not describe the difference as a pure quality
+  effect.
+- Exact/near-duplicate detection is lexical (word Jaccard plus character n-grams).
+  It can miss semantic paraphrases, and it retains distinct commands attached to the
+  same or similar prompt because those are valid alternative annotations.
+- The two frozen tests are not independent: 8 NL2Bash-test rows touch the ALFA test
+  (2 ALFA prompts, 4 ALFA commands, 1 exact pair). Report the two benchmark scores
+  separately, not as independent samples.
+- ALFA train is not execution-verified; `bashlex` syntax validity is not a
+  functional correctness check. The base checkpoint's pretraining data cannot be
+  decontaminated by this pipeline.
+- The template is single-turn. It has no system role and no multi-turn history; a
+  system message would have to be merged into the first user message by the training
+  loader.
+
 ## Sources and provenance
 
 | Source | Revision / URL | License | Use |
@@ -55,6 +82,14 @@ quality effect.
 Every download is pinned by URL plus SHA256. The generated manifest records the
 actual hash and byte size. No raw third-party data is committed to Git; `/data/`
 is ignored and splits are regenerated with the pipeline.
+
+### Preprocessing note
+
+The source loaders trim leading and trailing whitespace from `nl` and `bash`.
+This changes 16 ALFA-train NL fields and 13 ALFA-train command fields; it changes
+no NL2Bash rows and no ALFA-test or NL2Bash-test rows. The frozen test JSONL
+matches the published test strings exactly, and the test hashes are recorded in
+`nl2bash/provenance.md`.
 
 ## Definitions
 

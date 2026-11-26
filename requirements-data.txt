@@ -1,5 +1,5 @@
 # Data-preparation dependencies for the NL2Bash / InterCode-ALFA pipeline.
 # The base environment already supplies the frozen tokenizer; these packages
 # are needed to load it and to perform shell syntax checks.
-tokenizers>=0.20
-bashlex>=0.18
+tokenizers==0.23.3
+bashlex==0.18
