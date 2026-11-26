@@ -61,3 +61,4 @@ Split file hashes (`eval_nl2bash/splits/SHA256SUMS`):
 
 **Deliberate addition to the brief:** rule 4 also excludes near duplicates of the validation
 pairs from training, not only exact matches. The rationale is in `splits/README.md`.
+**Confirmed by the team on 2026-11-26.** The splits above are frozen.
