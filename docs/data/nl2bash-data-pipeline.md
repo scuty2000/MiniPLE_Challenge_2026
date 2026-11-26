@@ -6,6 +6,9 @@ descriptive analysis for Track E (instruction tuning) on NL2Bash.
 **Out of scope:** SFT training, model code, generation, InterCode-ALFA execution harness,
 and final benchmark scoring. Those are handled on separate branches.
 
+**Generated evidence:** [`report.md`](nl2bash/report.md), [`analysis.json`](nl2bash/analysis.json),
+[`mask_checks.json`](nl2bash/mask_checks.json), and the plots under `nl2bash/plots/`.
+
 ## Question
 
 Can a controlled data recipe produce a useful NL2Bash assistant while keeping the
@@ -16,14 +19,37 @@ evaluation honest? This branch builds the data foundation for that question:
 3. two training recipes for the planned quality-vs-quantity comparison;
 4. manifests and token accounting sufficient to reproduce every split.
 
+## Hypothesis and falsification
+
+**Hypothesis.** At a fixed unmasked assistant-token budget, the curated recipe
+(syntax-valid, no placeholders, length-filtered, utility-capped, deduplicated)
+produces a better NL2Bash assistant than a random sample of the same clean pool.
+The proposed mechanism is less utility dominance and fewer malformed or
+template-like commands, not simply more unique examples.
+
+**Smallest useful change.** Keep the pretrained checkpoint, tokenizer, chat
+template, optimizer/schedule, seed, and evaluation protocol fixed; change only the
+training rows. `train_curated` and `train_control_matched` are the two arms.
+
+**Primary check.** InterCode-ALFA functional/exact accuracy from the evaluation
+branch, plus held-out assistant-token cross-entropy. Secondary: official NL2Bash
+test accuracy and the four retention benchmarks.
+
+**What would falsify it.** Curated is not better than control on ALFA beyond noise;
+any gain appears only on NL2Bash or only in loss; retention drops materially; or the
+gain disappears when command length and utility mix are controlled. Because curated
+commands are shorter, it contains more examples at the same token budget, so report
+rows and tokens separately and treat example count as a possible confound, not a
+quality effect.
+
 ## Sources and provenance
 
-| Source | Revision / URL | Use |
-|---|---|---|
-| NL2Bash official splits | `jiacheng-ye/nl2bash` loading script, Dropbox archive `nl2bash.zip` (`train.json`, `dev.json`, `test.json`) | primary NL2Bash train/dev/test |
-| NL2Bash raw corpus | `TellinaTool/nl2bash` at `d6b9f5bdff45621d190134e31ab63b7bf7002190`, `data/bash/all.nl` + `all.cm` | provenance and cross-check only |
-| NL2SH-ALFA | `westenfelder/NL2SH-ALFA` at `a99cb5784cf5c2a42b1cc26c1903d9c3b35206ba`, `train.csv` + `test.csv` | additional training data and held-out ALFA test |
-| Frozen tokenizer | `baselines/validation/tokenizer.json`, SHA256 recorded in manifest | tokenization and chat template |
+| Source | Revision / URL | License | Use |
+|---|---|---|---|
+| NL2Bash official splits | `jiacheng-ye/nl2bash` loading script, Dropbox archive `nl2bash.zip` (`train.json`, `dev.json`, `test.json`) | data MIT; repo code GPL-3.0 | primary NL2Bash train/dev/test |
+| NL2Bash raw corpus | `TellinaTool/nl2bash` at `d6b9f5bdff45621d190134e31ab63b7bf7002190`, `data/bash/all.nl` + `all.cm` | data MIT; repo code GPL-3.0 | provenance and cross-check only |
+| NL2SH-ALFA | `westenfelder/NL2SH-ALFA` at `a99cb5784cf5c2a42b1cc26c1903d9c3b35206ba`, `train.csv` + `test.csv` | MIT | additional training data and held-out ALFA test |
+| Frozen tokenizer | `baselines/validation/tokenizer.json`, SHA256 recorded in manifest | frozen assignment asset | tokenization and chat template |
 
 Every download is pinned by URL plus SHA256. The generated manifest records the
 actual hash and byte size. No raw third-party data is committed to Git; `/data/`
@@ -40,9 +66,12 @@ is ignored and splits are regenerated with the pipeline.
   secondary signal. Candidates are generated with an inverted index, then compared.
 - **Near-duplicate command:** same procedure on command tokens; exact normalized
   command matches are always removed.
-- **Document:** one source pair (`nl`, `bash`). Official NL2Bash splits are already
-  document-disjoint. ALFA pairs are treated as individual documents, but any pair
-  sharing a normalized prompt or command with a held-out set is removed.
+- **Document:** one source pair (`nl`, `bash`). The official NL2Bash splits are
+  pair-disjoint, but they are not fully prompt/command-disjoint: the raw audit finds
+  11 exact prompt overlaps between train/test, 9 between train/dev, and 13 exact
+  command overlaps between dev/test. The pipeline removes those overlaps. ALFA pairs
+  are treated as individual documents, but any pair sharing a normalized prompt or
+  command with a held-out set is removed.
 
 ## Split policy
 
@@ -54,7 +83,7 @@ external check. Both are frozen and never used for model selection.
 |---|---|---|
 | `test_alfa` | ALFA `test.csv`, 300 rows | frozen, unchanged |
 | `test_nl2bash` | NL2Bash official `test.json` | frozen, unchanged |
-| `dev` | NL2Bash official `dev.json` | remove pairs overlapping ALFA test; never train on it |
+| `dev` | NL2Bash official `dev.json` | remove overlaps with both frozen tests; never train on it |
 | `train_clean` | NL2Bash train + ALFA train | deduplicated and decontaminated against `dev`, `test_nl2bash`, `test_alfa` |
 | `train_curated` | subset of `train_clean` | syntax-valid, no placeholders, length filters, utility cap |
 | `train_control_matched` | random subset of `train_clean` | same assistant-token budget as `train_curated`, seed 1337 |
@@ -90,9 +119,12 @@ without the curation filters, sampled to the same number of unmasked assistant
 tokens as the curated arm. Both arms use seed 1337, the same chat template, and the
 same tokenizer.
 
-The exact token budget is chosen after the descriptive analysis, not in advance.
-The pipeline writes full pools plus a token-budget sampler so the budget can be
-fixed before training without regenerating data.
+The materialized comparison uses **528,201 assistant tokens** for the curated arm
+and 528,186 for the matched control (delta -15). The pipeline also writes full pools
+plus a token-budget sampler so a different budget can be fixed before training
+without regenerating data. Curated commands are shorter than the clean-pool average,
+so the curated arm contains more examples (30,271) than the control (26,595) at the
+same assistant-token budget; this is a property of the recipe, not a hidden match.
 
 ## Chat format and token accounting
 
