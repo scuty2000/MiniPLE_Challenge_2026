@@ -1,0 +1,92 @@
+from __future__ import annotations
+
+import logging
+import unittest
+
+try:
+    import streamlit  # noqa: F401
+except ImportError:  # pragma: no cover - Streamlit is optional for data tests
+    STREAMLIT_AVAILABLE = False
+else:
+    STREAMLIT_AVAILABLE = True
+
+if STREAMLIT_AVAILABLE:
+    logging.getLogger("streamlit.runtime.caching.cache_data_api").setLevel(logging.ERROR)
+    import viewer_data as vd
+    from streamlit.testing.v1 import AppTest
+else:  # pragma: no cover
+    vd = None
+    AppTest = None
+
+
+@unittest.skipIf(vd is None, "Streamlit not installed")
+class AlignmentTests(unittest.TestCase):
+    def test_alignment_accepts_matching_snapshot(self) -> None:
+        manifest = {"splits": {"train_clean": {"sha256": "aaa"}}}
+        analysis = {"manifest": {"splits": {"train_clean": {"sha256": "aaa"}}}}
+        result = vd.check_alignment(manifest, analysis)
+        self.assertTrue(result.ok)
+        self.assertEqual(result.reason, "ok")
+        self.assertEqual(result.mismatched_splits, ())
+
+    def test_alignment_flags_changed_split_and_missing_analysis(self) -> None:
+        manifest = {"splits": {"train_clean": {"sha256": "aaa"}}}
+        stale = {"manifest": {"splits": {"train_clean": {"sha256": "bbb"}}}}
+        result = vd.check_alignment(manifest, stale)
+        self.assertFalse(result.ok)
+        self.assertEqual(result.reason, "split_mismatch")
+        self.assertIn("train_clean", result.mismatched_splits)
+        self.assertEqual(vd.check_alignment(manifest, None).reason, "analysis_missing")
+
+
+@unittest.skipUnless(vd is not None and vd.MANIFEST_PATH.exists(), "local build missing")
+class SummaryTests(unittest.TestCase):
+    def test_split_summary_uses_manifest_counts(self) -> None:
+        manifest = vd.load_manifest()
+        rows = vd.split_summary_rows(manifest)
+        self.assertEqual(len(rows), 9)
+        self.assertEqual({row["split"] for row in rows}, set(vd.SPLIT_INFO))
+        self.assertEqual(vd.format_int(528201), "528.201")
+
+    def test_overlap_and_curation_rows_are_ui_safe(self) -> None:
+        analysis = {
+            "overlaps": {
+                "alfa_train__vs__nl2bash_test": {
+                    "left_rows": 681,
+                    "matched_right_prompts": 490,
+                    "matched_right_commands": 492,
+                    "exact_pair": 492,
+                    "near_prompt": 639,
+                    "near_command": 543,
+                }
+            }
+        }
+        manifest = {
+            "curation": {
+                "report": {
+                    "eligible": 40610,
+                    "selected": 30271,
+                    "syntax_invalid": 129,
+                    "utility_cap": 10339,
+                }
+            }
+        }
+        overlap = vd.overlap_rows(
+            analysis, keys=("alfa_train__vs__nl2bash_test",)
+        )[0]
+        self.assertEqual(overlap["confronto"], "ALFA train → test NL2Bash")
+        self.assertEqual(overlap["prompt_condivisi"], 490)
+        self.assertNotIn("examples", overlap)
+
+        curation = vd.curation_rows(manifest)
+        self.assertEqual(
+            {row["filtro"] for row in curation},
+            {"syntax_invalid", "utility_cap"},
+        )
+        self.assertNotIn(
+            "eligible", {row["filtro"] for row in curation}
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
