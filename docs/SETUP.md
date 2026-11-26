@@ -170,3 +170,38 @@ CUDA_VISIBLE_DEVICES=0 OMP_NUM_THREADS=4 TORCHINDUCTOR_COMPILE_THREADS=4 \
 The supplied models are base language models, not chat assistants. The generator uses a CUDA KV-cache runtime specific to the existing architecture; architecture changes may require matching inference changes. Prompt plus generation must fit the 2048-token context. Use fixed prompts, sampling settings, and seeds for comparisons.
 
 Only load instructor-provided or self-produced `.pt` files: these full training checkpoints contain Python optimizer/RNG state and are loaded with pickle support.
+
+## 9. SFT (Track E)
+
+Track E starts a deliberate new SFT stage from the **model weights** of `baselines/50b/final_l3_mix.pt`. The pretraining optimizer, schedule, and loader state are not resumed. `train_sft.py` uses `ChatTemplate.encode`, trains only assistant content plus `<|assistant_end|>`, right-pads without packing, and refuses split names containing `test`.
+
+```bash
+# One shuffled epoch with the default geometry (about 872 updates on train_curated).
+GPU_ID=0 OUT_DIR=runs/sft_curated bash scripts/train_sft.sh
+
+# Resume the same interrupted job from its full state.
+GPU_ID=0 OUT_DIR=runs/sft_curated bash scripts/train_sft.sh \
+  --resume runs/sft_curated/last_state.pt
+```
+
+The launcher exposes `MICRO_BATCH`, `GRAD_ACCUM`, `LR`, `MUON_LR`, `WARMUP_STEPS`, `MAX_STEPS`, `EVAL_INTERVAL`, `SAVE_INTERVAL`, `MAX_SEQ_LEN`, `DTYPE`, `DEVICE`, and related documented settings as environment variables. Full fine-tuning keeps FP32 masters, uses BF16 autocast on CUDA, builds a fresh `MuonAdamW`, and applies linear warmup/decay. `GRAD_CHECKPOINTING=1` trades compute for activation memory. The launcher does not reserve or wait for a GPU; confirm that the selected allocation is yours before starting.
+
+Data contract: every row is encoded as `<|bos|><|user_start|>...<|user_end|><|assistant_start|>{bash}<|assistant_end|>`, then shifted once (`input_ids[:-1]` against `labels[1:]`). Prompt and padding labels are `-1`; command tokens and `assistant_end` are supervised. The trainer logs non-padding input tokens and unmasked assistant targets separately. `runs/<name>/dataset_manifest.json` records the split/tokenizer hashes and token counts.
+
+Checkpoints:
+
+- `best_dev.pt` and `last.pt` are generation/eval-ready (`model`, `model_config`, `step`, `schedule`) and load with `scripts/evaluate.py` and `scripts/evaluate_loss.py`.
+- `last_state.pt` is the separate full-state resume file (optimizer, scaler, loader position, counters, RNG). `--resume` verifies the base checkpoint hash, architecture, data manifest, tokenizer, and training schedule before restoring it.
+- `step` is the number of completed SFT updates. `schedule` records `base_checkpoint_sha256`, the inherited pretraining budget **49,999,872,000** separately from `sft_train_tokens`/`sft_assistant_tokens`, `dataset_manifest_sha256`, and `val_loss`. Because SFT batches are variable-length, `tokens_per_step` is a mean; use the explicit SFT counters for accounting.
+
+Use `dev`/the frozen eval-val split for decisions only:
+
+```bash
+python -m eval_nl2bash.val_loss \
+  --checkpoint runs/sft_curated/best_dev.pt --split val --out runs/sft_curated/val.json
+python scripts/evaluate_loss.py \
+  --checkpoint runs/sft_curated/best_dev.pt --data-dir baselines/validation \
+  --batch-size 20 --out runs/sft_curated/retention_loss.json
+```
+
+`scripts/evaluate_loss.py` derives `step × tokens_per_step` for display; for SFT that is only an approximation. `sft_train_tokens` and `sft_assistant_tokens` in the checkpoint schedule are authoritative. Keep the 300-row test splits untouched until the final report; NL→Bash generation scoring lives in `eval_nl2bash/`.

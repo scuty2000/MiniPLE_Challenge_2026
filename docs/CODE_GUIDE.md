@@ -12,6 +12,7 @@ Start by tracing one microbatch through the loader, model, loss, backward pass, 
 |---|---|
 | `scripts/train.sh` | Exact executable recipe, environment overrides, GPU waiting, output lock, resume invocation |
 | `train.py` | Argument defaults; memmap loader; deterministic mixtures; WSD LR; parameter groups; validation; counters; checkpoints |
+| `train_sft.py`, `scripts/train_sft.sh` | Track E assistant-only SFT: chat/mask collation, token-weighted accumulation, dev-assistant CE, lineage checkpoints, resume |
 | `model.py` | Configuration, PLE, causal local/global attention, sinks integration, FFN, tied embeddings, loss paths |
 | `attention_sinks.py` | Sink normalization/gradients for FlashAttention and portable attention |
 | `muon.py` | Matrix update, momentum, orthogonalization, AdamW groups, state restoration |
