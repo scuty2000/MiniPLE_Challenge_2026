@@ -140,6 +140,10 @@ def ollama_info(check_embedding: bool = True) -> dict[str, Any]:
         info["embed_model"] = ({"name": match[0].get("name"), "digest": match[0].get("digest"),
                                 "size": match[0].get("size"),
                                 "details": match[0].get("details")} if match else None)
+        try:  # eval_nl2bash.ollama_truncate_proxy answers here; plain Ollama does not
+            info["proxy"] = _http_json("/proxy/info")
+        except Exception:  # noqa: BLE001
+            info["proxy"] = None
         if check_embedding and match:
             emb = _http_json("/api/embeddings", {"model": EMBED_MODEL, "prompt": "ls -l"}).get("embedding")
             info["embedding_dim"] = len(emb) if emb else 0

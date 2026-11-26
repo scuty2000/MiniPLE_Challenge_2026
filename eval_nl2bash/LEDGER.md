@@ -179,3 +179,33 @@ Findings:
 - **The wrapper worked as intended.** Plain icalfa would have scored these tasks 0 silently.
   The errors-as-wrong numbers are in `summary_embed.json`.
 - **Open decision:** how to handle embed inputs longer than 512 tokens.
+
+## 2026-11-26: truncating embedding proxy (team decision: "Proxy con troncamento")
+
+| # | What | Command | Result |
+|---|---|---|---|
+| 46 | Proxy | `ollama_truncate_proxy.py --listen 127.0.0.1:11434 --upstream http://127.0.0.1:11435`; Ollama moved to 11435 | — |
+| 47 | Proxy checks (7 short texts plus one long text, against the real Ollama) | ad-hoc script | proxy output equals the legacy endpoint byte for byte; cos(legacy, `/api/embed`) ≥ 1 − 1e-15; max pairwise similarity difference 3.1e-9; the long text gives HTTP 500 on the legacy endpoint and a 1024-dim vector through the proxy |
+| 48 | Sensitivity with a long-context embedder (bge-m3) | `ollama pull bge-m3` | **abandoned at the team's request** (the proxy run is enough). Download stopped, partial blobs deleted, override option removed |
+| 49 | **Embed re-score through the proxy** (fresh dir `judge_validation_trunc`; predictions byte-identical to the first run; tfidf copied, since it does not depend on Ollama) | `validate_benchmark score --modes embed` | 21:43–22:05 UTC (~22 min), **0 benchmark errors**. 633 embedding calls during the run; 11 truncated (12 in total, including 1 from check #47) |
+
+Final embed numbers, with the proxy (they supersede the embed column of entry 45):
+
+| set | embed |
+|---|---|
+| gold | 299/300 = 0.997 [0.990, 1.000] |
+| alt (bash2) | 258/300 = 0.860 [0.820, 0.897]; on bash2≠bash: 225/266 = 0.846 [0.801, 0.887] |
+| rotated (false positives) | 9/300 = 0.030 [0.013, 0.050] |
+
+**The previously errored tasks resolved as follows:**
+
+- alt: 91 → 1, 155 → 1, 200 → 0, 231 → 1, 254 → 1;
+- rotated: 67, 77, 226, 231, 236 → 0.
+
+**Run-to-run reproducibility (legacy run vs proxy run).** Over the 885 task scores that were
+`ok` in both runs, exactly **1 changed**: alt task 23. Its gold is `uptime` and its prediction
+`uptime -p`; `uptime` prints the clock, the uptime and the load, so its embedding similarity
+depends on when it runs. Time-dependent outputs are a small source of measurement noise.
+
+The commits from this point on are on `main`. The remote feature branches were deleted after
+the merge, and the team asked for commits on `main`. Nothing has been pushed.

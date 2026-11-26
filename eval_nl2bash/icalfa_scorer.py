@@ -215,12 +215,16 @@ class ScoreConfig:
     task_timeout: float = 300.0
     max_attempts: int = 2
     recreate_containers: bool = True
+    # embed only: "ollama-legacy" or the truncating proxy's version string
+    judge_backend: str | None = None
 
 
 def cache_key(index: int, prediction: str, cfg: ScoreConfig, icalfa_version: str,
               image_id: str | None) -> str:
-    raw = json.dumps([index, sha256_text(prediction), cfg.mode, cfg.eval_param,
-                      icalfa_version, image_id])
+    fields = [index, sha256_text(prediction), cfg.mode, cfg.eval_param, icalfa_version, image_id]
+    if cfg.judge_backend not in (None, "ollama-legacy"):
+        fields.append(cfg.judge_backend)  # never mix results across embedding backends
+    raw = json.dumps(fields)
     return sha256_text(raw)
 
 
@@ -309,6 +313,7 @@ def summarize(results: Iterable[dict[str, Any]], cfg: ScoreConfig) -> dict[str, 
     return {"mode": cfg.mode, "eval_param": cfg.eval_param,
             "judge": ("mxbai-embed-large cosine > %s (Ollama)" % cfg.eval_param
                       if cfg.mode == "embed" else "TF-IDF cosine (original InterCode)"),
+            "judge_backend": cfg.judge_backend,
             "overall": block(results), "by_difficulty": by_diff,
             # Sensitivity: rows revised upstream after icalfa 0.3.6 removed.
             "excluding_revised_rows": {"excluded_indices": sorted(revised),
@@ -330,6 +335,8 @@ def preflight(mode: str, allow_modified_icalfa: bool) -> dict[str, Any]:
         info["ollama"] = env_info.ollama_info()
         if not info["ollama"].get("embedding_dim"):
             raise SystemExit(f"Ollama/{env_info.EMBED_MODEL} not usable: {info['ollama']}")
+        proxy = info["ollama"].get("proxy")
+        info["judge_backend"] = proxy["proxy"] if proxy else "ollama-legacy"
     return info
 
 
@@ -373,6 +380,7 @@ def main(argv: list[str] | None = None) -> int:
                       not args.no_recreate_containers)
     with ScorerLock():
         pre = preflight(args.mode, args.allow_modified_icalfa)
+        cfg.judge_backend = pre.get("judge_backend")
         args.out_dir.mkdir(parents=True, exist_ok=True)
         (args.out_dir / f"preflight_{args.mode}.json").write_text(
             json.dumps({"predictions": str(args.predictions),

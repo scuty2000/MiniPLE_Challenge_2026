@@ -317,10 +317,32 @@ compare equal. This is upstream behaviour and is left unchanged.
 
 ```bash
 open -a Docker
-brew install ollama && ollama serve &
-ollama pull mxbai-embed-large
-python -m eval_nl2bash.validate_benchmark score --out-dir runs/eval_nl2bash/phase1/judge_validation --modes tfidf embed
+brew install ollama
+OLLAMA_HOST=127.0.0.1:11435 ollama serve &                 # real Ollama, moved off 11434
+OLLAMA_HOST=127.0.0.1:11435 ollama pull mxbai-embed-large
+python -m eval_nl2bash.ollama_truncate_proxy --listen 127.0.0.1:11434 \
+    --upstream http://127.0.0.1:11435 --log runs/eval_nl2bash/env/proxy_events.jsonl &
+python -m eval_nl2bash.validate_benchmark score --out-dir runs/eval_nl2bash/phase1/judge_validation_trunc --modes tfidf embed
 ```
+
+### Embedding inputs longer than 512 tokens (truncating proxy, team decision)
+
+- **Problem.** icalfa embeds the first 1,000 characters of each output, but `mxbai-embed-large`
+  has a 512-token context. Ollama 0.40 **rejects** longer inputs on icalfa's legacy
+  `/api/embeddings` endpoint ("input length exceeds the context length").
+- **Fix.** `ollama_truncate_proxy.py` listens on the address icalfa hard-codes (`localhost:11434`)
+  and forwards every request unchanged. Only when Ollama returns that context-length error does
+  it call `/api/embed` with `truncate: true`, Ollama's documented truncation to the model
+  context, and return that embedding.
+- **Checks.**
+  - Inputs that fit get a **byte-identical** embedding.
+  - `/api/embed` and the legacy endpoint agree in direction: cosine ≥ 1 − 1e-15, pairwise
+    similarity differences ≤ 3e-9.
+  - The proxy counts every truncation (`GET /proxy/info`) and the scorer records it as
+    `judge_backend`.
+  - The cache key includes the backend, so results from the two backends never mix.
+- **Scope.** This is an environment deviation; icalfa's scoring code is unchanged. Use the same
+  setup on the Linux host for every reported `embed` number.
 
 ### Judge validation (no human labels)
 
@@ -335,17 +357,21 @@ Results for each mode and difficulty go in `validation_summary.md`.
 **Measured on macOS/arm64, 2026-11-26.** Full tables, by difficulty, are in
 `results/phase1/judge_validation/validation_summary.md`.
 
+Embed was scored through the truncating proxy (below), with 0 benchmark errors; tfidf does
+not use Ollama.
+
 | set | embed (primary) | tfidf |
 |---|---|---|
 | gold (sanity) | 0.997 (299/300) | 0.997 (299/300) |
-| bash2 (recall) | 0.858 (253/295); 0.843 on bash2≠bash | 0.663 (199/300); 0.624 on bash2≠bash |
-| rotated (false positives) | 0.031 (9/295) | 0.007 (2/300) |
+| bash2 (recall) | 0.860 (258/300); 0.846 on bash2≠bash | 0.663 (199/300); 0.624 on bash2≠bash |
+| rotated (false positives) | 0.030 (9/300) | 0.007 (2/300) |
 
+- **Results.** Full tables are in `results/phase1/judge_validation_trunc/` (embed) and
+  `results/phase1/judge_validation/` (tfidf, and the first embed run without the proxy).
 - **Task 104 cannot be solved.** `openssl enc` uses a random salt, so even the gold command
   fails.
-- **Embed benchmark errors.** In embed mode, 5 alt tasks and 5 rotated tasks are benchmark
-  errors: Ollama 0.40 rejects inputs longer than 512 tokens on icalfa's legacy endpoint. See
-  `LEDGER.md`, entry 45.
+- **Run-to-run noise.** Between two embed runs, 1 of 885 task scores changed (`uptime`, whose
+  output depends on the time).
 
 At the pinned revision, `bash2 == bash` on 34/300 rows. Those rows say nothing about recall,
 so the `alt` result is also reported on the 266 rows where `bash2 != bash`.

@@ -1,0 +1,1 @@
+{"proxy": "ollama-truncate-proxy/1", "upstream": "http://127.0.0.1:11435", "embeddings_requests": 641, "passthrough_ok": 629, "truncated": 12, "upstream_errors": 0}
