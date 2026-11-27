@@ -1,0 +1,265 @@
+{
+  "selectors": {
+    "self": {
+      "selected_from": {
+        "curated": 149,
+        "control": 151
+      },
+      "exact": {
+        "n": 300,
+        "correct": 17,
+        "accuracy": 0.056666666666666664,
+        "ci95": [
+          0.03333333333333333,
+          0.08333333333333333
+        ]
+      },
+      "template": {
+        "n": 300,
+        "correct": 27,
+        "accuracy": 0.09,
+        "ci95": [
+          0.056666666666666664,
+          0.12333333333333334
+        ]
+      },
+      "syntax": {
+        "n": 300,
+        "correct": 290,
+        "accuracy": 0.9666666666666667,
+        "ci95": [
+          0.9466666666666667,
+          0.9866666666666667
+        ]
+      },
+      "predictions": "runs/eval_nl2bash/ensemble_self/predictions.jsonl"
+    },
+    "cross_mean": {
+      "selected_from": {
+        "curated": 147,
+        "control": 153
+      },
+      "exact": {
+        "n": 300,
+        "correct": 15,
+        "accuracy": 0.05,
+        "ci95": [
+          0.02666666666666667,
+          0.07666666666666666
+        ]
+      },
+      "template": {
+        "n": 300,
+        "correct": 23,
+        "accuracy": 0.07666666666666666,
+        "ci95": [
+          0.04666666666666667,
+          0.10666666666666667
+        ]
+      },
+      "syntax": {
+        "n": 300,
+        "correct": 290,
+        "accuracy": 0.9666666666666667,
+        "ci95": [
+          0.9466666666666667,
+          0.9866666666666667
+        ]
+      },
+      "predictions": "runs/eval_nl2bash/ensemble_cross_mean/predictions.jsonl"
+    },
+    "curated": {
+      "selected_from": {
+        "curated": 234,
+        "control": 66
+      },
+      "exact": {
+        "n": 300,
+        "correct": 17,
+        "accuracy": 0.056666666666666664,
+        "ci95": [
+          0.03,
+          0.08333333333333333
+        ]
+      },
+      "template": {
+        "n": 300,
+        "correct": 30,
+        "accuracy": 0.1,
+        "ci95": [
+          0.06666666666666667,
+          0.13666666666666666
+        ]
+      },
+      "syntax": {
+        "n": 300,
+        "correct": 290,
+        "accuracy": 0.9666666666666667,
+        "ci95": [
+          0.9466666666666667,
+          0.9866666666666667
+        ]
+      },
+      "predictions": "runs/eval_nl2bash/ensemble_curated/predictions.jsonl"
+    },
+    "control": {
+      "selected_from": {
+        "curated": 85,
+        "control": 215
+      },
+      "exact": {
+        "n": 300,
+        "correct": 15,
+        "accuracy": 0.05,
+        "ci95": [
+          0.02666666666666667,
+          0.07666666666666666
+        ]
+      },
+      "template": {
+        "n": 300,
+        "correct": 22,
+        "accuracy": 0.07333333333333333,
+        "ci95": [
+          0.043333333333333335,
+          0.10333333333333333
+        ]
+      },
+      "syntax": {
+        "n": 300,
+        "correct": 289,
+        "accuracy": 0.9633333333333334,
+        "ci95": [
+          0.94,
+          0.9833333333333333
+        ]
+      },
+      "predictions": "runs/eval_nl2bash/ensemble_control/predictions.jsonl"
+    },
+    "shorter": {
+      "selected_from": {
+        "curated": 203,
+        "control": 97
+      },
+      "exact": {
+        "n": 300,
+        "correct": 21,
+        "accuracy": 0.07,
+        "ci95": [
+          0.043333333333333335,
+          0.1
+        ]
+      },
+      "template": {
+        "n": 300,
+        "correct": 32,
+        "accuracy": 0.10666666666666667,
+        "ci95": [
+          0.07333333333333333,
+          0.14333333333333334
+        ]
+      },
+      "syntax": {
+        "n": 300,
+        "correct": 296,
+        "accuracy": 0.9866666666666667,
+        "ci95": [
+          0.9733333333333334,
+          0.9966666666666667
+        ]
+      },
+      "predictions": "runs/eval_nl2bash/ensemble_shorter/predictions.jsonl"
+    }
+  },
+  "candidate_ce": {
+    "curated_model": {
+      "curated_candidate_mean": 0.4261947995047672,
+      "control_candidate_mean": 0.569978951786094
+    },
+    "control_model": {
+      "curated_candidate_mean": 0.628195439799577,
+      "control_candidate_mean": 0.42891723772435597
+    }
+  },
+  "functional": {
+    "shorter": {
+      "embed": {
+        "n_attempted": 300,
+        "n_benchmark_errors": 6,
+        "n": 294,
+        "correct": 82,
+        "accuracy": 0.2789115646258503,
+        "ci95": [
+          0.22789115646258504,
+          0.3299319727891156
+        ]
+      },
+      "tfidf": {
+        "n_attempted": 300,
+        "n_benchmark_errors": 1,
+        "n": 299,
+        "correct": 55,
+        "accuracy": 0.18394648829431437,
+        "ci95": [
+          0.14046822742474915,
+          0.22742474916387959
+        ]
+      },
+      "paired_embed_vs_curated": {
+        "shared": 294,
+        "shorter": 82,
+        "curated": 79,
+        "discordant": [
+          10,
+          7
+        ],
+        "p": 0.6291
+      },
+      "paired_embed_vs_control": {
+        "shared": 292,
+        "shorter": 81,
+        "control": 78,
+        "discordant": [
+          24,
+          21
+        ],
+        "p": 0.766
+      },
+      "paired_tfidf_vs_curated": {
+        "shared": 299,
+        "shorter": 55,
+        "curated": 55,
+        "discordant": [
+          7,
+          7
+        ],
+        "p": 1.0
+      },
+      "paired_tfidf_vs_control": {
+        "shared": 299,
+        "shorter": 55,
+        "control": 51,
+        "discordant": [
+          16,
+          12
+        ],
+        "p": 0.5716
+      }
+    }
+  },
+  "oracle": {
+    "description": "label-only diagnostic, not a model",
+    "embed_shared": 292,
+    "embed_curated": 78,
+    "embed_control": 78,
+    "embed_union": 108,
+    "embed_oracle_accuracy": 0.3698630136986301,
+    "tfidf_shared": 299,
+    "tfidf_curated": 55,
+    "tfidf_control": 51,
+    "tfidf_union": 73,
+    "exact": 25,
+    "template": 39,
+    "syntax": 296
+  }
+}

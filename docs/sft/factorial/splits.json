@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "status": "post_hoc_factorial_split_build",
+  "source": {
+    "train_clean": "data/nl2bash/processed/train_clean.jsonl",
+    "train_clean_sha256": "d029a20eb304ae15ab16f6112e9f471b8305c01c7f9c3e52d29f3bb525d01268",
+    "seed": 1337
+  },
+  "design": {
+    "target_assistant_tokens": 489884,
+    "utility_cap": 2000,
+    "max_command_chars": 121,
+    "max_prompt_chars": 211,
+    "max_seq_len": 2048,
+    "quality_filters": "no newline, no placeholder, command<=121, prompt<=211, bashlex-valid"
+  },
+  "curated_reproduction": {
+    "ids_match": true,
+    "sha256": "bfe0b11e97e08ce32b28c122ae9541a0d2a1851f4619b3eadaf8e8caa1a47111",
+    "sha256_expected": "bfe0b11e97e08ce32b28c122ae9541a0d2a1851f4619b3eadaf8e8caa1a47111",
+    "sha256_match": true
+  },
+  "splits": {
+    "train_curated": {
+      "path": "data/nl2bash/processed/train_curated.jsonl",
+      "sha256": "bfe0b11e97e08ce32b28c122ae9541a0d2a1851f4619b3eadaf8e8caa1a47111",
+      "target_assistant_tokens": 489884,
+      "examples": 27899,
+      "encoded_sequence_tokens": 1214629,
+      "nonpadding_input_tokens": 1186730,
+      "assistant_tokens": 489884,
+      "max_input_tokens": 310,
+      "max_assistant_tokens": 93,
+      "multiline_commands": 0,
+      "placeholders": 0,
+      "syntax_invalid": 0
+    },
+    "train_control_matched": {
+      "path": "data/nl2bash/processed/train_control_matched.jsonl",
+      "sha256": "08cea97c2cf911bae102765fef53965541732a65c291b4dcf774243a83511104",
+      "sha256_expected": "08cea97c2cf911bae102765fef53965541732a65c291b4dcf774243a83511104",
+      "examples": 24777,
+      "encoded_sequence_tokens": 1198646,
+      "nonpadding_input_tokens": 1173869,
+      "assistant_tokens": 489875,
+      "max_input_tokens": 591,
+      "max_assistant_tokens": 198,
+      "multiline_commands": 0,
+      "placeholders": 4,
+      "syntax_invalid": 82
+    },
+    "train_quality_only": {
+      "path": "data/nl2bash/processed/train_quality_only.jsonl",
+      "sha256": "2ae4ae06d04796c4116a5a086bb8bd29ca762cc1486cbf43080399ae009245e0",
+      "assistant_tokens_selected": 489857,
+      "examples": 25620,
+      "encoded_sequence_tokens": 1208516,
+      "nonpadding_input_tokens": 1182896,
+      "assistant_tokens": 489857,
+      "max_input_tokens": 198,
+      "max_assistant_tokens": 93,
+      "multiline_commands": 0,
+      "placeholders": 0,
+      "syntax_invalid": 0
+    },
+    "train_cap_only": {
+      "path": "data/nl2bash/processed/train_cap_only.jsonl",
+      "sha256": "e6aa4787f515a34d450ce091f7995f7cfbff499efa16834e48eb8154924490b8",
+      "assistant_tokens_selected": 489873,
+      "examples": 26877,
+      "encoded_sequence_tokens": 1201407,
+      "nonpadding_input_tokens": 1174530,
+      "assistant_tokens": 489873,
+      "max_input_tokens": 591,
+      "max_assistant_tokens": 261,
+      "multiline_commands": 0,
+      "placeholders": 5,
+      "syntax_invalid": 115
+    }
+  },
+  "rejection_counts": {
+    "train_clean": 35661,
+    "quality_eligible": 34865,
+    "quality_rejected": 796,
+    "curated_after_cap": 27899,
+    "cap_pool": 28444,
+    "quality_only_selected": 25620,
+    "cap_only_selected": 26877
+  }
+}

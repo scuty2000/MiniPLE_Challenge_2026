@@ -9,6 +9,10 @@ The narrative report is [`../report.md`](../report.md); the experiment ledger is
 | `result_curated.json` | Complete `templates/result.json` record for `train_curated` (872 unique updates; 892 executed with the documented 20-update replay) |
 | `result_control.json` | Complete `templates/result.json` record for `train_control_matched` (775 updates) |
 | `audit-clean.json` | Persisted near-duplicate audit: excluded indices, token counts, and base/curated/control CE on the audit-clean ALFA and dev subsets |
+
+The post-hoc follow-ups are in [`../factorial/`](../factorial/) (2x2 cap × quality
+factorial) and [`../ensemble/`](../ensemble/) (complementarity and label-free
+candidate selection).
 | `../report.md` | IEEE-style report with method, results, ablations, limitations, and references |
 | `../experiment-ledger.md` | Run ledger with configs, commands, hashes, costs, and decisions |
 

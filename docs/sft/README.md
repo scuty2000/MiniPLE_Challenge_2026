@@ -12,6 +12,10 @@ MiniPLE checkpoint.
 - [`eval/result_curated.json`](eval/result_curated.json) and
   [`eval/result_control.json`](eval/result_control.json) — complete
   `templates/result.json` records for the two SFT arms.
+- [`factorial/README.md`](factorial/README.md) — post-hoc 2x2 factorial
+  (utility cap × quality filters), with splits, audit, results, and figures.
+- [`ensemble/README.md`](ensemble/README.md) — oracle complementarity and
+  label-free cross-model candidate selection.
 
 ## Result in one paragraph
 
@@ -31,6 +35,24 @@ better. The only unadjusted p < 0.05 is NL2Bash template match, where control is
 better (86 vs 68, p = 0.0153), and it does not survive Bonferroni correction.
 The defensible conclusion is a **negative/inconclusive result for this curation
 bundle at this budget**, not a claim that data curation is harmful in general.
+
+A post-hoc 2x2 factorial separates the cap from the other quality filters. Both
+components alone are **below** control on the primary ALFA `embed` judge
+(cap-only 24.07%, quality-only 22.60%, control 26.62%); the combination is best
+(curated 26.94%) but not significantly above control. The interaction is +6.92
+pp on embed (95% CI [−1.04,+14.88]) and +9.69 pp on TF-IDF (CI
+[+3.11,+16.61]). On NL2Bash, quality-only is the strongest arm (template
+89/606 vs curated 68/606, p=0.0075) and cap-only is significantly worse than
+control (62/606 vs 86/606, p=0.0007). The cap trades NL2Bash/CE for ALFA
+functional behavior; there is no single globally best arm. The primary embed
+interaction is not significant, so this is a one-seed post-hoc mechanism, not a
+superiority claim.
+
+The two main SFT arms are complementary: an oracle choosing the better ALFA
+candidate per task would score 108/292 = 36.99% versus 26.94%/26.62%, but
+label-free CE-confidence selectors do not recover that headroom (best selector
+17 exact/30 template vs curated 19/32). The oracle is a diagnostic, not a model
+result.
 
 ## Evidence status
 

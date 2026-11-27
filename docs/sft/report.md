@@ -6,7 +6,7 @@
 
 ## Abstract
 
-This report studies the Track E question: can supervised fine-tuning (SFT) make the supplied 146,496,016-parameter MiniPLE model follow natural-language-to-Bash instructions, and does a curated data recipe beat a random sample of the same clean pool at a fixed assistant-token budget? Starting from the weights of the supplied 50B-token checkpoint (`baselines/50b/final_l3_mix.pt`, SHA256 `957249a4…a7898`), we trained two full fine-tuning arms with the same tokenizer, chat template, optimizer, schedule, seed (1337), and hardware: a curated arm (27,899 examples, 489,884 assistant tokens) and a token-matched control (24,777 examples, 489,875 assistant tokens). Both arms completed one epoch: 872 unique updates (892 executed, including a documented 20-update restart replay) for curated and 775 updates for control. The control arm achieved lower held-out assistant cross-entropy on `dev` (0.9599 vs 1.0268 nats/token), on the ALFA test (0.9026 vs 0.9407), and on the NL2Bash test (0.9263 vs 1.0023). The curated arm was better on exact match, template match, and syntax validity on the ALFA test, and on the TF-IDF functional judge (56/300 = 18.67% vs 51/300 = 17.00%), but the functional difference is not statistically significant (exact McNemar p = 0.64 on the 299 shared tasks). The complete primary `embed` comparison is a tie: curated 80/297 = 26.94% versus control 78/293 = 26.62% (exact McNemar p = 1.0 on 292 shared tasks). The base model reaches only 5/297 = 1.68% on the same judge, 1/300 = 0.33% with TF-IDF, and 0/300 exact match, so SFT improves NL→Bash behaviour dramatically even though the two SFT recipes are indistinguishable functionally. The control arm is better on NL2Bash template match (86/606 vs 68/606, unadjusted p = 0.0153; not significant after correction for eight paired tests). Retention fell in both arms relative to the base model, most strongly on the frozen L2 loss and ARC-Easy. The evidence supports a negative/inconclusive result for this particular curation bundle at this budget: no functional win, no benchmark superiority, and a clear retention cost, not a general claim that data curation is harmful.
+This report studies the Track E question: can supervised fine-tuning (SFT) make the supplied 146,496,016-parameter MiniPLE model follow natural-language-to-Bash instructions, and does a curated data recipe beat a random sample of the same clean pool at a fixed assistant-token budget? Starting from the weights of the supplied 50B-token checkpoint (`baselines/50b/final_l3_mix.pt`, SHA256 `957249a4…a7898`), we trained two full fine-tuning arms with the same tokenizer, chat template, optimizer, schedule, seed (1337), and hardware: a curated arm (27,899 examples, 489,884 assistant tokens) and a token-matched control (24,777 examples, 489,875 assistant tokens). Both arms completed one epoch: 872 unique updates (892 executed, including a documented 20-update restart replay) for curated and 775 updates for control. The control arm achieved lower held-out assistant cross-entropy on `dev` (0.9599 vs 1.0268 nats/token), on the ALFA test (0.9026 vs 0.9407), and on the NL2Bash test (0.9263 vs 1.0023). The curated arm was better on exact match, template match, and syntax validity on the ALFA test, and on the TF-IDF functional judge (56/300 = 18.67% vs 51/300 = 17.00%), but the functional difference is not statistically significant (exact McNemar p = 0.64 on the 299 shared tasks). The complete primary `embed` comparison is a tie: curated 80/297 = 26.94% versus control 78/293 = 26.62% (exact McNemar p = 1.0 on 292 shared tasks). The base model reaches only 5/297 = 1.68% on the same judge, 1/300 = 0.33% with TF-IDF, and 0/300 exact match, so SFT improves NL→Bash behaviour dramatically even though the two SFT recipes are indistinguishable functionally. The control arm is better on NL2Bash template match (86/606 vs 68/606, unadjusted p = 0.0153; not significant after correction for eight paired tests). Retention fell in both arms relative to the base model, most strongly on the frozen L2 loss and ARC-Easy. The evidence supports a negative/inconclusive result for the pre-specified curation-bundle contrast: no functional win, no benchmark superiority, and a clear retention cost. A post-hoc 2x2 factorial (quality filters × utility cap) then shows that the bundle is not a single mechanism. Cap-only raises dev/ALFA CE and reduces single-component ALFA function; quality-only matches control dev CE but is functionally weaker on ALFA; the combination recovers ALFA function. The primary embed interaction is +6.92 pp [−1.04, +14.88], while the TF-IDF interaction is +9.69 pp [+3.11, +16.61] and the ALFA CE interaction is +0.0250 nats [+0.0046, +0.0459]. NL2Bash favors quality-only (template 89/606) over curated (68/606). This is mechanism evidence and a trade-off, not a net primary-judge win or a claim that curation is generally harmful.
 
 **Index Terms**—instruction tuning, natural language to Bash, NL2Bash, InterCode-ALFA, data curation, decontamination, small language models, reproducibility.
 
@@ -34,10 +34,12 @@ The public ALFA test is the primary test because it is executable and because it
 2. A Track E SFT trainer that loads only pretrained weights, builds a fresh `MuonAdamW` optimizer, applies an assistant-only shifted loss, and makes gradient accumulation exactly token-weighted.
 3. A controlled curated-vs-control comparison at a matched assistant-token budget, with one epoch and no repeated examples except a documented restart replay.
 4. A complete evaluation of all three checkpoints (base, curated, control) on ALFA (TF-IDF and `embed` functional judges, exact/template/syntax, masked CE), NL2Bash, and retention, with explicit benchmark-error accounting and paired shared-task tests.
+5. A post-hoc 2x2 factorial (quality filters × utility cap) that separates the two components of the curation bundle, with four token-matched arms, common-task paired contrasts, interaction estimates, and a utility-mix mechanism analysis.
+6. An exploratory label-free candidate-selection analysis showing that the two main arms are complementary but that simple confidence/length selectors do not recover the oracle headroom.
 
 ### D. Evidence status
 
-This is a **single completed training comparison with a complete evaluation**. All three checkpoints (base, curated, control) were evaluated on ALFA, NL2Bash, and retention. The `icalfa` `embed` judge attempted all 300 tasks per model: 297 valid for curated, 297 for base, and 293 for control, with 3, 3, and 7 recorded benchmark errors respectively; the errored tasks are disclosed and are not imputed. TF-IDF attempted all 300 tasks for every model; control has one task-185 benchmark error. The `embed` runs used the legacy Ollama endpoint without the truncating proxy, so the error counts and the excluding-error denominators are reported alongside the errors-as-wrong convention. Every measurement of the reported experiment is present; optional future ablations are listed separately in Section VIII.
+This is a **single completed training comparison with a complete evaluation**. All three checkpoints (base, curated, control) were evaluated on ALFA, NL2Bash, and retention. The `icalfa` `embed` judge attempted all 300 tasks per model: 297 valid for curated, 297 for base, and 293 for control, with 3, 3, and 7 recorded benchmark errors respectively; the factorial arms add 292 (quality-only; 8 errors) and 295 (cap-only; 5 errors) valid embed tasks. The errored tasks are disclosed and are not imputed. TF-IDF attempted all 300 tasks for every model; control has one task-185 benchmark error. The `embed` runs used the legacy Ollama endpoint without the truncating proxy, so the error counts and the excluding-error denominators are reported alongside the errors-as-wrong convention. Every measurement of the reported experiment is present, including the post-hoc 2x2 factorial and the exploratory ensemble/candidate-selection analysis; optional future ablations are listed separately in Section VIII.
 
 ## II. Related Work
 
@@ -442,7 +444,7 @@ The evaluation branch calibrated the two `icalfa` judges on macOS/arm64 on 26 No
 
 ## VIII. Ablations and Controls
 
-**Scope of the controlled comparison.** The primary ablation is curated versus matched control at an equal unmasked-assistant-token budget. It estimates the effect of the **full data recipe**, not of an isolated filter: the arms differ in example count (27,899 vs 24,777), command-length distribution, utility mix, and lexical near-duplicate exposure to `dev` and the tests. It therefore cannot attribute a difference to syntax filtering, placeholder removal, length limits, or the utility cap individually. The token budget is matched to within 9 assistant tokens; the row count is deliberately not matched because it is a consequence of the recipe.
+**Scope of the controlled comparison.** The primary ablation is curated versus matched control at an equal unmasked-assistant-token budget. It estimates the effect of the **full data recipe**, not of an isolated filter: the arms differ in example count (27,899 vs 24,777), command-length distribution, utility mix, and lexical near-duplicate exposure to `dev` and the tests. It therefore cannot attribute a difference to syntax filtering, placeholder removal, length limits, or the utility cap individually. The token budget is matched to within 9 assistant tokens; the row count is deliberately not matched because it is a consequence of the recipe. The factorial in Section VIII-B subsequently separates the cap from the remaining quality bundle; individual syntax/placeholder/length filters remain unisolated.
 
 **Table XV. Ablation status.**
 
@@ -457,15 +459,150 @@ The evaluation branch calibrated the two `icalfa` judges on macOS/arm64 on 26 No
 | Base vs SFT, retention/L2 | **Run** | Base > control > curated on frozen L2 CE; both SFT arms forget relative to base. |
 | Base vs SFT, ALFA/NL2Bash | **Run** | Decisive ALFA gain: embed 80 vs 5 and 78 vs 5, p = 7.3e-20 / 2.7e-19; TF-IDF p ≈ 1e-17/1e-15. Base NL2Bash exact/template is near zero. |
 | TF-IDF vs `embed` judge | **Run for all three, with errors** | Curated 26.94% vs control 26.62% on embed, p = 1.0; control embed 26.62% vs TF-IDF 17.06% on the same predictions, showing judge sensitivity. The judges are not interchangeable. |
-| Individual curation filters (syntax, placeholder, length, utility cap) | **Not run (optional future work)** | The experiment tests the bundle; it cannot attribute the effect to one filter. |
-| Utility-matched control (no cap) | **Not run (optional future work)** | Would separate "less `find` dominance" from the other filters. |
+| Post-hoc 2×2 factorial (quality filters × utility cap) | **Run** | Separates the cap from the remaining quality bundle; see Section VIII-B. |
+| Post-hoc ensemble/candidate selection | **Run (exploratory, no training)** | Label-free selectors and an oracle diagnostic; no deployable gain (Section VIII-C). |
+| Individual curation filters (syntax, placeholder, length) | **Partially run: cap vs remaining quality bundle; individual filters still not isolated (optional future work)** | The factorial isolates the cap bundle, not syntax, placeholder, or length separately. |
 | Learning-rate / schedule sweep | **Not run (optional future work)** | The retention drop may be LR-related; no sweep was budgeted. |
 | Full fine-tuning vs adapters | **Not run (optional future work)** | Track E permits adapters; this project used full fine-tuning only. |
 | Multiple seeds | **Not run (optional future work)** | One seed (1337) supports a preliminary observation, not a robust win. |
 | Multi-turn / system-role SFT | **Not run (optional future work)** | The template is single-turn with no system role. |
 | `report.py` combined report / `result_eval.json` | **Run for both arms** | `runs/eval_nl2bash/report_curated/` and `runs/eval_nl2bash/report_control/`; these are evaluation-only records (training fields null). Complete records: `docs/sft/eval/result_curated.json`, `docs/sft/eval/result_control.json`. |
 
-The most important **optional** ablation is the utility-matched control. The curated arm removes 6,966 eligible `find` rows and has 3,122 more examples at the same token budget; either could explain a difference without any "quality" effect. The second is the filter-by-filter ablation: syntax-invalid removal, placeholder removal, length limits, and the utility cap are bundled. The third is the seed replication; the ALFA functional difference is a tie, so a seed study would mainly bound retention and likelihood variation. These are future-work upgrades, not unmeasured parts of the reported experiment.
+The post-hoc factorial now separates the utility cap from the remaining quality bundle, so a separate utility-matched control is no longer an outstanding ablation. The most important remaining **optional** ablation is individual syntax, placeholder, and length filters; the factorial still treats those as one quality bundle. The second is seed replication: the ALFA functional difference between curated and control is a tie, but the factorial interaction is large enough that a seed study would be informative. These are future-work upgrades, not unmeasured parts of the reported experiment.
+
+### B. Post-hoc 2x2 factorial: utility cap versus quality filters
+
+The main experiment changes the whole curation bundle at once. To separate the utility cap from the remaining quality filters, we ran a **post-hoc 2x2 factorial** on the frozen `train_clean` pool: quality filters (off/on) × utility cap (off/on). This was launched after the main curated-vs-control result was known; it is **not preregistered**.
+
+**Table XIX. Factorial design and split counts.** All arms target 489,884 unmasked assistant tokens, use seed 1337, and use the same SFT recipe. Dev CE is the final training-evaluator value; the standalone masked-CE rerun is noted below.
+
+| Arm | Quality | Cap | Rows | Input tokens | Assistant tokens | Updates | Dev CE |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Control | 0 | 0 | 24,777 | 1,173,869 | 489,875 | 775 | 0.95990 |
+| Cap-only | 0 | 1 | 26,877 | 1,174,530 | 489,873 | 840 | 1.03403 |
+| Quality-only | 1 | 0 | 25,620 | 1,182,896 | 489,857 | 801 | 0.95971 |
+| Curated | 1 | 1 | 27,899 | 1,186,730 | 489,884 | 872 | 1.02683 |
+
+The new split SHA256 values are `2ae4ae06d04796c4116a5a086bb8bd29ca762cc1486cbf43080399ae009245e0` for quality-only and `e6aa4787f515a34d450ce091f7995f7cfbff499efa16834e48eb8154924490b8` for cap-only. The split builder reproduces `train_curated` and verifies its ID/SHA256 (`bfe0b11e…a47111`) before writing the new arms. The factorial audit flags 13 quality-only rows touching 11 ALFA tasks and 5 cap-only rows touching 5 ALFA tasks; exact normalized matches are zero. The new checkpoints are `35525f8ab3aedf590d710da8ecefdb3872392d108f90df4692df2c384382ec33` (quality-only) and `cfb7293e52a7c924f17a895528a7b87f4c38641214b4d3fa7ef87673ebf401a8` (cap-only). Active training time was 565.8 s (0.1572 GPU-h) for quality-only and 575.5 s (0.1599 GPU-h) for cap-only; these include unusually slow shared-disk checkpoint writes and are **not** a speed comparison. Peak VRAM was 3.33/3.88 GiB (allocated/reserved) for quality-only and 6.68/7.02 GiB for cap-only.
+
+The final training-evaluator values in Table XIX are control 0.95990, quality-only 0.95971, cap-only 1.03403, and curated 1.02683. The separate masked-CE evaluator gives control 0.959952, quality-only 0.960008, curated 1.026670, and cap-only 1.035011; the small differences (0.0010 nat or less) are BF16/batch geometry. The factorial conclusions use the training-evaluator values.
+
+**Table XX. Four-arm ALFA and NL2Bash results.** ALFA functional values exclude benchmark errors; denominators are shown. Exact/template/syntax are counts out of 300. Embed errors: control 7, cap-only 5, quality-only 8, curated 3. TF-IDF errors: control 1 (task 185), all others 0; the cap-only task-7 error was retried successfully.
+
+| Arm | ALFA embed | ALFA TF-IDF | Exact | Template | Syntax | ALFA CE | NL2Bash exact | NL2Bash template | NL2Bash CE |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Control | 26.62% (78/293) | 17.06% (51/299) | 16 | 24 | 289 | 0.902637 | 39 | 86 | 0.926279 |
+| Cap-only | 24.07% (71/295) | 12.67% (38/300) | 14 | 25 | 298 | 0.933563 | 23 | 62 | 1.013163 |
+| Quality-only | 22.60% (66/292) | 13.33% (40/300) | 16 | 28 | 297 | 0.887386 | 43 | 89 | 0.925943 |
+| Curated | 26.94% (80/297) | 18.67% (56/300) | 19 | 32 | 293 | 0.940659 | 29 | 68 | 1.002272 |
+
+**Table XXI. Four-arm retention and frozen L2.** HellaSwag is `acc_norm`, PIQA and ARC-Easy are `acc`, ARC-Challenge is `acc_norm`.
+
+| Arm | HellaSwag | PIQA | ARC-Easy | ARC-Challenge | L2 CE |
+|---|---:|---:|---:|---:|---:|
+| Control | 35.94 | 63.77 | 51.43 | 27.90 | 3.619885 |
+| Cap-only | 35.62 | 63.93 | 50.55 | 25.94 | 3.694645 |
+| Quality-only | 35.98 | 64.25 | 52.23 | 28.41 | 3.700450 |
+| Curated | 35.69 | 63.44 | 49.37 | 26.54 | 3.734406 |
+
+![Figure 1](factorial/interaction.png)
+
+**Figure 1. Post-hoc 2x2 interaction plot.** The four arms are shown in the quality-by-cap design. The common valid ALFA set is n=289; error bars/confidence intervals are not drawn in the figure and are tabulated in Table XXII.
+
+![Figure 2](factorial/dev_curves.png)
+
+**Figure 2. Development CE curves for the four arms.** The cap arms sit about 0.07 nats above the no-cap arms, while the quality-only and control curves nearly overlap. The common n=289 applies to the ALFA paired analysis, not to `dev`.
+
+**Table XXII. Factorial contrasts and interaction.** Embed contrasts use the 289 tasks valid for all four arms. TF-IDF component contrasts use 299 pairs where control task 185 is an error, and 300 pairs for the two curated comparisons that do not involve control; the TF-IDF interaction CI uses the 289 common set. p-values are unadjusted exact McNemar; CE intervals are bootstrap 95%.
+
+| Contrast | Embed Δ pp (p) | TF-IDF Δ tasks / pp (p) | ALFA CE Δ nats [95% CI] |
+|---|---:|---:|---:|
+| Quality-only vs control | −4.15 (0.155) | −11 / −3.69 (0.135) | −0.0163 [−0.0315, −0.0015] |
+| Curated vs cap-only | +2.77 (0.396) | +18 / +6.02 (0.0114) | +0.0087 [−0.0068, +0.0238] |
+| Cap-only vs control | −2.77 (0.403) | −13 / −4.35 (0.105) | +0.0302 [+0.0088, +0.0516] |
+| Curated vs quality-only | +4.15 (0.155) | +16 / +5.35 (0.0195) | +0.0552 [+0.0331, +0.0779] |
+| **Interaction:** (curated − cap-only) − (quality-only − control) | **+6.92** [−1.04, +14.88] | **+9.69** [+3.11, +16.61] | **+0.0250** [+0.0046, +0.0459] |
+
+The exact interaction is +1.04 pp [−2.08, +4.15] and the template interaction is +0.35 pp [−3.46, +4.15]. Positive accuracy means the cap helps more when quality filters are on; positive CE means the cap hurts more when quality filters are on. The primary embed interaction CI includes zero; the TF-IDF and CE interaction CIs exclude zero.
+
+**Table XXIII. NL2Bash paired contrasts.** Each cell is `A vs B; discordant A-only/B-only; exact p`. All are unadjusted post-hoc comparisons.
+
+| Comparison | Exact | Template | Syntax |
+|---|---|---|---|
+| Quality-only vs control | 43 vs 39; 13/9; p=0.5235 | 89 vs 86; 21/18; p=0.7493 | 592 vs 592; 9/9; p=1.0 |
+| Quality-only vs curated | 43 vs 29; 25/11; p=0.0288 | 89 vs 68; 39/18; p=0.0075 | 592 vs 595; 7/10; p=0.6291 |
+| Cap-only vs control | 23 vs 39; 4/20; p=0.0015 | 62 vs 86; 12/36; p=0.0007 | 585 vs 592; 12/19; p=0.281 |
+| Curated vs cap-only | 29 vs 23; 13/7; p=0.2632 | 68 vs 62; 22/16; p=0.4177 | 595 vs 585; 16/6; p=0.0525 |
+| Curated vs control | 29 vs 39; 9/19; p=0.0872 | 68 vs 86; 16/34; p=0.0153 | 595 vs 592; 12/9; p=0.6636 |
+
+The NL2Bash benchmark favors quality-only, not the full bundle. Quality-only matches or beats control on exact/template (not significant), but is significantly better than curated on exact (p = 0.0288) and template (p = 0.0075). Cap-only is significantly worse than control on exact (p = 0.0015) and template (p = 0.0007). Adding quality filters to the cap improves the curated-vs-cap-only point estimates (exact +6, template +6) but not significantly (p = 0.2632 and 0.4177). These are the clearest component signals in the factorial, but they are unadjusted and one-seed.
+
+**Table XXIV. Utility mechanism on the common ALFA tasks.** `find-gold` and `non-find-gold` are embed accuracy on tasks whose gold command does or does not use `find`; utility Jaccard compares the predicted and gold utility sets.
+
+| Arm | `find` prediction rate | `find`-gold acc | Non-`find` acc | Utility Jaccard |
+|---|---:|---:|---:|---:|
+| Control | 38.75% | 40.91% | 18.44% | 0.5404 |
+| Cap-only | 30.45% | 26.36% | 22.91% | 0.5419 |
+| Quality-only | 34.26% | 28.18% | 19.55% | 0.5360 |
+| Curated | 24.91% | 27.27% | 26.82% | 0.5349 |
+
+The cap reduces `find` overprediction (38.75% → 30.45%), and the combination reduces it most (24.91%), while raising non-`find` accuracy to 26.82%. The cost is lower `find`-gold accuracy and worse CE/retention for the cap arms. This is consistent with the cap changing the utility mix rather than uniformly improving command understanding.
+
+**Table XXV. Audit-clean ALFA subset (278 tasks).** Removing the 12 tasks near-duplicated by either main arm leaves 278 tasks; the smaller n is not directly comparable to the 289 common-valid set.
+
+| Arm | Embed accuracy | ALFA CE |
+|---|---:|---:|
+| Control | 26.62% | 0.9126 |
+| Cap-only | 23.38% | 0.9408 |
+| Quality-only | 22.30% | 0.9008 |
+| Curated | 26.26% | 0.9501 |
+
+The audit-clean ordering matches the full-set pattern: control and curated are highest on embed, quality-only lowest; quality-only has the best CE, curated the worst. This is likelihood/function dissociation again, not a separate significance claim.
+
+Per-difficulty ALFA embed (excluding errors, d0/d1/d2): control 17/29/32; cap-only 24/28/19; quality-only 20/26/20; curated 25/34/21. TF-IDF: control 13/19/19; cap-only 20/14/4; quality-only 12/19/9; curated 19/25/12. The control is best on hard ALFA; the bundle is better on easy/medium. With 100 tasks per stratum and no preregistered stratum hypothesis, these are descriptive.
+
+**Interpretation.** Both single components are below control on the primary embed judge, although neither difference is significant: quality-only −4.15 pp (p = 0.155), cap-only −2.77 pp (p = 0.403). The combination is best at 26.94% but is not significantly above control (78 vs 78 on 292 shared tasks, p = 1.0). The TF-IDF interaction is positive and excludes zero (+9.69 pp, [+3.11, +16.61]), and the ALFA CE interaction also excludes zero (+0.0250 nats, [+0.0046, +0.0459]); the primary embed interaction does not (+6.92 pp, [−1.04, +14.88]). The pattern is a consistent mechanism, not proof of superiority.
+
+The components trade different objectives. The cap raises dev/ALFA CE and hurts single-component ALFA function; quality-only matches control dev CE but is functionally weaker on ALFA. The combination recovers ALFA function. Quality-only has the best ALFA CE (0.8874) but the worst embed (22.60%); curated has the worst ALFA CE (0.9407) but the best embed (26.94%). Quality-only is the NL2Bash/CE/retention-accuracy specialist (NL2Bash template 89/606 vs curated 68/606; best HellaSwag/PIQA/ARC-Easy/ARC-Challenge among the four), curated is the ALFA functional specialist, control is strongest on hard ALFA and frozen L2 CE, and cap-only is the syntax specialist (298/300). The combination is synergistic on ALFA function, not additive.
+
+This analysis is **post-hoc, one seed, and based on 289 common ALFA tasks**; the component arms differ in example count (24,777–27,899), command length (cap-only max assistant 261 vs quality-only 93), and utility mix. No multiplicity-adjusted claim is made. The primary embed interaction CI includes zero; the TF-IDF and CE interactions exclude zero. The cap-only arm deliberately includes malformed rows (115 syntax-invalid, 5 placeholder), while quality-only removes them. One quality-only evaluation attempt was discarded because stale Docker container names produced 31 task errors; the clean rerun returned rc=0 and unchanged predictions. The first cap-only evaluation attempt was interrupted by a transient ENOSPC on the shared host after 96 embed cache entries; the cache was repaired by truncating the last line and the run resumed with `run_all.sh`, completing rc=0 at 02:55:38 UTC without changing scores. The factorial therefore identifies a mechanism and a trade-off, not a globally best configuration.
+
+### C. Complementarity and label-free candidate selection
+
+The curated and control models tie on the primary ALFA embed judge, but they do not fail on the same tasks. On the 292 tasks valid for both, 48 are solved by both, 30 only by curated, and 30 only by control. An oracle that could choose the better candidate per task would score 108/292 = 36.99%, versus 78/292 for each model. This is a **complementarity diagnostic that uses the held-out labels**; it is not a model score or a deployable ensemble.
+
+**Table XXVI. Oracle candidate union on ALFA.** Oracle uses the held-out labels only for this diagnostic and is not a model output.
+
+| Metric | Curated | Control | Oracle union | Headroom |
+|---|---:|---:|---:|---:|
+| `icalfa` embed (292 common) | 78 | 78 | 108 (36.99%) | +30 |
+| `icalfa` TF-IDF (299 common) | 55 | 51 | 73 | +18 |
+| Exact (300) | 19 | 16 | 25 | +6 |
+| Template (300) | 32 | 24 | 39 | +7 |
+| Syntax (300) | 293 | 289 | 296 | +3 |
+
+We then tested label-free selectors that never read `bash`, `bash2`, difficulty, or judge output. The confidence selectors score both candidates under the same assistant-only masked CE and choose the lower-CE candidate; `shorter` chooses the shorter command. Table XXVII reports the classic metrics, which are the diagnostic surface for all selectors. Only `shorter` was also run through both full `icalfa` judges (embed and TF-IDF).
+
+**Table XXVII. Label-free selector results on ALFA classic metrics.** Selected counts are curated/control candidates. The oracle row is shown only for reference and is not deployable.
+
+| Selector | Selected curated/control | Exact | Template | Syntax |
+|---|---:|---:|---:|---:|
+| Curated alone | 300 / 0 | 19 | 32 | 293 |
+| Control alone | 0 / 300 | 16 | 24 | 289 |
+| `self` | 149 / 151 | 17 | 27 | 290 |
+| `cross_mean` | 147 / 153 | 15 | 23 | 290 |
+| Curated-model judge | 234 / 66 | 17 | 30 | 290 |
+| Control-model judge | 85 / 215 | 15 | 22 | 289 |
+| `shorter` | 203 / 97 | **21** | **32** | **296** |
+| Oracle union (not deployable) | n/a | 25 | 39 | 296 |
+
+Each model strongly prefers its own candidate: the curated model has mean CE 0.426 on curated candidates versus 0.570 on control candidates, and the control model has 0.629 versus 0.429. The confidence selectors therefore mostly reproduce a coin flip and do not recover the oracle headroom. `self` and `cross_mean` are at or below the better single arm; the model-specific judges select mostly their own outputs and also fail to recover the union.
+
+The length prior is the only selector with a positive point estimate. It selects 203 curated and 97 control candidates and reaches exact 21/300, template 32/300, and syntax 296/300. On the full embed judge it reaches **82/294 = 27.89%** (6 benchmark errors), versus curated 80/297 = 26.94% and control 78/293 = 26.62%. Paired tests are not significant: `shorter` vs curated is +3 on 294 shared tasks (10/7 discordant, p = 0.6291); `shorter` vs control is +3 on 292 shared tasks (24/21, p = 0.7660). Classic paired tests are also null: exact 1/3 discordant (p = 0.625), template 3/3 (p = 1.0), syntax 0/3 (p = 0.25).
+
+The completed TF-IDF run makes the result mixed/neutral rather than a consistent win. `shorter` scores **55/299 = 18.39%** (1 benchmark error), versus curated 56/300 = 18.67% and control 51/299 = 17.06%. On 299 shared tasks it is 55 vs 55 against curated (7/7 discordant, p = 1.0) and 55 vs 51 against control (16/12, p = 0.5716). The length prior therefore gives +0.95 pp embed, +2 exact, and +3 syntax, but no template gain and no TF-IDF gain; every paired comparison is non-significant.
+
+The oracle gap is real but remains inaccessible to these simple label-free rules. The `shorter` result is an exploratory mixed/neutral observation, not a benchmark win, not a deployable ensemble, and not a replacement for the pre-specified comparison. It motivates a learned selector or execution-aware reranking, but execution-aware reranking would require test-time feedback that is unavailable in this protocol. The analysis is post-hoc and one-seed.
 
 ## IX. Discussion
 
@@ -478,7 +615,7 @@ The control has lower assistant CE on `dev`, ALFA, and NL2Bash, and it retains s
 3. **The filters remove useful diversity.** Syntax-invalid rows are not necessarily useless for a model that must learn to avoid them; placeholder rows may teach template patterns; long commands may be hard but informative. The utility cap removes 6,966 `find` rows, which may be a substantial part of the ALFA distribution. Curated commands are also capped at 121 characters, and their maximum assistant length is 93 tokens versus 198 for control.
 4. **The control is a better match to the evaluation distribution.** `dev` and the tests are NL2Bash/ALFA commands with a natural length distribution. A random sample of the clean pool preserves that distribution; the curated arm deliberately shortens and rebalances it. The lower CE may reflect distributional match rather than "better learning".
 
-None of these explanations is isolated by the current experiment. The correct conclusion is that the **bundle** did not improve held-out likelihood; the mechanism is unresolved.
+The factorial sharpens the dev-CE explanation. The cap main effect is about +0.07 nats (cap arms 1.0268/1.0340 vs no-cap arms 0.9597/0.9599), while the quality filters are approximately zero. The dev gap between curated and control is therefore mostly the utility cap, not the quality filters. But the cap is not a free win: cap-only raises dev/ALFA CE and lowers single-component ALFA function, while the combination recovers ALFA function. The mechanism is a cap/quality trade-off, not a single "quality" effect; the remaining example-count and length confounds are discussed in Section VIII-B.
 
 ### B. Why do likelihood and functional metrics disagree?
 
@@ -489,13 +626,15 @@ Control has lower masked CE on all three splits, but curated has higher ALFA exa
 - TF-IDF is a conservative functional judge; the 5-task difference is not significant. The more lenient primary `embed` judge is now available for both arms and is a 78–78 tie (p = 1.0), so it does not show a curated functional win either.
 - The control's lower CE may be partly due to near-duplicate proximity; the audit-clean CE still favors control, but the functional judges are the more relevant target and they do not show a control win on ALFA.
 
-The honest summary is that the likelihood metrics favor the control, the ALFA exact/template metrics favor the curated arm but not significantly, the primary `embed` judge is a tie, and the NL2Bash template metric favors the control before correction. A claim that either arm is "better" would overfit the metric choice.
+The factorial makes the dissociation explicit. Quality-only has the best ALFA CE (0.8874) but the worst ALFA embed (22.60%); curated has the worst ALFA CE (0.9407) but the best ALFA embed (26.94%); control is strongest on hard ALFA and frozen L2; cap-only is the syntax specialist (298/300); quality-only is the NL2Bash/retention-accuracy specialist (89/606 template; best HellaSwag/PIQA/ARC-Easy/ARC-Challenge). NL2Bash favors quality-only, not the full bundle, while ALFA functional accuracy favors curated/control. There is no single globally best arm. The honest summary is that the likelihood metrics favor control, the primary ALFA embed judge is a tie between curated and control, the factorial interaction is positive for TF-IDF and CE but not for embed, and a claim that either arm is universally "better" would overfit the metric choice.
 
 ### C. Confounds
 
 The experiment has several deliberate and unintended confounds:
 
-- **Bundled filters.** Syntax validity, placeholder removal, length limits, and the utility cap are changed together. The treatment is not a single mechanism.
+- **Bundled filters.** Syntax validity, placeholder removal, length limits, and the utility cap are changed together in the main experiment. The 2x2 factorial isolates the cap from the remaining quality bundle, but not individual syntax, placeholder, or length filters.
+- **Factorial component differences.** The four factorial arms range from 24,777 to 27,899 examples; cap-only has maximum assistant length 261 vs 93 for quality-only; cap-only deliberately retains 115 syntax-invalid and 5 placeholder rows. The factorial is therefore a component-bundle comparison, not a clean per-filter isolation.
+- **Post-hoc and one seed.** The factorial was launched after the main result was known; it uses one seed, 289 common ALFA tasks for the primary interaction, and unadjusted p-values. No multiplicity-adjusted superiority claim is made.
 - **More curated examples at equal tokens.** 27,899 vs 24,777 examples. This is a property of shorter commands, not a matched variable.
 - **Near duplicates.** Lexical near duplicates remain in both arms; the control has more `dev`/ALFA neighbours. The audit-clean columns mitigate but do not remove semantic duplicates.
 - **Test overlap.** ALFA and NL2Bash tests are not independent; 8 NL2Bash rows touch ALFA. The two scores should not be pooled.
@@ -505,16 +644,16 @@ The experiment has several deliberate and unintended confounds:
 
 ### D. What would change the conclusion?
 
-The `embed` and base evaluations are now complete. A curated-vs-control difference would become credible with: (i) a utility-matched control and a filter-by-filter ablation; (ii) a second and third seed; and (iii) an audit-clean evaluation set with semantic, not only lexical, decontamination. These upgrades were not completed here; they are future work, not unmeasured parts of the reported experiment. The current evidence is a well-controlled training comparison with a complete evaluation, and it does not support a curated functional advantage.
+The `embed` and base evaluations are complete, and the post-hoc factorial now covers the utility-matched comparison. A causal component claim would become credible with: (i) an individual syntax/placeholder/length filter ablation; (ii) a second and third seed; (iii) an audit-clean evaluation set with semantic, not only lexical, decontamination; and (iv) a learned selector that chooses between the ALFA-specialist and NL2Bash/retention-specialist behaviours without test labels. These upgrades were not completed here; they are future work, not unmeasured parts of the reported experiment. The current evidence is a complete training/evaluation comparison plus a post-hoc mechanism study; it does not support a simple curated functional advantage or a single globally best arm.
 
 ## X. Limitations and Threats to Validity
 
-**Protocol compliance and deviations.** The experiment follows the frozen validation/tokenizer, seed 1337, full-vocabulary CE accounting, weights-only Track E initialization, and the no-test-peeking rule. Five deviations must be read with the results: (i) ALFA and NL2Bash are public development benchmarks with public test labels, not an instructor-held-out private test; (ii) the analysis plan was not preregistered, although the data splits, metrics, and model-selection rule were fixed before the final evaluation; (iii) Track E's generic instruction-following requirement is operationalized as executable NL→Bash on InterCode-ALFA, not IFEval, so the report does not measure general instruction following; (iv) only one seed was run; (v) the `icalfa` embed judge used the legacy 512-token endpoint and has 3/7/3 benchmark errors. The base model uses a 5-shot plain prompt while SFT uses the chat template, as required by their training formats. No validation bytes, tokenizer, target alignment, or benchmark examples were altered.
+**Protocol compliance and deviations.** The experiment follows the frozen validation/tokenizer, seed 1337, full-vocabulary CE accounting, weights-only Track E initialization, and the no-test-peeking rule. Five deviations must be read with the results: (i) ALFA and NL2Bash are public development benchmarks with public test labels, not an instructor-held-out private test; (ii) the analysis plan was not preregistered, and the 2x2 factorial and ensemble/candidate-selection analyses were run post hoc after the main result was known, although the data splits, metrics, and model-selection rule were fixed before the final evaluation; (iii) Track E's generic instruction-following requirement is operationalized as executable NL→Bash on InterCode-ALFA, not IFEval, so the report does not measure general instruction following; (iv) only one seed was run; (v) the `icalfa` embed judge used the legacy 512-token endpoint and has 3/7/3 benchmark errors. The base model uses a 5-shot plain prompt while SFT uses the chat template, as required by their training formats. No validation bytes, tokenizer, target alignment, or benchmark examples were altered.
 
 1. **Single seed.** All results are from seed 1337. The protocol asks for two additional seeds when the budget permits; that was not done. The 5/300 TF-IDF difference is not robust to run-to-run variation, and generation non-determinism is independently documented in item 5.
 2. **One domain, single turn.** The task is English NL→Bash, one user turn, no system role, no conversation history. The results do not establish general instruction following, multi-turn behaviour, or Italian ability.
-3. **Functional judges have benchmark errors and backend limits.** All 300 tasks were attempted per model; valid `embed` denominators are 297 (curated), 297 (base), and 293 (control). The three, three, and seven errors are disclosed and reported both as excluding-errors and errors-as-wrong. The primary paired comparison uses the 292 tasks that are valid for both SFT arms. The evaluation is complete.
-4. **`embed` 512-token/Ollama errors.** All `embed` runs used the legacy endpoint, not the truncating proxy. The 512-token limit causes three errors for curated (77, 216, 231), three for base (77, 231, 236), and six for control (0, 77, 91, 99, 231, 236). Control also has the task-185 `list index out of range` bug. The error tasks differ by model, so the paired shared-task analysis (292 tasks for the SFT arms) is the fair cross-model comparison; raw percentages with different denominators are not.
+3. **Functional judges have benchmark errors and backend limits.** All 300 tasks were attempted per model; valid `embed` denominators are 297 (curated), 297 (base), 293 (control), 292 (quality-only), and 295 (cap-only). The 3/3/7/8/5 errors are disclosed and reported both as excluding-errors and errors-as-wrong. The primary two-arm comparison uses the 292 tasks valid for both main SFT arms; factorial embed contrasts use the 289 tasks valid for all four factorial arms. The evaluation is complete.
+4. **`embed` 512-token/Ollama errors.** All `embed` runs used the legacy endpoint, not the truncating proxy. The 512-token limit causes three errors for curated (77, 216, 231), three for base (77, 231, 236), and six for control (0, 77, 91, 99, 231, 236). Control also has the task-185 `list index out of range` bug. The factorial arms add eight (quality-only) and five (cap-only) `embed` benchmark errors, reported in Table XX. The error tasks differ by model, so the paired shared-task analysis (292 tasks for the main SFT arms; 289 for the factorial) is the fair cross-model comparison; raw percentages with different denominators are not.
 5. **Generation non-determinism.** BF16 generation is not bitwise stable: 44/300 ALFA predictions changed between two runs of the same curated checkpoint and prompts. Exact/TF-IDF counts therefore carry generation noise even when the weights and prompts are fixed. All offline metrics and the combined per-arm reports are complete; the complete records are `docs/sft/eval/result_curated.json` and `docs/sft/eval/result_control.json`.
 6. **Dev is not a clean test.** It is used for model selection and contains near duplicates; audit-clean CE changes the absolute values (curated 1.0267 → 1.0909 on items touched by neither arm). The dev ranking is informative but not a generalization estimate.
 7. **Lexical decontamination only.** The pipeline's matcher and the independent audit are lexical; semantic paraphrases and transformed copies can survive. The control's higher near-duplicate counts are a measured confound, not a solved one.
@@ -524,8 +663,13 @@ The `embed` and base evaluations are now complete. A curated-vs-control differen
 11. **One hyperparameter setting.** LR 1e-4/2e-4, 50 warmup updates, and one epoch were not swept. The retention drop may be sensitive to LR; a lower LR could reduce forgetting at the cost of adaptation.
 12. **Verification status.** `tests.test_nl2bash_data` passes 25/25 after correcting one stale whitespace expectation in a test (test-only; no template, training, or evaluation semantics changed). `eval_nl2bash/tests` reports 62 tests OK with 3 network-dependent skips. `tests.test_sft` passes 40 tests with 1 skip. There are no unresolved test failures.
 13. **Benchmark flaws.** Task 104 is unsolvable even with gold (`openssl enc` random salt); task 100's gold contradicts its query. Container images are built from unpinned `apt` packages, so exact outputs can vary by build date. The 300-task test has limited statistical power.
-14. **Timing scope.** Training timings are active segment times from the trainer, not launcher wall-clock; the curated run includes a 2 h 39 min restart gap in its wall-clock but not in GPU-hours. Evaluation timings are single-GPU wall-clock on a shared host and include Docker/Ollama waits: curated 719 s standard + 568 s separate embed = 1,287 s; control 1,507 s; base 1,271 s; total 4,065 s = 1.1292 h. They are an upper bound on GPU compute, not a controlled speed benchmark.
+14. **Timing scope.** Training timings are active segment times from the trainer, not launcher wall-clock; the curated run includes a 2 h 39 min restart gap in its wall-clock but not in GPU-hours. Evaluation timings are single-GPU wall-clock on a shared host and include Docker/Ollama waits: curated 719 s standard + 568 s separate embed = 1,287 s; control 1,507 s; base 1,271 s; total 4,065 s = 1.1292 h. The factorial adds 1,842 s + 1,764 s, and the project total is 2.6032 GPU-h (upper bound). These are not a controlled speed benchmark.
 15. **No human evaluation.** The functional judges are automatic. The assignment asks for prompt-level and instruction-level accuracy; this report has task-level functional accuracy only.
+16. **Post-hoc factorial.** The 2x2 factorial was launched after the main result was known; it is not preregistered. It uses one seed, the primary interaction is evaluated on 289 common ALFA tasks, and no multiplicity-adjusted superiority claim is made.
+17. **Component arms are not clean filter isolation.** The factorial separates the cap from the remaining quality bundle, but the four arms differ in example count (24,777–27,899), command length (cap-only maximum assistant 261 vs quality-only 93), and utility mix. Cap-only deliberately retains 115 syntax-invalid and 5 placeholder rows; quality-only removes them. Individual syntax, placeholder, and length filters remain unisolated.
+18. **Factorial metric dissociation.** The primary `embed` interaction CI includes zero (+6.92 pp [−1.04, +14.88]); the TF-IDF (+9.69 pp [+3.11, +16.61]) and ALFA CE (+0.0250 nats [+0.0046, +0.0459]) interactions exclude zero. This is a consistent mechanism, not proof that the combination is globally superior. NL2Bash favors quality-only, ALFA function favors curated/control, and no single arm wins every metric.
+19. **Factorial infrastructure note.** One quality-only evaluation attempt was discarded because stale Docker container names produced 31 task errors; after removing the stale `intercode-*` containers, the clean rerun returned rc=0 and unchanged predictions. The preserved directory is `runs/eval_nl2bash/quality_only_dockerfail`. The first cap-only attempt was interrupted by a transient ENOSPC after 96 embed cache entries; the cache was repaired by truncating the last line and the run resumed with `run_all.sh`, completing rc=0 at 02:55:38 UTC. These are infrastructure events, not model results.
+20. **Ensemble analysis is exploratory.** The oracle union uses held-out labels only as a diagnostic, not as a model score. The label-free confidence selectors fail to recover the gap, and the `shorter` prior gives a non-significant +0.95 pp embed point estimate with no template or TF-IDF gain. No deployable ensemble or benchmark win is claimed.
 
 ## XI. Reproducibility
 
@@ -589,6 +733,8 @@ GPU_ID=0 OUT_DIR=runs/sft_control_full \
   MAX_SEQ_LEN=2048 GRAD_CLIP=1.0 \
   bash scripts/train_sft.sh
 ```
+
+The post-hoc factorial arms use the same launcher with `TRAIN_SPLIT=train_quality_only OUT_DIR=runs/sft_quality_only_full` and `TRAIN_SPLIT=train_cap_only OUT_DIR=runs/sft_cap_only_full`; the exact argv is in `docs/sft/factorial/result_quality_only.json` and `result_cap_only.json`, and the split builder/audit records are in `docs/sft/factorial/`. The ensemble analysis uses existing predictions and does not train a model; its rules and outputs are in `docs/sft/ensemble/`.
 
 The actual curated run was interrupted and resumed with the same environment and geometry:
 
@@ -684,6 +830,10 @@ The commands above deliberately omit `--audit-dir`: the packaged `eval_nl2bash/r
 
 The split hashes are in Table III; the data manifest hashes are `d73713a3…2fc0c` (curated) and `997a2635…4b1e` (control), as stored in `run_config.json` and `dataset_manifest.json`. The combined per-arm evaluation records are `runs/eval_nl2bash/report_curated/result_eval.json` and `runs/eval_nl2bash/report_control/result_eval.json`; their training fields are null by design.
 
+Factorial artefacts: [README](factorial/README.md), [summary](factorial/summary.md), [design/splits](factorial/splits.json), [audit](factorial/audit.json), [results](factorial/results.json), [quality-only record](factorial/result_quality_only.json), [cap-only record](factorial/result_cap_only.json), [interaction figure](factorial/interaction.png), and [development curves](factorial/dev_curves.png).
+
+Candidate-selection artefacts: [README](ensemble/README.md), [selection.json](ensemble/selection.json), and the selector outputs under `runs/eval_nl2bash/ensemble_{self,cross_mean,curated,control,shorter}/`. The oracle union is a diagnostic, not a model output.
+
 The full SFT checkpoints (about 559 MB each) and the prepared JSONL splits are local artifacts under `runs/` and `data/`, both git-ignored; they are identified by the hashes above and can be regenerated with the commands in this section. The base checkpoint is a separate release asset and is not redistributed in this repository.
 
 ### D. Cost
@@ -695,25 +845,33 @@ Evaluation is single-GPU wall-clock including Docker/Ollama waits, so it is an u
 - Control: 1,507 s = 0.4186 h.
 - Base: 1,271 s = 0.3531 h.
 - Evaluation total: 4,065 s = 1.1292 h.
-- Project total: 0.1553 + 1.1292 = **1.2845 GPU-h**, explicitly an upper bound.
+- Main project total: 0.1553 + 1.1292 = **1.2845 GPU-h**, explicitly an upper bound.
 
-Per-step timings from `runs/eval_nl2bash/summary.md` (seconds): curated ALFA generation 25, TF-IDF 538, `embed` 1 (failed; successful separate run 568), ALFA classic 5, ALFA CE 6, dev CE 4, NL2Bash generation 25, NL2Bash classic 7, NL2Bash CE 5, retention 96, L2 CE 7; control 22, 579, 755, 5, 5, 5, 22, 7, 5, 95, 7; base 29, 521, 574, 4, 6, 5, 27, 7, 5, 86, 7. These are shared-host wall-clock observations, not a controlled speed benchmark.
+Factorial training active time is 565.8 s (0.1572 GPU-h) for quality-only and 575.5 s (0.1599 GPU-h) for cap-only; these include unusually slow shared-disk checkpoint writes and are not speed measurements. Factorial evaluation wall-clock is 1,842 s for quality-only (0.5117 h) and 1,764 s for cap-only (0.4900 h). Using the arm-record totals, the factorial adds 0.6688 + 0.6499 = 1.3187 GPU-h, and the **project total is 1.2845 + 1.3187 = 2.6032 GPU-h**, an upper bound that includes Docker/Ollama waits. The candidate-selection analysis used existing predictions and classic re-scoring; it added no training and its inference/classic cost was not separately metered. Main-arm per-step timings from `runs/eval_nl2bash/summary.md` (seconds): curated ALFA generation 25, TF-IDF 538, `embed` 1 (failed; successful separate run 568), ALFA classic 5, ALFA CE 6, dev CE 4, NL2Bash generation 25, NL2Bash classic 7, NL2Bash CE 5, retention 96, L2 CE 7; control 22, 579, 755, 5, 5, 5, 22, 7, 5, 95, 7; base 29, 521, 574, 4, 6, 5, 27, 7, 5, 86, 7. These are shared-host wall-clock observations, not a controlled speed benchmark.
 
-**Table XVIII. Submission summary.** The 3.00824 target is the assignment's pretraining CE reference; it is not an SFT objective, so "target reached" is reported for lineage context only. Task metrics are the completed ALFA evaluation. Peak VRAM is the maximum logged training allocation.
+**Table XVIII. Submission summary.** The 3.00824 target is the assignment's pretraining CE reference; it is not an SFT objective, so "target reached" is reported for lineage context only. Task metrics are the completed ALFA evaluation. Peak VRAM is the maximum logged training allocation. The quality-only and cap-only rows are post-hoc factorial arms; their training GPU-h includes slow shared-disk checkpoint writes and is **not** a speed comparison.
 
 | Configuration | Parameters (total / trainable) | SFT input / assistant tokens | Frozen L2 CE | 3.00824 target | Time to target | Training GPU-h | Peak VRAM (GiB, allocated / reserved) | ALFA embed / TF-IDF / exact |
 |---|---:|---:|---:|---|---:|---:|---:|---:|
 | Base 50B (supplied) | 146,496,016 / 0 | 0 / 0 | 2.799646 | yes (pretraining reference) | n/a | inherited 50B pretraining | not measured | 1.68% / 0.33% / 0.00% |
-| Curated SFT | 146,496,016 / 146,496,016 | 1,213,895 / 500,953 | 3.734406 | no (retention cost) | n/a | 0.0793 | 4.55 / 4.91 reserved | 26.94% / 18.67% / 6.33% |
 | Control SFT | 146,496,016 / 146,496,016 | 1,173,869 / 489,875 | 3.619885 | no (retention cost) | n/a | 0.0614 | 6.80 / 7.25 reserved | 26.62% / 17.00% / 5.33% |
+| Quality-only SFT (post-hoc) | 146,496,016 / 146,496,016 | 1,182,896 / 489,857 | 3.700450 | no (retention cost) | n/a | 0.1572* | 3.33 / 3.88 | 22.60% / 13.33% / 5.33% |
+| Cap-only SFT (post-hoc) | 146,496,016 / 146,496,016 | 1,174,530 / 489,873 | 3.694645 | no (retention cost) | n/a | 0.1599* | 6.68 / 7.02 | 24.07% / 12.67% / 4.67% |
+| Curated SFT | 146,496,016 / 146,496,016 | 1,213,895 / 500,953 | 3.734406 | no (retention cost) | n/a | 0.0793 | 4.55 / 4.91 reserved | 26.94% / 18.67% / 6.33% |
+
+\* Post-hoc factorial training time includes unusually slow shared-disk checkpoint writes; do not compare these times with the main arms or use them for a speed claim.
 
 ## XII. Conclusion
 
 This project built and ran a controlled Track E SFT comparison on NL2Bash/InterCode-ALFA. The pipeline and trainer are reproducible: weights-only initialization from the supplied 50B checkpoint, a frozen tokenizer and chat template, an assistant-only shifted loss, exact token-weighted accumulation, a fresh optimizer, and one epoch with no next-epoch repeats. Both arms improve dramatically over the base model on ALFA: curated `embed` 26.94% vs base 1.68%, control `embed` 26.62% vs base 1.68%; TF-IDF 18.67% and 17.00% vs base 0.33%; exact match 6.33% and 5.33% vs base 0.00%. NL2Bash template accuracy is 11.22% and 14.19% vs base 0.17%. Both arms nevertheless forget on retention and frozen L2: base L2 CE 2.79965, control 3.61988, curated 3.73441; HellaSwag `acc_norm` 39.07% base vs 35.94% control and 35.69% curated.
 
-The curated-vs-control comparison does not support a functional benefit for the curation bundle. The complete primary `embed` judge is a tie: 78 vs 78 on 292 shared ALFA tasks, exact McNemar p = 1.0. TF-IDF gives curated +5/300 (p = 0.636). Curated is ahead on ALFA exact/template/syntax, but none of those differences is significant (p = 0.607, 0.134, 0.344). Control is better on NL2Bash template (86 vs 68, p = 0.0153 unadjusted), and that result does not survive an eight-test Bonferroni correction (0.05/8 = 0.00625; 0.0153 × 8 ≈ 0.12). Control also has lower assistant CE on `dev`, ALFA, and NL2Bash, including the audit-clean subsets, and retains slightly better. The defensible conclusion is a **negative/inconclusive result for the full curation recipe at this budget**: no functional win and no benchmark superiority, with confounds of more curated examples at equal tokens, shorter commands, the `find` utility cap, residual near duplicates, and one seed.
+The pre-specified curated-vs-control comparison does not support a functional benefit for the full curation bundle. The complete primary `embed` judge is a tie: 78 vs 78 on 292 shared ALFA tasks, exact McNemar p = 1.0. TF-IDF gives curated +5/300 (p = 0.636). Curated is ahead on ALFA exact/template/syntax, but none of those differences is significant (p = 0.607, 0.134, 0.344). Control is better on NL2Bash template (86 vs 68, p = 0.0153 unadjusted), and that result does not survive an eight-test Bonferroni correction (0.05/8 = 0.00625; 0.0153 × 8 ≈ 0.12). Control also has lower assistant CE on `dev`, ALFA, and NL2Bash, including the audit-clean subsets, and retains slightly better. This is a negative/inconclusive result for the **full recipe** as a single treatment, with confounds of more curated examples at equal tokens, shorter commands, the `find` utility cap, residual near duplicates, and one seed.
 
-The remaining upgrades are the utility-matched control, a filter-by-filter ablation, at least two additional seeds, and semantic rather than only lexical decontamination. Those are future work; the reported experiment itself is complete.
+The post-hoc 2x2 factorial changes the interpretation from a simple "bundle null" to a component trade-off. Cap-only raises dev/ALFA CE and reduces single-component ALFA function; quality-only matches control dev CE but is functionally weaker on ALFA; the combination recovers ALFA function. The primary embed interaction is +6.92 pp [−1.04, +14.88] (includes zero), but the TF-IDF interaction is +9.69 pp [+3.11, +16.61] and the ALFA CE interaction is +0.0250 nats [+0.0046, +0.0459] (both exclude zero). NL2Bash favors quality-only (template 89/606 vs curated 68/606; exact 43 vs 29), while ALFA function favors curated/control, control is strongest on hard ALFA and L2, and cap-only is the syntax specialist. The combination is synergistic, not additive, but no single arm is globally best and the primary judge does not establish superiority.
+
+The curated and control candidates are complementary: an oracle union reaches 108/292 embed versus 78/78, but simple label-free confidence selection does not recover that headroom, and the `shorter` prior gives only a non-significant +0.95 pp embed point estimate with no template or TF-IDF gain. No deployable ensemble gain is claimed.
+
+The remaining upgrades are an individual syntax/placeholder/length filter ablation, at least two additional seeds, semantic rather than only lexical decontamination, and a learned selector that chooses between the ALFA-functional and NL2Bash/retention behaviours without test labels. Those are future work; the reported experiment and its post-hoc factorial are complete.
 
 ## References
 

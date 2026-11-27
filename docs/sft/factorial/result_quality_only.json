@@ -1,0 +1,223 @@
+{
+  "schema_version": 1,
+  "status": "complete",
+  "track": "E",
+  "run_name": "sft_quality_only_full",
+  "hypothesis": "A post-hoc 2x2 factorial tests whether the utility cap or the remaining quality filters drive the curated-vs-control difference.",
+  "code_revision_or_patch": "training 31542959f39a1f374debf4c82c28c5154141bf49 (dirty=True); evaluation branch at the same main-revision code",
+  "command": "PYTHON=/home/scutigliani/.venvs/sft-cuda/bin/python GPU_ID=0 OUT_DIR=runs/sft_quality_only_full TRAIN_SPLIT=train_quality_only EVAL_SPLIT=dev MICRO_BATCH=8 GRAD_ACCUM=4 LR=1e-4 MUON_LR=2e-4 WARMUP_STEPS=50 MAX_STEPS=0 EVAL_INTERVAL=100 SAVE_INTERVAL=100 LOG_INTERVAL=10 EVAL_BATCH_SIZE=8 SEED=1337 DTYPE=bf16 MAX_SEQ_LEN=2048 GRAD_CLIP=1.0 bash scripts/train_sft.sh",
+  "seed": 1337,
+  "starting_condition": "Adaptation from baselines/50b/final_l3_mix.pt; new SFT stage, fresh optimizer, not scratch.",
+  "base_checkpoint_sha256": "957249a427b31e4237063cdc70d789551da6971c3da106a27a8c623d043a7898",
+  "inherited_training_tokens": 49999872000,
+  "parameters": {
+    "unique_total_during_training": 146496016,
+    "trainable": 146496016,
+    "active_per_token": 146496016,
+    "auxiliary": 0,
+    "deployed": 146496016
+  },
+  "data": {
+    "tokenizer_sha256": "78025606dd6a505cd74f4b187866bf5540ee83239131aa2f1ddefdfd2e104272",
+    "validation_sha256": "cd9b0e5cbf20e45922905d249a1dfe397d66abe886aa622d2632eaeb604e81a8",
+    "sources_and_revisions": [
+      {
+        "name": "NL2SH-ALFA",
+        "revision": "aa717c642bea32c8eca775d9a29108f405c90716",
+        "files": {
+          "train.csv": "f45ada6ba1f0f78c26a5859e827b27c12f17dd1fb131c783dd43ebc580a3afc0",
+          "test.csv": "69bb88d7d4b5f6c19dcbfe3cc56f7ce00f314d6759882e97ee4b637d1357df40"
+        },
+        "license": "MIT"
+      },
+      {
+        "name": "NL2Bash (official splits + TellinaTool/nl2bash raw)",
+        "revision": "TellinaTool/nl2bash@d6b9f5bdff45621d190134e31ab63b7bf7002190",
+        "files": {
+          "nl2bash.zip": "1f84e2b29d51811555d2a65dd42651e60588789db3854db5d4992f83dd409a40",
+          "all.nl": "1db0c529c350b463919624550b8f5882a97c42ad5051c7d49fbc496bc4e8b770",
+          "all.cm": "3a72eaced7fa14a0938354cefc42b2dcafb2d47297102f1279086e18c3abe57e"
+        },
+        "license": "data MIT; repository code GPL-3.0"
+      },
+      {
+        "name": "Frozen tokenizer",
+        "revision": "baselines/validation/tokenizer.json",
+        "license": "assignment asset"
+      },
+      {
+        "name": "Frozen validation",
+        "revision": "baselines/validation/val_l2.bin",
+        "license": "assignment asset"
+      }
+    ],
+    "manifest": "runs/sft_quality_only_full/dataset_manifest.json (sha256 7ef135a34206e813051b1c63478c2848d138a69484a48dd92ef4d45de41c354f)",
+    "split_manifest_content_sha256": "92251af0a2f57cdce0cb77c25da07c934db067c031871400a62a25254d92600b",
+    "train_split": "train_quality_only",
+    "examples": 25620,
+    "encoded_sequence_tokens": 1208516,
+    "nonpadding_input_tokens_one_epoch": 1182896,
+    "assistant_tokens_one_epoch": 489857,
+    "max_input_tokens": 198,
+    "max_assistant_tokens": 93,
+    "mixture_by_token_count": {
+      "train_quality_only": {
+        "examples": 25620,
+        "nonpadding_input_tokens": 1182896,
+        "assistant_tokens": 489857
+      },
+      "note": "post-hoc factorial arm; one epoch, no replay"
+    },
+    "nonpadding_token_exposures": 1182896,
+    "replayed_tokens": 0,
+    "auxiliary_prediction_events": 0,
+    "sft_unmasked_response_tokens": 489857
+  },
+  "training": {
+    "effective_batch_tokens": 65536,
+    "context_length": 2048,
+    "optimizer_and_schedule": "MuonAdamW; AdamW 1e-4, Muon 2e-4, warmup 50, linear decay; wd 0.1; clip 1.0",
+    "precision": "BF16 autocast; FP32 masters",
+    "eval_grid_tokens": null,
+    "eval_interval_updates": 100,
+    "all_attempts_gpu_hours": 0.6688,
+    "optimizer_updates_unique": 801,
+    "optimizer_updates_executed": 801,
+    "replayed_updates": 0,
+    "epochs_completed": 1,
+    "repeated_examples": 0,
+    "all_attempts_scope": "training + final evaluation for this arm (single-GPU wall-clock upper bound)"
+  },
+  "evaluation": {
+    "final_ce": 3.700450077652931,
+    "final_ce_name": "frozen L2 validation CE (128x2048, full vocabulary, nats)",
+    "target_ce": 3.0082439556717873,
+    "target_reached": false,
+    "target_ce_note": "3.00824 is the assignment's pretraining reference, not an SFT objective.",
+    "preceding_evaluation": null,
+    "qualifying_evaluation": null,
+    "actual_evaluation_token_positions": [],
+    "checkpoint_sha256": "35525f8ab3aedf590d710da8ecefdb3872392d108f90df4692df2c384382ec33",
+    "benchmark_outputs": [
+      "runs/eval_nl2bash/base/retention/benchmarks.json",
+      "runs/eval_nl2bash/quality_only/classic/classic_summary.json",
+      "runs/eval_nl2bash/quality_only/masked_loss_test.json",
+      "runs/eval_nl2bash/quality_only/masked_loss_dev.json",
+      "runs/eval_nl2bash/quality_only/nl2bash/masked_loss.json",
+      "runs/eval_nl2bash/quality_only/icalfa/summary_tfidf.json",
+      "runs/eval_nl2bash/quality_only/icalfa/summary_embed.json",
+      "runs/eval_nl2bash/quality_only/retention/benchmarks.json",
+      "runs/eval_nl2bash/quality_only/retention/l2_ce.json"
+    ],
+    "task_specific_outputs": [
+      "docs/sft/factorial/summary.md",
+      "docs/sft/factorial/results.json"
+    ],
+    "test_set_status": "Public development benchmarks (ALFA 300, NL2Bash 606); model selection on dev.",
+    "metrics": {
+      "classic": {
+        "alfa": {
+          "n": 300,
+          "exact_match": 16,
+          "template_match": 28,
+          "syntax_valid": 297
+        },
+        "nl2bash": {
+          "n": 606,
+          "exact_match": 43,
+          "template_match": 89,
+          "syntax_valid": 592
+        }
+      },
+      "masked_ce_nats": {
+        "alfa_test": 0.8873858248209041,
+        "dev": 0.9600075674656746,
+        "nl2bash_test": 0.925943342415583
+      },
+      "icalfa": {
+        "tfidf": {
+          "n_attempted": 300,
+          "n": 300,
+          "correct": 40,
+          "accuracy": 0.13333333333333333,
+          "ci95": [
+            0.09666666666666666,
+            0.17333333333333334
+          ],
+          "errors": 0
+        },
+        "embed": {
+          "n_attempted": 300,
+          "n": 292,
+          "correct": 66,
+          "accuracy": 0.22602739726027396,
+          "ci95": [
+            0.1780821917808219,
+            0.273972602739726
+          ],
+          "errors": 8
+        }
+      },
+      "retention_and_l2": {
+        "hellaswag_acc_norm": 0.359788886675961,
+        "piqa_acc": 0.6425462459194777,
+        "arc_easy_acc": 0.5223063973063973,
+        "arc_challenge_acc_norm": 0.2841296928327645,
+        "l2_ce": 3.700450077652931
+      }
+    }
+  },
+  "timing": {
+    "definition": "Active training segment plus single-GPU evaluation wall-clock; upper bound on GPU time.",
+    "process_to_target_seconds": null,
+    "training_start_to_target_seconds": null,
+    "compile_cache_policy": "No torch.compile; SDPA; chunked CE.",
+    "segments_and_interruptions": [
+      "single training segment; no restart"
+    ],
+    "preprocessing_seconds": null,
+    "peak_allocated_gib": 3.325758457183838,
+    "peak_reserved_gib": 3.876953125,
+    "training_active_seconds": 565.7866001189996,
+    "training_wall_seconds": 565.7866001189996,
+    "evaluation_wall_seconds": 1842.0,
+    "arm_total_gpu_hours_upper_bound": 0.6688,
+    "project_total_gpu_hours_upper_bound": 2.6032
+  },
+  "environment": {
+    "gpu_model_and_uuid": "NVIDIA GeForce RTX 3090 (24 GiB), UUID 5043b069-a874-2bbc-de57-4d6889d6aff9",
+    "gpu_power_clock_policy": "Host default policy; no power or clock settings were changed or measured.",
+    "driver_cuda_pytorch": "NVIDIA driver 580.178.04; CUDA runtime 12.8; PyTorch 2.8.0+cu128; Python 3.13.18",
+    "package_versions_file": "requirements.txt and docs/sft/report.md Table XVI; icalfa 0.3.6, bashlint d6b9f5bd",
+    "cpu_ram_storage": "Not recorded in run_config.json (shared host).",
+    "compile_and_thread_settings": "No torch.compile; SDPA attention; chunked loss backend; torch threads 16, interop 16; OMP/MKL unset.",
+    "python": "3.13.18",
+    "gpu_total_memory_bytes": 25292898304
+  },
+  "correctness_checks": [
+    "tests.test_sft: 40 tests pass, 1 skip",
+    "tests.test_nl2bash_data: 25/25 pass after correcting one stale whitespace expectation",
+    "eval_nl2bash/tests: 62 tests OK (3 skipped network-dependent real-data checks)",
+    "assistant-only shifted loss, ignore_index=-1, causality, and manual-CE equivalence tested",
+    "exact assistant-token accumulation tested",
+    "base checkpoint SHA256, parameter count, and lineage verified before load",
+    "resume equivalence tested; curated restart replayed 20 updates and is disclosed",
+    "trainer rejects test split names; model selection used dev only",
+    "factorial split builder reproduces train_curated IDs and SHA256 before writing new splits"
+  ],
+  "limitations": [
+    "Single seed (1337); no replicate seeds, so arm differences are preliminary.",
+    "The ablation tests the full curation bundle, not individual filters; arms differ in example count and near-duplicate exposure.",
+    "ALFA and NL2Bash are public development benchmarks, not an instructor-held-out private test.",
+    "Base uses a 5-shot plain-text prompt; SFT uses the training chat template.",
+    "Decontamination is lexical (exact and character n-gram); semantic duplicates may survive.",
+    "icalfa embed used the legacy 512-token Ollama endpoint without the truncating proxy; benchmark errors are curated 3, control 7, base 3. They are excluded from the primary denominator and counted as wrong in the errors-as-wrong column.",
+    "BF16 generation is not bitwise stable; 44/300 ALFA predictions changed between two runs of the same checkpoint and prompts.",
+    "Both SFT arms forget on retention and frozen L2 CE relative to base; control forgets less than curated.",
+    "Base pretraining contamination is unknown and cannot be removed here.",
+    "Single-turn template, no system role, one domain (NL to Bash).",
+    "No human evaluation; functional scores are automatic judge outputs.",
+    "Post-hoc 2x2 factorial, not preregistered; one seed.",
+    "Cap-only intentionally includes malformed commands; quality-only changes example count and length distribution."
+  ]
+}

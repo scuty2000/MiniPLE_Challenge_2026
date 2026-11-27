@@ -1,0 +1,61 @@
+{
+  "matcher": {
+    "ngram": 3,
+    "nl_jaccard": 0.7,
+    "cmd_jaccard": 0.7
+  },
+  "splits": {
+    "train_quality_only": {
+      "alfa_icalfa": {
+        "flagged_rows": 13,
+        "heldout_items_touched": 11,
+        "of_heldout": 300,
+        "exact_rows": 0
+      },
+      "test_alfa": {
+        "flagged_rows": 13,
+        "heldout_items_touched": 11,
+        "of_heldout": 300,
+        "exact_rows": 0
+      },
+      "test_nl2bash": {
+        "flagged_rows": 199,
+        "heldout_items_touched": 145,
+        "of_heldout": 606,
+        "exact_rows": 0
+      },
+      "dev": {
+        "flagged_rows": 174,
+        "heldout_items_touched": 103,
+        "of_heldout": 526,
+        "exact_rows": 0
+      }
+    },
+    "train_cap_only": {
+      "alfa_icalfa": {
+        "flagged_rows": 5,
+        "heldout_items_touched": 5,
+        "of_heldout": 300,
+        "exact_rows": 0
+      },
+      "test_alfa": {
+        "flagged_rows": 5,
+        "heldout_items_touched": 5,
+        "of_heldout": 300,
+        "exact_rows": 0
+      },
+      "test_nl2bash": {
+        "flagged_rows": 111,
+        "heldout_items_touched": 96,
+        "of_heldout": 606,
+        "exact_rows": 0
+      },
+      "dev": {
+        "flagged_rows": 87,
+        "heldout_items_touched": 68,
+        "of_heldout": 526,
+        "exact_rows": 0
+      }
+    }
+  }
+}
