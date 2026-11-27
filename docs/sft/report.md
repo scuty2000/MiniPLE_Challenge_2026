@@ -2,7 +2,7 @@
 
 **Track E project report — MiniPLE challenge**  
 **Date:** 27 November 2026  
-**Code state:** evaluation at `feature/sft` `ca2e31c9f54a71a400346aff2e9726f3cf269e17`; this report and the ledger are documentation additions on top of that revision (no training or evaluation artefact was modified)
+**Code state:** main curated/control evaluation at `ca2e31c9f54a71a400346aff2e9726f3cf269e17`; post-hoc factorial/ensemble training and evaluation at `3154295` (same training code, dirty working tree); this report and the ledger are documentation additions on top of those revisions (no existing training or evaluation artefact was modified)
 
 ## Abstract
 

@@ -2,7 +2,7 @@
 
 **Project:** assistant-only fine-tuning of the supplied 50B MiniPLE checkpoint on NL2Bash/InterCode-ALFA  
 **Repository:** `/home/scutigliani/Desktop/università/miniple_challenge`  
-**Branch / evaluation HEAD:** `feature/sft` at `ca2e31c9f54a71a400346aff2e9726f3cf269e17`  
+**Branch / evaluation HEAD:** main evaluation `ca2e31c9f54a71a400346aff2e9726f3cf269e17`; post-hoc factorial/ensemble experiments `3154295`; documentation committed on top
 **Report:** [`docs/sft/report.md`](report.md)  
 **Status:** main comparison complete; evaluation complete for base, curated, and control; post-hoc 2x2 factorial (quality filters × utility cap) and exploratory ensemble/candidate-selection analysis complete.
 **Documentation only:** no data, model, training, or evaluation output was modified by this ledger or the report.
