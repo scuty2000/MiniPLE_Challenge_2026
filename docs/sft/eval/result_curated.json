@@ -1,0 +1,334 @@
+{
+  "schema_version": 1,
+  "status": "complete",
+  "track": "E",
+  "run_name": "sft_curated_full",
+  "hypothesis": "At a matched assistant-token budget, the curated NL2Bash/ALFA SFT recipe improves held-out functional Bash generation over a random sample of the same clean pool.",
+  "code_revision_or_patch": "training 32c4fa020db768bdefda132ab999b58fc42d7efe (dirty SFT worktree); evaluation ca2e31c9f54a71a400346aff2e9726f3cf269e17; diff is the Track E SFT/eval implementation",
+  "command": "PYTHON=/home/scutigliani/.venvs/sft-cuda/bin/python GPU_ID=0 OUT_DIR=runs/sft_curated_full BASE_CHECKPOINT=baselines/50b/final_l3_mix.pt DATA_DIR=data/nl2bash/processed TRAIN_SPLIT=train_curated EVAL_SPLIT=dev TOKENIZER=baselines/validation/tokenizer.json MICRO_BATCH=8 GRAD_ACCUM=4 LR=1e-4 MUON_LR=2e-4 WARMUP_STEPS=50 MAX_STEPS=0 EVAL_INTERVAL=100 SAVE_INTERVAL=100 LOG_INTERVAL=10 EVAL_BATCH_SIZE=8 SEED=1337 DTYPE=bf16 MAX_SEQ_LEN=2048 GRAD_CLIP=1.0 bash scripts/train_sft.sh; then bash scripts/train_sft.sh --resume runs/sft_curated_full/last_state.pt; evaluation: bash eval_nl2bash/run_all.sh sft runs/sft_curated_full/best_dev.pt runs/eval_nl2bash/curated ../nl2bash_ext data/nl2bash/processed",
+  "seed": 1337,
+  "starting_condition": "Adaptation from the identified pretrained 50-billion-token checkpoint baselines/50b/final_l3_mix.pt; a new SFT stage with a fresh optimizer and schedule, not scratch training.",
+  "base_checkpoint_sha256": "957249a427b31e4237063cdc70d789551da6971c3da106a27a8c623d043a7898",
+  "inherited_training_tokens": 49999872000,
+  "parameters": {
+    "unique_total_during_training": 146496016,
+    "trainable": 146496016,
+    "active_per_token": 146496016,
+    "auxiliary": 0,
+    "deployed": 146496016
+  },
+  "data": {
+    "tokenizer_sha256": "78025606dd6a505cd74f4b187866bf5540ee83239131aa2f1ddefdfd2e104272",
+    "validation_sha256": "cd9b0e5cbf20e45922905d249a1dfe397d66abe886aa622d2632eaeb604e81a8",
+    "sources_and_revisions": [
+      {
+        "name": "NL2SH-ALFA",
+        "revision": "aa717c642bea32c8eca775d9a29108f405c90716",
+        "files": {
+          "train.csv": "f45ada6ba1f0f78c26a5859e827b27c12f17dd1fb131c783dd43ebc580a3afc0",
+          "test.csv": "69bb88d7d4b5f6c19dcbfe3cc56f7ce00f314d6759882e97ee4b637d1357df40"
+        },
+        "license": "MIT"
+      },
+      {
+        "name": "NL2Bash (official splits + TellinaTool/nl2bash raw)",
+        "revision": "TellinaTool/nl2bash@d6b9f5bdff45621d190134e31ab63b7bf7002190",
+        "files": {
+          "nl2bash.zip": "1f84e2b29d51811555d2a65dd42651e60588789db3854db5d4992f83dd409a40",
+          "all.nl": "1db0c529c350b463919624550b8f5882a97c42ad5051c7d49fbc496bc4e8b770",
+          "all.cm": "3a72eaced7fa14a0938354cefc42b2dcafb2d47297102f1279086e18c3abe57e"
+        },
+        "license": "data MIT; repository code GPL-3.0"
+      },
+      {
+        "name": "Frozen tokenizer",
+        "revision": "baselines/validation/tokenizer.json",
+        "license": "assignment asset"
+      },
+      {
+        "name": "Frozen validation",
+        "revision": "baselines/validation/val_l2.bin",
+        "license": "assignment asset"
+      }
+    ],
+    "manifest": "runs/sft_curated_full/dataset_manifest.json (sha256 d73713a3f6740b1983dae568e60c18d80760a49054203fa2adbb90c25262fc0c)",
+    "split_manifest_content_sha256": "92251af0a2f57cdce0cb77c25da07c934db067c031871400a62a25254d92600b",
+    "train_split": "train_curated",
+    "examples": 27899,
+    "encoded_sequence_tokens": 1214629,
+    "nonpadding_input_tokens_one_epoch": 1186730,
+    "assistant_tokens_one_epoch": 489884,
+    "max_input_tokens": 310,
+    "max_assistant_tokens": 93,
+    "mixture_by_token_count": {
+      "train_curated": {
+        "examples": 27899,
+        "nonpadding_input_tokens": 1186730,
+        "assistant_tokens": 489884
+      },
+      "note": "one epoch; 100% NL2SH-ALFA train after the documented curation/control sampling"
+    },
+    "nonpadding_token_exposures": 1213895,
+    "replayed_tokens": 38234,
+    "auxiliary_prediction_events": 0,
+    "sft_unmasked_response_tokens": 500953
+  },
+  "training": {
+    "effective_batch_tokens": 65536,
+    "context_length": 2048,
+    "optimizer_and_schedule": "MuonAdamW: AdamW lr 1e-4, betas (0.9, 0.95); Muon lr 2e-4, momentum 0.95, ns_steps 5; weight decay 0.1; linear warmup 50 updates then linear decay to zero over the one-epoch horizon; gradient clip 1.0",
+    "precision": "BF16 autocast; FP32 master weights and optimizer states",
+    "eval_grid_tokens": null,
+    "eval_interval_updates": 100,
+    "all_attempts_gpu_hours": 0.4368,
+    "optimizer_updates": 872,
+    "epochs_completed": 1,
+    "repeated_examples": 0,
+    "optimizer_updates_unique": 872,
+    "optimizer_updates_executed": 892,
+    "replayed_updates": 20,
+    "replayed_assistant_tokens": 11069,
+    "all_attempts_scope": "training + final evaluation for this arm (single-GPU wall-clock upper bound)",
+    "eval_grid_note": "No target-CE grid sweep; evaluation at 100-update intervals and the final update only."
+  },
+  "evaluation": {
+    "final_ce": 3.7344057336449623,
+    "final_ce_name": "frozen L2 validation CE (128x2048, full vocabulary, nats)",
+    "target_ce": 3.0082439556717873,
+    "target_reached": false,
+    "target_ce_note": "The 3.00824 CE target is the assignment's pretraining reference on the frozen 128x2048 protocol, not an SFT success threshold; this SFT run is compared descriptively and degrades L2 CE relative to base.",
+    "preceding_evaluation": null,
+    "qualifying_evaluation": null,
+    "actual_evaluation_token_positions": [],
+    "checkpoint_sha256": "02f133e3a2136352a4fb71e4b20dbb85274bcc2136d49fc0b2606b9146a85328",
+    "benchmark_outputs": [
+      "runs/eval_nl2bash/base/classic/classic_summary.json",
+      "runs/eval_nl2bash/base/masked_loss_test.json",
+      "runs/eval_nl2bash/base/masked_loss_dev.json",
+      "runs/eval_nl2bash/base/nl2bash/masked_loss.json",
+      "runs/eval_nl2bash/base/icalfa/summary_tfidf.json",
+      "runs/eval_nl2bash/base/icalfa/summary_embed.json",
+      "runs/eval_nl2bash/base/retention/benchmarks.json",
+      "runs/eval_nl2bash/base/retention/l2_ce.json",
+      "runs/eval_nl2bash/curated/classic/classic_summary.json",
+      "runs/eval_nl2bash/curated/masked_loss_test.json",
+      "runs/eval_nl2bash/curated/masked_loss_dev.json",
+      "runs/eval_nl2bash/curated/nl2bash/masked_loss.json",
+      "runs/eval_nl2bash/curated/icalfa/summary_tfidf.json",
+      "runs/eval_nl2bash/curated/icalfa/summary_embed.json",
+      "runs/eval_nl2bash/curated/retention/benchmarks.json",
+      "runs/eval_nl2bash/curated/retention/l2_ce.json"
+    ],
+    "task_specific_outputs": [
+      "runs/eval_nl2bash/report_curated/report.md",
+      "runs/eval_nl2bash/report_curated/report.json",
+      "runs/eval_nl2bash/report_curated/result_eval.json",
+      "docs/sft/report.md",
+      "docs/sft/experiment-ledger.md"
+    ],
+    "test_set_status": "Public development benchmarks: icalfa-aligned InterCode-ALFA test (300) and NL2Bash official test (606). Not an instructor-held-out private test. Models selected on dev only; tests used for final evaluation.",
+    "metrics": {
+      "classic": {
+        "alfa": {
+          "n": 300,
+          "exact": 19,
+          "template": 32,
+          "syntax": 293,
+          "template_bashlint_covered_n": 249,
+          "template_bashlint_covered": 31
+        },
+        "nl2bash": {
+          "n": 606,
+          "exact": 29,
+          "template": 68,
+          "syntax": 595
+        }
+      },
+      "masked_ce_nats": {
+        "alfa_test": 0.9406593712,
+        "dev": 1.0266701089792052,
+        "nl2bash_test": 1.0022720649
+      },
+      "icalfa": {
+        "tfidf": {
+          "n": 300,
+          "correct": 56,
+          "accuracy": 0.1866666667,
+          "benchmark_errors": 0,
+          "by_difficulty": {
+            "0": [
+              19,
+              100
+            ],
+            "1": [
+              25,
+              100
+            ],
+            "2": [
+              12,
+              100
+            ]
+          },
+          "excluding_revised_rows": [
+            55,
+            295
+          ]
+        },
+        "embed": {
+          "n_ok": 297,
+          "correct": 80,
+          "accuracy": 0.2693602694,
+          "errors_as_wrong": [
+            80,
+            300
+          ],
+          "benchmark_errors": 3,
+          "error_tasks": [
+            77,
+            216,
+            231
+          ],
+          "by_difficulty": {
+            "0": [
+              25,
+              99
+            ],
+            "1": [
+              34,
+              98
+            ],
+            "2": [
+              21,
+              100
+            ]
+          },
+          "excluding_revised_rows": [
+            79,
+            292
+          ],
+          "backend": "ollama-legacy, icalfa 0.3.6, mxbai-embed-large"
+        }
+      },
+      "retention_and_l2": {
+        "hellaswag_acc_norm": 0.356901,
+        "piqa_acc": 0.634385,
+        "arc_easy_acc": 0.493687,
+        "arc_challenge_acc_norm": 0.265358,
+        "l2_ce": 3.7344057336449623
+      },
+      "paired_tests": {
+        "vs_control_alfa_embed": {
+          "shared": 292,
+          "curated": 78,
+          "control": 78,
+          "discordant": [
+            30,
+            30
+          ],
+          "p": 1.0
+        },
+        "vs_control_alfa_tfidf": {
+          "shared": 299,
+          "curated": 55,
+          "control": 51,
+          "p": 0.636
+        },
+        "vs_control_alfa_exact": {
+          "curated": 19,
+          "control": 16,
+          "p": 0.607
+        },
+        "vs_control_nl2bash_template": {
+          "curated": 68,
+          "control": 86,
+          "p": 0.0153,
+          "direction": "control better"
+        }
+      },
+      "audit_clean": {
+        "excluded_union_tasks": 12,
+        "excluded_indices": [
+          60,
+          112,
+          127,
+          174,
+          211,
+          236,
+          249,
+          254,
+          256,
+          264,
+          265,
+          280
+        ],
+        "included_tasks": 288,
+        "supervised_tokens": 6027,
+        "base_ce": 3.9649261231245996,
+        "curated_ce": 0.9463188428773559,
+        "control_ce": 0.9106995081830345,
+        "dev": {
+          "excluded_union_items": 108,
+          "included_items": 418,
+          "supervised_tokens": 8751,
+          "base_ce": 4.059043090910983,
+          "curated_ce": 1.0909414153974775,
+          "control_ce": 1.0255301843274185
+        },
+        "source": "docs/sft/eval/audit-clean.json"
+      }
+    }
+  },
+  "timing": {
+    "definition": "Training is the trainer's active segment time; evaluation is single-GPU wall-clock including Docker/Ollama waits, an upper bound on GPU time. Project total includes pilot + curated + control training and all three evaluations, not CPU-only data preparation.",
+    "process_to_target_seconds": null,
+    "training_start_to_target_seconds": null,
+    "compile_cache_policy": "No torch.compile; SDPA attention; chunked cross-entropy.",
+    "segments_and_interruptions": [
+      "segment 1: 161.4 s active, interrupted after step 620",
+      "resumed from step 600; updates 601-620 replayed (20 updates, 640 examples, 27,165 input tokens, 11,069 assistant targets)",
+      "segment 2: 123.9 s active; total 285.3 s",
+      "2 h 39 min idle gap excluded from active time and GPU-hours"
+    ],
+    "preprocessing_seconds": null,
+    "peak_allocated_gib": 4.554928302764893,
+    "peak_reserved_gib": 4.91015625,
+    "training_active_seconds": 285.3,
+    "training_wall_seconds": 9869,
+    "evaluation_wall_seconds": 1287.0,
+    "arm_total_gpu_hours_upper_bound": 0.4368,
+    "project_total_gpu_hours_upper_bound": 1.2845
+  },
+  "environment": {
+    "gpu_model_and_uuid": "NVIDIA GeForce RTX 3090 (24 GiB), UUID 5043b069-a874-2bbc-de57-4d6889d6aff9",
+    "gpu_power_clock_policy": "Host default policy; no power or clock settings were changed or measured.",
+    "driver_cuda_pytorch": "NVIDIA driver 580.178.04; CUDA runtime 12.8; PyTorch 2.8.0+cu128; Python 3.13.18",
+    "package_versions_file": "requirements.txt and docs/sft/report.md Table XVI; icalfa 0.3.6, bashlint d6b9f5bd",
+    "cpu_ram_storage": "Not recorded in run_config.json (shared host).",
+    "compile_and_thread_settings": "No torch.compile; SDPA attention; chunked loss backend; torch threads 16, interop 16; OMP/MKL unset.",
+    "python": "3.13.18",
+    "gpu_total_memory_bytes": 25292898304
+  },
+  "correctness_checks": [
+    "tests.test_sft: 40 tests pass, 1 skip",
+    "tests.test_nl2bash_data: 25/25 pass after correcting one stale whitespace expectation",
+    "eval_nl2bash/tests: 62 tests OK (3 skipped network-dependent real-data checks)",
+    "assistant-only shifted loss, ignore_index=-1, causality, and manual-CE equivalence tested",
+    "exact assistant-token accumulation tested",
+    "base checkpoint SHA256, parameter count, and lineage verified before load",
+    "resume equivalence tested; curated restart replayed 20 updates and is disclosed",
+    "trainer rejects test split names; model selection used dev only"
+  ],
+  "limitations": [
+    "Single seed (1337); no replicate seeds, so arm differences are preliminary.",
+    "The ablation tests the full curation bundle, not individual filters; arms differ in example count and near-duplicate exposure.",
+    "ALFA and NL2Bash are public development benchmarks, not an instructor-held-out private test.",
+    "Base uses a 5-shot plain-text prompt; SFT uses the training chat template.",
+    "Decontamination is lexical (exact and character n-gram); semantic duplicates may survive.",
+    "icalfa embed used the legacy 512-token Ollama endpoint without the truncating proxy; benchmark errors are curated 3, control 7, base 3. They are excluded from the primary denominator and counted as wrong in the errors-as-wrong column.",
+    "BF16 generation is not bitwise stable; 44/300 ALFA predictions changed between two runs of the same checkpoint and prompts.",
+    "Both SFT arms forget on retention and frozen L2 CE relative to base; control forgets less than curated.",
+    "Base pretraining contamination is unknown and cannot be removed here.",
+    "Single-turn template, no system role, one domain (NL to Bash).",
+    "No human evaluation; functional scores are automatic judge outputs."
+  ]
+}
