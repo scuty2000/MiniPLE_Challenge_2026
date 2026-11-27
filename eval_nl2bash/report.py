@@ -42,7 +42,7 @@ from typing import Any
 
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from eval_nl2bash import common, nl2sh_data, stats
+from eval_nl2bash import common, data_splits, nl2sh_data, stats
 
 PER_EXAMPLE = [("icalfa_embed", "icalfa embed (mxbai-embed-large, >0.75) [primary]"),
                ("icalfa_tfidf", "icalfa TF-IDF [secondary]"),
@@ -360,7 +360,7 @@ def render_markdown(r: dict) -> str:
         L.append(f"| {metric} | {cells[0]} | {cells[1]} |")
     L.append(f"| masked CE (nats) | {fmt_loss((nb.get('base') or {}).get('masked_ce'))} | "
              f"{fmt_loss((nb.get('sft') or {}).get('masked_ce'))} |")
-    L += ["", "## Dev (model-selection split, feature/data `dev`, 573)", "",
+    L += ["", f"## Dev (model-selection split, feature/data `dev`, {data_splits.EXPECTED_ROWS['dev']})", "",
           "| model | masked CE | CE on dev items no arm near-duplicates |", "|---|---|---|"]
     for name in ("base", "sft"):
         d = r["dev"].get(name)

@@ -478,8 +478,14 @@ class ChatTemplateTests(unittest.TestCase):
             self.assertNotIn(32763, prefix)
             from eval_nl2bash import prompting
 
+            # Evaluation normalizes whitespace exactly like the data loaders;
+            # the raw render_prompt invariant above intentionally does not.
+            nl_norm, bash_norm = nl.strip(), bash.strip()
+            norm_ids = self.chat.encode(self.tokenizer, nl_norm, bash_norm)["input_ids"]
+            norm_cutoff = norm_ids.index(32762) + 1
             self.assertEqual(
-                prompting._render_prompt_ids(self.chat, self.tokenizer, nl), prefix
+                prompting._render_prompt_ids(self.chat, self.tokenizer, nl),
+                norm_ids[:norm_cutoff],
             )
 
     @unittest.skipUnless(RAW_ALFA.exists(), "local ALFA raw data missing")
