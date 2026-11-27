@@ -174,7 +174,7 @@ The two frozen tests are not independent. Eight NL2Bash-test rows touch the ALFA
 | `train_curated` | 5 / 5 | 117 / 103 | 92 / 73 |
 | `train_control_matched` | 13 / 11 | 188 / 142 | 166 / 100 |
 
-The final audit is persisted at `docs/sft/eval/audit-clean.json` (SHA256 `9b9b024b34ca4a12491ea4a22157abba3f993c10b4e22eab160635495cad366f`), including the final split hashes and the internal audit-file hashes. Removing the union of near-duplicated items leaves 288 ALFA tasks / 6,027 supervised tokens, with masked CE base 3.964926, curated 0.946319, and control 0.910700; on `dev` it leaves 418 items / 8,751 tokens, with base 4.059043, curated 1.090941, and control 1.025530. The older `eval_nl2bash/results/data_audit/` record predates the final data alignment (it lists 30,271 curated rows and a 573-row dev split) and must not be quoted as the current audit. Residual near duplicates are a real threat to the interpretation of small differences, especially on `dev`; Section IX uses audit-filtered sensitivity columns rather than pretending the splits are clean.
+The final audit is persisted at `docs/sft/eval/audit-clean.json` (SHA256 `9b9b024b34ca4a12491ea4a22157abba3f993c10b4e22eab160635495cad366f`), including the final split hashes and the internal audit-file hashes. Removing the union of near-duplicated items leaves 288 ALFA tasks / 6,027 supervised tokens, with masked CE base 3.964926, curated 0.946319, and control 0.910700; on `dev` it leaves 418 items / 8,751 tokens, with base 4.059043, curated 1.090941, and control 1.025530. `eval_nl2bash/results/data_audit/` originally held a pre-alignment audit (30,271 curated rows, 573-row dev). On 2026-11-27 it was refreshed with the final audit; its two files are byte-identical to those hashed in `docs/sft/eval/audit-clean.json`. Residual near duplicates are a real threat to the interpretation of small differences, especially on `dev`; Section IX uses audit-filtered sensitivity columns rather than pretending the splits are clean.
 
 ## IV. Protocol
 
@@ -339,7 +339,7 @@ The SFT model is prompted with the exact chat-template prefix:
 <|bos|><|user_start|>Write a bash command for: {NL}<|user_end|><|assistant_start|>
 ```
 
-Decoding is greedy, `max_new_tokens=128`, batch size 32, BF16, with compilation and a CUDA graph, stopping at `<|assistant_end|>`. The base model uses the frozen 5-shot plain-text prompt in `prompts/base_fewshot.json`; generation stops at the end of the line or at `<|bos|>`. The base prompt examples come from `train_clean` and were selected to avoid audit-flagged rows. The generation metadata records the checkpoint SHA256, prompt hash, decoding settings, `no_stop`/`multiline`/`empty` counts, and peak memory.
+Decoding is greedy, `max_new_tokens=128`, batch size 32, BF16, with compilation and a CUDA graph, stopping at `<|assistant_end|>`. The base model uses the frozen 5-shot plain-text prompt in `prompts/base_fewshot.json`; generation stops at the end of the line or at `<|bos|>`. The five base prompt examples were selected on 2026-11-26 from the pre-alignment `train_clean`, avoiding audit-flagged rows. Against the final splits, four are in the final `train_clean`; the fifth (`alfa:train:027786`) is one of the 1,000 retired evaluation-branch validation IDs that the final pipeline removes from training (`eval_id_val`). The final audit flags none of the five as near any ALFA-test, NL2Bash-test or dev item, and the retired validation set is not used for any decision, so this does not contaminate the evaluation. The prompt was not changed after the base run. The generation metadata records the checkpoint SHA256, prompt hash, decoding settings, `no_stop`/`multiline`/`empty` counts, and peak memory.
 
 On the ALFA test, curated produced 9 `no_stop` outputs out of 300, control 11; neither produced multiline or empty outputs. On the NL2Bash test, curated produced 19 `no_stop` out of 606, control 21; again no multiline or empty outputs. `no_stop` means the model did not emit `<|assistant_end|>` within 128 tokens; the command text is still scored, but this is a formatting failure mode.
 
@@ -799,7 +799,7 @@ python -m eval_nl2bash.report \
 
 Both combined reports are evaluation-only records: their training fields are null. The complete template-filled records are `docs/sft/eval/result_curated.json` and `docs/sft/eval/result_control.json`.
 
-The commands above deliberately omit `--audit-dir`: the packaged `eval_nl2bash/results/data_audit` predates the final split alignment (30,271 curated rows and 573 dev rows) and must not be quoted. The audit-clean numbers in Table XI and Section IX-A were recomputed from the final splits into `runs/eval_nl2bash/data_audit_final` and are recorded compactly in `docs/sft/eval/audit-clean.json`.
+The commands above omit `--audit-dir` because, at the time of the run, the packaged `eval_nl2bash/results/data_audit` predated the final split alignment (30,271 curated rows and 573 dev rows). It was refreshed on 2026-11-27 and is now byte-identical to the final audit. The audit-clean numbers in Table XI and Section IX-A were recomputed from the final splits into `runs/eval_nl2bash/data_audit_final` and are recorded compactly in `docs/sft/eval/audit-clean.json`.
 
 ### C. Artefact hashes and locations
 

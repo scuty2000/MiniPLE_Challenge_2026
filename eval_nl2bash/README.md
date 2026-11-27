@@ -15,8 +15,8 @@ files connect them:
 The evaluation reads the frozen splits built by `feature/data` (`prepare_nl2bash_data.py`;
 design and numbers in `docs/data/nl2bash-data-pipeline.md` and `docs/data/nl2bash/report.md`).
 `data_splits.py` hash-checks every file against the SHA256 published in
-`docs/data/nl2bash/provenance.md`. On 2026-11-26 all 9 files were rebuilt here
-byte-for-byte.
+`docs/data/nl2bash/provenance.md`. The final (feature/sft-aligned) 9 files were rebuilt here
+byte-for-byte on 2026-11-27.
 
 | use | split | rows |
 |---|---|---:|
@@ -34,32 +34,49 @@ the repository only as a record.
 pool against all held-out sets with this branch's stricter matcher (char 3-gram Jaccard ≥ 0.7).
 
 - **Exact matches:** none in any arm.
-- **Near duplicates:** the counts below predate `feature/sft`; rerun
-  `audit_training_arms.py` after the data alignment before quoting them.
+- **Near duplicates:** final splits; rerun on 2026-11-27. The result is byte-identical to
+  feature/sft's `docs/sft/eval/audit-clean.json`: audit-file SHA256 `f4cf9a4c…66e5f6` and
+  `68042371…913445`.
 
   | arm | ALFA test | NL2Bash test | dev |
   |---|---:|---:|---:|
-  | `train_curated` | 51 rows (29 tasks) | 160 rows (128 tasks) | 118 rows (86 items) |
-  | `train_control_matched` | 52 rows (28 tasks) | 327 rows (184 tasks) | 288 rows (131 items) |
+  | `train_curated` | 5 rows (5 tasks) | 117 rows (103 tasks) | 92 rows (73 items) |
+  | `train_control_matched` | 13 rows (11 tasks) | 188 rows (142 tasks) | 166 rows (100 items) |
+  | either arm (union) | 12 tasks | 155 tasks | 108 items |
 
-  Many are template variants and some are different tasks with similar wording. The results
-  are in `results/data_audit/`.
+  The 12 ALFA tasks are 60, 112, 127, 174, 211, 236, 249, 254, 256, 264, 265 and 280. Many are
+  template variants and some are different tasks with similar wording. The results are in
+  `results/data_audit/`; the earlier audit of the pre-alignment arms is superseded, and its
+  history is in `LEDGER.md`.
 - **How the evaluation uses it:** the report adds columns on the test tasks that the SFT
   model's own arm does not near-duplicate (`--audit-dir`, `--arm`). It also reports dev CE on
   the dev items that no arm near-duplicates, because the control arm has about twice as many
   dev neighbours as the curated arm. The splits are not modified; removal is the data owner's
   decision.
 
-## Status (2026-11-26)
+## Status (2026-11-27)
 
 | phase | code | CPU tests | run on real models |
 |---|---|---|---|
-| 1 benchmark + judge validation | done | pass | **not run**: needs Docker + Ollama |
-| 2 splits | adapted to feature/data; audit **to rerun** | pass | audit **done on old arms; rerun after feature/sft** |
-| 3 masked loss | done; real `ChatTemplate` checked | pass | **not run**: needs a checkpoint |
-| 4 generation (ALFA + NL2Bash) | done | pass | **not run**: needs CUDA and a checkpoint |
-| 5 classic metrics | done | pass, with the real bashlint | oracle sanity check only |
-| 6 retention + report | done | pass, on fabricated fixtures | **not run** |
+| 1 benchmark + judge validation | done | pass | **done** on macOS/arm64 with the truncating proxy |
+| 2 splits | adapted to feature/data's final splits; audit rerun | pass | **done** |
+| 3 masked loss | done; real `ChatTemplate` checked | pass | **done** by feature/sft on Linux (base, curated, control, factorial arms) |
+| 4 generation (ALFA + NL2Bash) | done | pass | **done** by feature/sft on Linux |
+| 5 classic metrics | done | pass, with the real bashlint | **done** by feature/sft on Linux |
+| 6 retention + report | done | pass | **done** by feature/sft; see `docs/sft/report.md` |
+
+All 62 tests pass with the real template, the final splits and the real bashlint; none are
+skipped.
+
+**Open evaluation items:**
+
+- **Proxy not used for model scoring.** The model `embed` runs on Linux used the legacy Ollama
+  endpoint without the truncating proxy, giving 3, 7 and 3 benchmark errors (curated, control,
+  base) and 8 and 5 for the factorial arms. The fix is to re-score only those tasks through the
+  proxy on the same host.
+- **Judge validated on a different host.** The judge validation ran on macOS/arm64 while the
+  models were scored on Linux/x86_64. Repeat it there, with the proxy, for a same-host
+  calibration.
 
 - **Template checks.** With the real `ChatTemplate`, our encoding reproduces the current
   feature/sft manifest token counts on `dev`, `test_nl2bash` and `test_alfa`. The SFT prefix
@@ -140,8 +157,16 @@ secondary NL2Bash test with `--test nl2bash`.
 - **SFT prompt.** The prefix comes from `prompting.sft_prompt_ids`. Generation stops at
   `<|assistant_end|>`.
 - **Base prompt.** The base model gets the frozen 5-shot plain-text prompt in
-  `prompts/base_fewshot.json` (created by `make_fewshot.py`; examples come from feature/data's
-  `train_clean`, never from a row the audit flags near a test or dev item). Generation stops at the end of the line or at `<|bos|>`.
+  `prompts/base_fewshot.json`. It was created by `make_fewshot.py` on 2026-11-26 from
+  feature/data's pre-alignment `train_clean`, never from a row the audit flags near a test or
+  dev item. Generation stops at the end of the line or at `<|bos|>`.
+
+  Provenance check against the final splits (2026-11-27):
+  - 4 of the 5 examples are in the final `train_clean`.
+  - The fifth, `alfa:train:027786`, is a retired phase-2 validation ID. The final pipeline
+    removes it from training (`eval_id_val`).
+  - The final audit flags none of the 5 as near any test or dev item.
+  - The prompt is unchanged, because the base model was evaluated with it.
 - **Output.** The JSONL rows have the fields `index, nl, bash, bash2, difficulty, prediction,
   raw_output, no_stop, multiline, stop_reason, model, checkpoint_sha256, prompt_hash, decoding`.
   A `.meta.json` file records the timings, the peak memory and the prompt provenance.

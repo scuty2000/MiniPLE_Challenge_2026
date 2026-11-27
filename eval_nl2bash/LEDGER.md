@@ -209,3 +209,25 @@ depends on when it runs. Time-dependent outputs are a small source of measuremen
 
 The commits from this point on are on `main`. The remote feature branches were deleted after
 the merge, and the team asked for commits on `main`. Nothing has been pushed.
+
+## 2026-11-27: checks after feature/sft (training and full evaluation by the data/SFT owner)
+
+`main` was fast-forwarded to `d0cb1b6`. This brought feature/sft: the SFT trainer, final
+aligned splits, the full evaluation of the base, curated, control and factorial arms on Linux,
+and `docs/sft/report.md`.
+
+| # | What | Command | Result |
+|---|---|---|---|
+| 50 | Scratch environment recreated (previous scratch was wiped) | venv with datasets 5.0.1, tokenizers 0.23.3, bashlex 0.18, six 1.17.0, icalfa 0.3.6 (integrity OK); `fetch_nl2bash.sh` at `d6b9f5bd` | ok |
+| 51 | Rebuild the final splits | `prepare_nl2bash_data.py download` + `build --out-dir ~/Documents/miniple-nl2bash-data/processed_final`. The first build **refused** the stale `a99cb57` `alfa_test.csv` (expected hash `fba60f…`); the download was then re-run correctly | all 9 files match `data_splits.EXPECTED_SHA256` (dev 526, curated 27,899, control 24,777; test_alfa 15,023 / 6,299 tokens, equal to `alfa_icalfa`) |
+| 52 | Tests | `python -m unittest discover -s eval_nl2bash/tests -t .` (real template incl. `render_prompt`, final splits, real bashlint) | **62/62 pass, 0 skipped** |
+| 53 | Audit on the final arms | `audit_training_arms --out-dir <scratch>`, copied to `results/data_audit/` | byte-identical to feature/sft's (`audit_matches.jsonl` `f4cf9a4c…`, `audit_summary.json` `68042371…`). Union of tasks touched by either arm: ALFA 12, NL2Bash 155, dev 108. 0 exact matches. Replaces the pre-alignment audit (entry 35) |
+| 54 | Few-shot provenance vs the final splits | ad-hoc check against the split manifest | 4/5 in final `train_clean`; `alfa:train:027786` is a retired val ID, removed by the final pipeline (`eval_id_val`); none flagged near test or dev. Prompt unchanged (the base run used it). The sentence in `docs/sft/report.md` §VII-A was corrected accordingly |
+
+**Still open:**
+
+- **Model `embed` runs did not use the proxy.** They used the legacy endpoint on Linux, with
+  benchmark errors of 3, 7 and 3 (curated, control, base) and 8 and 5 (factorial arms). Fix:
+  re-score only those tasks through the proxy on the same host.
+- **Judge validated on a different host.** It ran on macOS/arm64; the models were scored on
+  Linux/x86_64.

@@ -6,147 +6,147 @@
       "cmd_jaccard": 0.7
     },
     "files_sha256": {
-      "train_clean": "251bd41853c64402fd6938254d9228e83042e7fb40d9a8b55370546b8b508d9c",
-      "train_curated": "a146719ffc38f4658c4453822e96b15b260cca4d923e23637312316515d85add",
-      "train_control_matched": "7c51d55b6365ce026be0949ed70a100db1d08c80ff5f91c9c6d01e82108c8c28",
-      "test_alfa": "52f3bd522af2c3d3e8735e4469b6498add625a8109e1d3e3dcf30a68b4a3597d",
+      "train_clean": "d029a20eb304ae15ab16f6112e9f471b8305c01c7f9c3e52d29f3bb525d01268",
+      "train_curated": "bfe0b11e97e08ce32b28c122ae9541a0d2a1851f4619b3eadaf8e8caa1a47111",
+      "train_control_matched": "08cea97c2cf911bae102765fef53965541732a65c291b4dcf774243a83511104",
+      "test_alfa": "164f3fd20d35bb633585024f68c9eb73f4ba055ec59401e4590d5797bbf450f4",
       "test_nl2bash": "9b3d8f5f483911b27e483b9519b96dbed5b030270409a53ecc6d4ddaf40351fd",
-      "dev": "904b50a7dc3ec6767b82e8ad87c9589f8cc39f753210271de4ce14b1d922e574"
+      "dev": "254d76d4d2676c4ef3ed94470d70fe5cb891edfe6a7a515dffcbb6342f9bd728"
     },
     "alfa_icalfa_revision": "aa717c642bea32c8eca775d9a29108f405c90716"
   },
   "summary": {
     "train_curated": {
-      "rows": 30271,
+      "rows": 27899,
       "alfa_icalfa": {
-        "flagged_rows": 51,
-        "heldout_items_touched": 29,
+        "flagged_rows": 5,
+        "heldout_items_touched": 5,
         "of_heldout": 300,
         "matches_by_reason": {
-          "near_cmd": 53,
-          "near_nl": 14
+          "near_cmd": 2,
+          "near_nl": 3
         },
         "exact_rows": 0
       },
       "test_alfa": {
-        "flagged_rows": 51,
-        "heldout_items_touched": 29,
+        "flagged_rows": 5,
+        "heldout_items_touched": 5,
         "of_heldout": 300,
         "matches_by_reason": {
-          "near_cmd": 53,
-          "near_nl": 14
+          "near_cmd": 2,
+          "near_nl": 3
         },
         "exact_rows": 0
       },
       "test_nl2bash": {
-        "flagged_rows": 160,
-        "heldout_items_touched": 128,
+        "flagged_rows": 117,
+        "heldout_items_touched": 103,
         "of_heldout": 606,
         "matches_by_reason": {
-          "near_cmd": 92,
-          "near_nl": 131
+          "near_cmd": 61,
+          "near_nl": 91
         },
         "exact_rows": 0
       },
       "dev": {
-        "flagged_rows": 118,
-        "heldout_items_touched": 86,
-        "of_heldout": 573,
+        "flagged_rows": 92,
+        "heldout_items_touched": 73,
+        "of_heldout": 526,
         "matches_by_reason": {
-          "near_cmd": 76,
-          "near_nl": 68
+          "near_cmd": 61,
+          "near_nl": 51
         },
         "exact_rows": 0
       },
-      "any_heldout_flagged_rows": 297
+      "any_heldout_flagged_rows": 205
     },
     "train_control_matched": {
-      "rows": 26595,
+      "rows": 24777,
       "alfa_icalfa": {
-        "flagged_rows": 52,
-        "heldout_items_touched": 28,
+        "flagged_rows": 13,
+        "heldout_items_touched": 11,
         "of_heldout": 300,
         "matches_by_reason": {
-          "near_cmd": 54,
-          "near_nl": 11
+          "near_cmd": 11,
+          "near_nl": 3
         },
         "exact_rows": 0
       },
       "test_alfa": {
-        "flagged_rows": 52,
-        "heldout_items_touched": 28,
+        "flagged_rows": 13,
+        "heldout_items_touched": 11,
         "of_heldout": 300,
         "matches_by_reason": {
-          "near_cmd": 54,
-          "near_nl": 11
+          "near_cmd": 11,
+          "near_nl": 3
         },
         "exact_rows": 0
       },
       "test_nl2bash": {
-        "flagged_rows": 327,
-        "heldout_items_touched": 184,
+        "flagged_rows": 188,
+        "heldout_items_touched": 142,
         "of_heldout": 606,
         "matches_by_reason": {
-          "near_cmd": 204,
-          "near_nl": 288
+          "near_cmd": 107,
+          "near_nl": 128
         },
         "exact_rows": 0
       },
       "dev": {
-        "flagged_rows": 288,
-        "heldout_items_touched": 131,
-        "of_heldout": 573,
+        "flagged_rows": 166,
+        "heldout_items_touched": 100,
+        "of_heldout": 526,
         "matches_by_reason": {
-          "near_cmd": 201,
-          "near_nl": 181
+          "near_cmd": 126,
+          "near_nl": 80
         },
         "exact_rows": 0
       },
-      "any_heldout_flagged_rows": 598
+      "any_heldout_flagged_rows": 353
     },
     "train_clean": {
-      "rows": 41506,
+      "rows": 35661,
       "alfa_icalfa": {
-        "flagged_rows": 91,
-        "heldout_items_touched": 45,
+        "flagged_rows": 25,
+        "heldout_items_touched": 19,
         "of_heldout": 300,
         "matches_by_reason": {
-          "near_cmd": 89,
-          "near_nl": 21
+          "near_cmd": 20,
+          "near_nl": 6
         },
         "exact_rows": 0
       },
       "test_alfa": {
-        "flagged_rows": 91,
-        "heldout_items_touched": 45,
+        "flagged_rows": 25,
+        "heldout_items_touched": 19,
         "of_heldout": 300,
         "matches_by_reason": {
-          "near_cmd": 89,
-          "near_nl": 21
+          "near_cmd": 20,
+          "near_nl": 6
         },
         "exact_rows": 0
       },
       "test_nl2bash": {
-        "flagged_rows": 504,
-        "heldout_items_touched": 229,
+        "flagged_rows": 275,
+        "heldout_items_touched": 175,
         "of_heldout": 606,
         "matches_by_reason": {
-          "near_cmd": 312,
-          "near_nl": 445
+          "near_cmd": 162,
+          "near_nl": 179
         },
         "exact_rows": 0
       },
       "dev": {
-        "flagged_rows": 453,
-        "heldout_items_touched": 168,
-        "of_heldout": 573,
+        "flagged_rows": 241,
+        "heldout_items_touched": 128,
+        "of_heldout": 526,
         "matches_by_reason": {
-          "near_cmd": 310,
-          "near_nl": 295
+          "near_cmd": 178,
+          "near_nl": 119
         },
         "exact_rows": 0
       },
-      "any_heldout_flagged_rows": 937
+      "any_heldout_flagged_rows": 517
     }
   }
 }
