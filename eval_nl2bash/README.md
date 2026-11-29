@@ -203,6 +203,45 @@ python -m eval_nl2bash.chat_infer --checkpoint runs/sft_curated_full/best_dev.pt
 the decoding settings and the backend. Base checkpoints are refused unless `--allow-non-sft`
 is given, because the base model never saw the chat template.
 
+## Human calibration of the judges (Track E requirement)
+
+Track E asks that any external model judge be calibrated with human examples. The `embed`
+judge uses `mxbai-embed-large`. `human_calibration.py` together with
+[`calibration/RUBRIC.md`](calibration/RUBRIC.md) implements a blind, stratified protocol. Both
+were frozen before any label was collected.
+
+1. **`sample`.** Takes the SFT runs' `predictions.jsonl` and `icalfa/scores_{embed,tfidf}.jsonl`.
+   - Rows with a benchmark error in either judge are excluded and counted.
+   - Identical (task, prediction) pairs are labelled once.
+   - The units are stratified by the two judge decisions (embed × tfidf), with proportional
+     allocation and a floor per stratum, using seed 1337.
+   - It writes a blind `to_label.csv` (request, references and prediction only, in random
+     order) and a hidden `key.jsonl`.
+2. **`label`.** Each annotator labels independently: 1 correct, 0 incorrect, ? unsure. The
+   session can be interrupted and resumed, and no judge or model information is shown.
+3. **`analyze`.** Reports, for each judge against the humans:
+   - weighted agreement, sensitivity, specificity, precision and Cohen's kappa, with
+     stratified-bootstrap 95% CIs;
+   - inter-annotator kappa;
+   - the items to adjudicate (`adjudication.csv`);
+   - a post-stratified human estimate of each model's accuracy, next to each judge's accuracy.
+
+   The output is flagged **INCOMPLETE** until every item is decided.
+
+```bash
+python -m eval_nl2bash.human_calibration sample --run curated=runs/eval_nl2bash/curated \
+    --run control=runs/eval_nl2bash/control --n 100 --out-dir runs/eval_nl2bash/calibration
+python -m eval_nl2bash.human_calibration label --dir runs/eval_nl2bash/calibration --annotator simone
+python -m eval_nl2bash.human_calibration label --dir runs/eval_nl2bash/calibration --annotator luca
+python -m eval_nl2bash.human_calibration analyze --dir runs/eval_nl2bash/calibration
+```
+
+**Order.** Re-score the `embed` benchmark errors through the proxy **before** running
+`sample`: the strata and the exclusions depend on the final scores.
+
+**Status.** The tool and the rubric are ready. No real label exists yet, because the SFT
+prediction and score files are still on the training host.
+
 ## Phase 5: classic metrics
 
 `classic_metrics.py` computes three metrics:

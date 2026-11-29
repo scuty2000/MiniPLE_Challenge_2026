@@ -247,3 +247,16 @@ are on the training host, and the CUDA path needs a GPU.
 
 This ledger cites some pre-rewrite hashes. The old→new map is in
 `docs/sft/experiment-ledger.md`, Appendix. Trees are identical.
+
+## 2026-11-29: human calibration tool (no labels yet)
+
+| # | What | Result |
+|---|---|---|
+| 58 | Rubric frozen | `calibration/RUBRIC.md` written and committed before any label. Labels are 1 / 0 / ?; annotators are blind to model and judge; two independent annotators, then adjudication; predicted commands are never run on the host |
+| 59 | `human_calibration.py` | `sample` (stratified by embed × tfidf, proportional with a floor, seed 1337, dedupe of identical task+prediction, benchmark errors excluded); `label` (resumable CLI); `analyze` (weighted agreement, sensitivity, specificity, precision, kappa with stratified-bootstrap CIs; inter-annotator kappa; adjudication list; per-model human estimate; INCOMPLETE flag) |
+| 60 | Design change before any labelling | The per-model estimator was first Horvitz-Thompson, which is unbiased but varies with how many of a model's units are sampled. A synthetic test showed it does not reproduce the judge when labels equal the judge. Replaced by a post-stratified estimator, which is exact in that case, with a documented fallback to the all-model stratum mean |
+| 61 | Tests | 6 new tests on synthetic runs: allocation, blindness, determinism and freeze, dedupe, perfect-judge and census exactness, adjudication and unsure flow, resumable labelling. Full suite 73/73 pass |
+| 62 | Dry run with real file formats | The `alt` and `rotated` judge-validation outputs used as two pseudo-models; `sample` (n = 40), `label` (2 demo labels), `analyze` (INCOMPLETE warning shown). Plumbing check only, not a calibration result |
+
+**Not done:** real sampling and labelling. The SFT `predictions.jsonl` and `icalfa` score
+files are on the training host and have not been received yet.
