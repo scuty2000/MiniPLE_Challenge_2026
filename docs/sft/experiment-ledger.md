@@ -362,3 +362,28 @@ Known provenance gaps that are not measurements: the exact shell history/interpr
 - Ensemble/candidate selection: no new training. Its inference/classic re-scoring cost was not separately metered; do not add a GPU-hour estimate.
 
 This ledger and the report are documentation additions; no data, model, training-output, or evaluation-output modification was performed.
+
+## Appendix: commit hashes after the 2026-11-27 history rewrite
+
+On 2026-11-27 the commit messages on `main`, `feature/sft` and `feature/factorial` were
+rewritten to remove an attribution trailer.
+
+- **What changed.** Every file tree, author and date is unchanged, and was verified commit by
+  commit. The hashes of 25 commits changed.
+- **Why the old hashes stay.** This ledger, `report.md`, `docs/sft/eval/*.json`,
+  `docs/sft/factorial/*.json` and the run metadata under `runs/` record the hashes that were
+  current at run time. They are left as recorded.
+- **What to check out.** Use the right-hand column; the left-hand commits are no longer
+  reachable from any branch.
+
+| Recorded at run time (old) | Current `main` (new) | Commit |
+|---|---|---|
+| `32c4fa020db768bdefda132ab999b58fc42d7efe` | `3159f8a85a0e4de0f6df2f1fc17eb5986fdf1539` | fix(sft): normalize cuda device and auto loss backend (main training code) |
+| `32605e76551d99c7b9e0f3aaad36db0c4203d15f` | `dbb9f1970c6d8db3461668ed01313c418fe823d8` | fix(sft): harden resume lineage, epoch boundary, and eval metadata (pilot code) |
+| `c5e69ef68b7edf6f7fb32fd50d399354256c9a4e` | `38daa4a8357435cea6499989d0dc402be38ebc0a` | feat(data): align SFT pools with frozen eval splits (data pipeline) |
+| `ca2e31c9f54a71a400346aff2e9726f3cf269e17` | `99d49664fce0af00b3cc3396782f9b6b13d02bba` | merge: update eval pipeline from main (evaluation code) |
+| `31542959f39a1f374debf4c82c28c5154141bf49` | `79c57fe3cbf7d3934df8548cde80cd747e2517c1` | docs(sft): add Track E IEEE report, ledger, and complete results (factorial training code) |
+| `8bc55d1…` | `7b954a569b513eceae72e490cf180cf7f10fc3c1` | merge: integrate NL2Bash eval pipeline |
+| `d0cb1b6…` | `a12e4984ba50b9777cd3162f4cc53cc389edfed3` | docs(sft): record factorial evaluation revisions |
+| `455d551…` | `deb4feadd22d0bc1ebc3a9fa5d23c04f2282118e` | eval_nl2bash: never record host paths in outputs |
+| `9ffeb59…` / `f053adb…` | `96b7b83634928521e4f00a28b3d88c9fc4e686b9` | eval_nl2bash: strip nl/bash before ChatTemplate.encode |

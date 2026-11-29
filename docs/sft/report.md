@@ -801,6 +801,8 @@ Both combined reports are evaluation-only records: their training fields are nul
 
 The commands above omit `--audit-dir` because, at the time of the run, the packaged `eval_nl2bash/results/data_audit` predated the final split alignment (30,271 curated rows and 573 dev rows). It was refreshed on 2026-11-27 and is now byte-identical to the final audit. The audit-clean numbers in Table XI and Section IX-A were recomputed from the final splits into `runs/eval_nl2bash/data_audit_final` and are recorded compactly in `docs/sft/eval/audit-clean.json`.
 
+**Commit hashes.** On 2026-11-27 the commit messages were rewritten with every tree left unchanged. The code revisions quoted in this report are the hashes recorded at run time (for example `32c4fa02`, `ca2e31c9`, `c5e69ef6`). Their current equivalents on `main` are listed in `docs/sft/experiment-ledger.md`, Appendix.
+
 ### C. Artefact hashes and locations
 
 **Table XVII. Key artefacts.** Full hashes are given where they were read from the files or metadata.

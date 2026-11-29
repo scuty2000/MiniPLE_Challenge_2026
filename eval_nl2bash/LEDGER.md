@@ -242,3 +242,8 @@ and `docs/sft/report.md`.
 
 **Not checked:** a real SFT checkpoint was not run through `chat_infer` here. The checkpoints
 are on the training host, and the CUDA path needs a GPU.
+
+## 2026-11-29: commit-hash map after the history rewrite
+
+This ledger cites some pre-rewrite hashes. The old→new map is in
+`docs/sft/experiment-ledger.md`, Appendix. Trees are identical.
