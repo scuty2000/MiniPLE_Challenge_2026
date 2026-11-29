@@ -54,15 +54,19 @@ def plan_batches(lengths: Sequence[int], batch_size: int) -> list[list[int]]:
     return plan
 
 
-def run_batches(prompts: Sequence[list[int]], batch_size: int, max_new_tokens: int,
+def run_batches(prompts: Sequence[list[int]], batch_size: int, max_new_tokens: int | None,
                 generate: Callable[[list[list[int]]], list[list[int]]]) -> list[list[int]]:
-    """Return the generated ids for every prompt, padding each chunk to batch_size."""
+    """Return the generated ids for every prompt, padding each chunk to batch_size.
+
+    max_new_tokens=None skips the fixed-length check (generators that stop early).
+    """
     out: list[list[int] | None] = [None] * len(prompts)
     for chunk in plan_batches([len(p) for p in prompts], batch_size):
         batch = [prompts[i] for i in chunk]
         batch += [batch[-1]] * (batch_size - len(batch))
         generated = generate(batch)
-        if len(generated) != batch_size or any(len(g) != max_new_tokens for g in generated):
+        if len(generated) != batch_size or (
+                max_new_tokens is not None and any(len(g) != max_new_tokens for g in generated)):
             raise RuntimeError("generator returned an unexpected shape")
         for i, pos in enumerate(chunk):
             out[pos] = list(generated[i])

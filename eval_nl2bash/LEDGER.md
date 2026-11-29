@@ -231,3 +231,14 @@ and `docs/sft/report.md`.
   re-score only those tasks through the proxy on the same host.
 - **Judge validated on a different host.** It ran on macOS/arm64; the models were scored on
   Linux/x86_64.
+
+## 2026-11-29: reproducible chat inference (Track E minimum evidence)
+
+| # | What | Command | Result |
+|---|---|---|---|
+| 55 | `chat_infer.py` | `python -m eval_nl2bash.chat_infer --checkpoint <sft.pt> --nl "…"`, also `--file`, `--interactive`, `--out` | Uses the same SFT prompt (`render_prompt`, cross-checked), greedy decoding, 128 tokens, stop at `<|assistant_end|>`, and the same post-processing as `generate_predictions` (`run_batches` and `postprocess_sft` are reused). CUDA uses KVGenerator; CPU/MPS use a portable no-cache FP32 loop, for demos only. Commands are printed, never executed. Base checkpoints are refused without `--allow-non-sft` |
+| 56 | `generate_predictions.run_batches` | — | `max_new_tokens=None` now skips the fixed-length check, for the early-stopping portable path. The CUDA path still checks the length |
+| 57 | Tests | `python -m unittest discover -s eval_nl2bash/tests -t .` (real template, final splits, real bashlint) | 67/67 pass, including 5 new chat-inference tests: scripted-model stop handling, prompt hash and method, determinism, refusal of a non-SFT checkpoint, CLI JSONL. MPS backend on the M5 checked on a tiny model; same tokens as CPU |
+
+**Not checked:** a real SFT checkpoint was not run through `chat_infer` here. The checkpoints
+are on the training host, and the CUDA path needs a GPU.

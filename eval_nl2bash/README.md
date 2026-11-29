@@ -171,6 +171,38 @@ secondary NL2Bash test with `--test nl2bash`.
   raw_output, no_stop, multiline, stop_reason, model, checkpoint_sha256, prompt_hash, decoding`.
   A `.meta.json` file records the timings, the peak memory and the prompt provenance.
 
+## Chat inference (reproducible, Track E minimum evidence)
+
+`chat_infer.py` answers free-form requests with an SFT checkpoint. It uses the same prompt,
+decoding and post-processing as `generate_predictions.py --model-kind sft`:
+
+- **Prompt:** the prefix comes from `ChatTemplate.render_prompt`, cross-checked against the
+  truncated `encode`.
+- **Decoding:** greedy, 128 new tokens.
+- **Post-processing:** generation stops at `<|assistant_end|>`, and the prediction is the
+  decoded text before it, `.strip()`.
+- **Safety:** the command is printed, **never executed**.
+
+```bash
+python -m eval_nl2bash.chat_infer --checkpoint runs/sft_curated_full/best_dev.pt \
+    --nl "list all files in the current directory"
+python -m eval_nl2bash.chat_infer --checkpoint runs/sft_curated_full/best_dev.pt --interactive
+python -m eval_nl2bash.chat_infer --checkpoint runs/sft_curated_full/best_dev.pt \
+    --file prompts.txt --out answers.jsonl --json
+```
+
+**Backends:**
+
+- **CUDA:** uses `KVGenerator` (BF16, FlashAttention, KV cache), which is the evaluation path.
+  With `--batch-size 32` it reproduces `generate_predictions` for the same requests.
+- **CPU/MPS:** used on machines without CUDA, for example the Mac. It runs a portable greedy
+  loop without KV cache (full forward per token, SDPA, FP32). It is meant for demos: FP32 vs
+  BF16 numerics can change a greedy choice in rare cases, so it is not for reported numbers.
+
+**Output.** Each JSON row records the checkpoint SHA256, the prompt hash, the prompt method,
+the decoding settings and the backend. Base checkpoints are refused unless `--allow-non-sft`
+is given, because the base model never saw the chat template.
+
 ## Phase 5: classic metrics
 
 `classic_metrics.py` computes three metrics:
