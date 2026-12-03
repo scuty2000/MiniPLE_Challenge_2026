@@ -1,0 +1,3651 @@
+% ============================================================================
+%  MiniPLE Challenge 2026 -- Track E
+%  Rapporto di stato tecnico del sistema
+%  Compilare con pdflatex (due passate per indice e riferimenti)
+% ============================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[italian]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper,margin=2.4cm,headheight=22pt]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{makecell}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\usepackage{tcolorbox}
+\tcbuselibrary{breakable,skins}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc,shapes.geometric}
+
+% ----------------------------------------------------------------------------
+% Colori
+% ----------------------------------------------------------------------------
+\definecolor{mpblue}{HTML}{1F4E79}
+\definecolor{mplightblue}{HTML}{DEEAF6}
+\definecolor{mpgreen}{HTML}{2E7D32}
+\definecolor{mplightgreen}{HTML}{E8F5E9}
+\definecolor{mporange}{HTML}{B26A00}
+\definecolor{mplightorange}{HTML}{FFF3E0}
+\definecolor{mpred}{HTML}{B00020}
+\definecolor{mplightred}{HTML}{FDECEA}
+\definecolor{mpgray}{HTML}{5F6368}
+\definecolor{mplightgray}{HTML}{F1F3F4}
+\definecolor{mpcyan}{HTML}{00695C}
+
+% ----------------------------------------------------------------------------
+% Hyperref
+% ----------------------------------------------------------------------------
+\hypersetup{
+  colorlinks=true,
+  linkcolor=mpblue,
+  citecolor=mpblue,
+  urlcolor=mpcyan,
+  pdftitle={MiniPLE Challenge 2026 - Rapporto di stato del sistema},
+  pdfauthor={Team Track E},
+  pdfsubject={Stato tecnico, dati, addestramento e valutazione},
+  pdfkeywords={MiniPLE, NL2Bash, InterCode-ALFA, SFT, Muon, valutazione}
+}
+
+% ----------------------------------------------------------------------------
+% Formattazione
+% ----------------------------------------------------------------------------
+\titleformat{\section}
+  {\Large\bfseries\color{mpblue}}{\thesection}{0.6em}{}
+\titleformat{\subsection}
+  {\large\bfseries\color{mpblue!85!black}}{\thesubsection}{0.5em}{}
+\titleformat{\subsubsection}
+  {\normalsize\bfseries\color{mpblue!70!black}}{\thesubsubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{2.2ex plus 1ex minus .2ex}{1.2ex}
+\titlespacing*{\subsection}{0pt}{1.8ex plus .8ex minus .2ex}{0.9ex}
+
+\captionsetup{font=small,labelfont=bf,skip=6pt}
+\setlength{\parskip}{0.35em}
+\setlength{\parindent}{0pt}
+\emergencystretch=3em
+\sloppy
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{mpgray}MiniPLE Challenge 2026 --- Track E}
+\fancyhead[R]{\small\color{mpgray}Rapporto di stato}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{mpblue!40}\leaders\hrule height \headrulewidth\hfill}}
+
+% ----------------------------------------------------------------------------
+% Comandi
+% ----------------------------------------------------------------------------
+\newcommand{\code}[1]{\texttt{\small\detokenize{#1}}}
+\newcommand{\file}[1]{\texttt{\small\detokenize{#1}}}
+\newcommand{\OK}{\textcolor{mpgreen}{\textbf{OK}}}
+\newcommand{\WARN}{\textcolor{mporange}{\textbf{PARZIALE}}}
+\newcommand{\KO}{\textcolor{mpred}{\textbf{NO}}}
+\newcommand{\NA}{\textcolor{mpgray}{\textbf{n.d.}}}
+\newcommand{\pp}{\,\text{pp}}
+\newcommand{\nats}{\,\text{nat}}
+% Hash SHA256 spezzato in 8 blocchi da 8 caratteri, con punti di rottura.
+\newcommand{\hash}[8]{\texttt{#1\allowbreak #2\allowbreak #3\allowbreak #4\allowbreak #5\allowbreak #6\allowbreak #7\allowbreak #8}}
+\newcommand{\hashsplit}[8]{\makecell[l]{\texttt{#1#2#3#4}\\\texttt{#5#6#7#8}}}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+
+% Caselle "In breve"
+\newtcolorbox{inbreve}[1][]{
+  enhanced, breakable,
+  colback=mplightblue, colframe=mpblue,
+  boxrule=0.6pt, arc=2mm, left=3mm, right=3mm, top=2mm, bottom=2mm,
+  title={\textbf{In breve}}, fonttitle=\small\bfseries,
+  #1
+}
+\newtcolorbox{avviso}[1][]{
+  enhanced, breakable,
+  colback=mplightorange, colframe=mporange,
+  boxrule=0.6pt, arc=2mm, left=3mm, right=3mm, top=2mm, bottom=2mm,
+  title={\textbf{Attenzione}}, fonttitle=\small\bfseries,
+  #1
+}
+\newtcolorbox{notabene}[1][]{
+  enhanced, breakable,
+  colback=mplightgray, colframe=mpgray,
+  boxrule=0.5pt, arc=2mm, left=3mm, right=3mm, top=2mm, bottom=2mm,
+  title={\textbf{Nota}}, fonttitle=\small\bfseries,
+  #1
+}
+
+% Stile listings
+\lstdefinestyle{shell}{
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  frame=single,
+  rulecolor=\color{mpgray!40},
+  backgroundcolor=\color{mplightgray},
+  keywordstyle=\color{mpblue}\bfseries,
+  commentstyle=\color{mpgreen!70!black},
+  stringstyle=\color{mporange},
+  showstringspaces=false,
+  columns=fullflexible,
+  keepspaces=true
+}
+\lstset{style=shell}
+
+% ----------------------------------------------------------------------------
+% Copertina
+% ----------------------------------------------------------------------------
+\begin{document}
+
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[mpblue] (current page.north west) rectangle ([yshift=-3.2cm]current page.north east);
+  \node[anchor=west,text=white,font=\Large\bfseries] at ([xshift=2.4cm,yshift=-1.5cm]current page.north west)
+    {MiniPLE Challenge 2026};
+  \node[anchor=west,text=white!85!mpblue,font=\normalsize] at ([xshift=2.4cm,yshift=-2.25cm]current page.north west)
+    {Track E --- Instruction tuning del checkpoint 50B};
+  \fill[mpcyan] ([yshift=1.1cm]current page.south west) rectangle (current page.south east);
+\end{tikzpicture}
+
+\vspace*{4.6cm}
+{\color{mpblue}\rule{\textwidth}{1.2pt}}\\[0.5cm]
+{\Huge\bfseries\color{mpblue} Rapporto di stato\\[0.15cm] del sistema\par}
+\vspace{0.5cm}
+{\LARGE\color{mpgray} Dati, addestramento, valutazione\\[0.15cm] e audit del repository\par}
+\vspace{0.4cm}
+{\color{mpblue}\rule{\textwidth}{1.2pt}}
+
+\vspace{1.4cm}
+\begin{minipage}{0.92\textwidth}
+\large
+Questo documento spiega, in modo autocontenuto, \emph{che cosa} è stato
+costruito nel progetto Track E della MiniPLE Challenge, \emph{come} funziona
+e \emph{perché} è stato fatto così. Include lo stato del repository remoto,
+i risultati misurati, i controlli di correttezza e le cose che restano aperte.
+\end{minipage}
+
+\vfill
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}r@{\hspace{1.2cm}}l@{}}
+\textbf{Modello} & MiniPLE v2, 146.496.016 parametri \\
+\textbf{Checkpoint di partenza} & 50B-token, \code{baselines/50b/final_l3_mix.pt} \\
+\textbf{Compito} & NL $\rightarrow$ Bash, InterCode-ALFA + NL2Bash \\
+\textbf{Seed} & 1337 \\
+\textbf{HEAD del repository} & \code{a77cc44} (\code{origin/main}) \\
+\textbf{Data del rapporto} & 2 dicembre 2026 \\
+\end{tabular}
+\end{center}
+\vspace{1.2cm}
+\end{titlepage}
+
+% ----------------------------------------------------------------------------
+% Nota di lettura
+% ----------------------------------------------------------------------------
+\section*{Nota di lettura}
+\addcontentsline{toc}{section}{Nota di lettura}
+
+Questo rapporto è un documento di \emph{stato tecnico}, non un articolo
+scientifico e non una preregistrazione. Nasce dall'esigenza di avere un unico
+testo che risponda a quattro domande:
+
+\begin{enumerate}[leftmargin=1.4em]
+  \item Che cosa contiene il repository, e a che cosa serve ogni pezzo?
+  \item Come sono stati costruiti i dati, il trainer e la valutazione?
+  \item Che cosa è stato misurato davvero, e con quale forza probatoria?
+  \item Che cosa è cambiato sul remoto, e che cosa resta da fare?
+\end{enumerate}
+
+Il rapporto scientifico principale, in inglese e in stile IEEE, è
+\file{docs/sft/report.md}. Questo documento lo affianca, non lo sostituisce:
+è pensato per chi deve capire il sistema, difenderlo o riprenderlo in mano.
+
+\begin{notabene}
+\textbf{Convenzioni numeriche.} Per non introdurre errori di trascrizione, i
+valori numerici sono riportati con il punto decimale, come nei file JSON e
+nei log di origine. I separatori delle migliaia non sono usati nelle tabelle
+numeriche. Le percentuali sono arrotondate alla seconda cifra decimale; i
+conteggi sono esatti. ``n.d.'' significa \emph{non disponibile nei record
+verificati}, non zero. Gli intervalli sono al 95\% salvo diversa indicazione.
+I valori $p$ sono a due code e non corretti per confronti multipli, salvo
+dove indicato esplicitamente.
+\end{notabene}
+
+\begin{avviso}
+\textbf{Che cosa significa ``misurato''.} Un numero è \emph{misurato} solo se
+compare in un file di risultato prodotto da un'esecuzione registrata
+(\file{metrics.jsonl}, JSON di valutazione, cache di iCaLFA) o in una tabella
+del rapporto SFT che cita quei file. Un numero \emph{proposto} o \emph{atteso}
+non è un risultato. In questo documento i due livelli sono tenuti distinti:
+quando un dato non esiste, viene scritto esplicitamente.
+\end{avviso}
+
+\tableofcontents
+\clearpage
+\listoftables
+\clearpage
+\listoffigures
+
+% ============================================================================
+% SOMMARIO ESECUTIVO
+% ============================================================================
+\clearpage
+\section{Sommario esecutivo}
+
+\subsection{Il progetto in una frase}
+
+Abbiamo preso il checkpoint MiniPLE addestrato su 50 miliardi di token
+(146.496.016 parametri), lo abbiamo adattato con \emph{supervised fine-tuning}
+(SFT) al compito ``data un'istruzione in linguaggio naturale, produci un
+comando Bash'', e abbiamo confrontato due insiemi di addestramento a parità di
+token di risposta supervisionati: un insieme \emph{curato} e un controllo
+casuale estratto dallo stesso pool pulito. La domanda era se la curatela
+migliori l'accuratezza funzionale, non solo la loss.
+
+\subsection{Che cosa è stato costruito}
+
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Pipeline dati riproducibile.} Fonti bloccate per revisione e
+        SHA256, normalizzazione, decontaminazione lessicale contro i test,
+        deduplicazione, split congelati, template di chat e maschera di loss.
+        Il pool pulito contiene 35.661 esempi; la curatela 27.899; il controllo
+        appaiato per token 24.777.
+  \item \textbf{Trainer SFT autonomo.} Loss \emph{assistant-only}, accumulo
+        del gradiente pesato per token, ottimizzatore MuonAdamW con gruppi
+        Muon/AdamW, schedule lineare, checkpoint completi e ripresa verificata.
+        Cinque run: un pilot e quattro bracci completi.
+  \item \textbf{Pipeline di valutazione.} Generazione greedy con il template
+        esatto, iCaLFA 0.3.6 in Docker, metriche classiche (exact, template,
+        sintassi), cross-entropy mascherata, retention su quattro benchmark e
+        sulla validation congelata, test appaiati di McNemar e bootstrap.
+  \item \textbf{Analisi post-hoc.} Un fattoriale $2\times2$ (filtri di qualità
+        $\times$ cap per utility) e una selezione di candidati senza etichette
+        (ensemble), entrambi esplicitamente esplorativi.
+  \item \textbf{Calibrazione dei giudici.} Validazione della fase 1 su insiemi
+        oracle (gold, alternativa, ruotata) e uno strumento completo per la
+        calibrazione umana stratificata, con rubrica, campionamento cieco e
+        stimatore post-stratificato.
+  \item \textbf{Documentazione e audit.} Report IEEE, ledger degli esperimenti,
+        proposal retroattivo, viewer Streamlit per i dati, e questo rapporto.
+\end{enumerate}
+
+\subsection{Il risultato principale}
+
+\begin{tcolorbox}[enhanced,colback=mplightgreen,colframe=mpgreen,boxrule=0.7pt,arc=2mm,
+  title={\textbf{Il SFT funziona; la curatela, a questo budget, no}}]
+\begin{itemize}[leftmargin=1.3em,itemsep=2pt]
+  \item \textbf{SFT contro base, ALFA embed:} da \textbf{1.68\%} (5/297) a
+        \textbf{26.94\%} (80/297) con il braccio curato e \textbf{26.62\%}
+        (78/293) con il controllo. Differenza enorme e statisticamente
+        decisiva ($p \approx 7.3\times10^{-20}$ e $2.7\times10^{-19}$).
+  \item \textbf{Curato contro controllo, ALFA embed:} \textbf{78 contro 78}
+        sui 292 task validi per entrambi, 30 discordanti per parte,
+        $p=1.000$. Nessuna differenza.
+  \item \textbf{TF-IDF:} 56/300 contro 51/299, $p=0.636$. Nessuna differenza.
+  \item \textbf{Loss di sviluppo:} il controllo è migliore
+        (\textbf{0.9599} contro \textbf{1.0268}).
+  \item \textbf{NL2Bash template:} il controllo è migliore (86 contro 68,
+        $p=0.0153$ non corretto; non sopravvive alla correzione di Bonferroni
+        su otto test).
+\end{itemize}
+\end{tcolorbox}
+
+La conclusione corretta è quindi \textbf{negativa/inconclusiva per l'ipotesi
+della curatela}, non ``la curatela fa male''. Il braccio curato è leggermente
+meglio su exact match, template e TF-IDF, ma nessuna di queste differenze è
+significativa; il controllo è meglio sulla likelihood e su NL2Bash. Il
+fattoriale mostra che non esiste un braccio globalmente migliore: i filtri di
+qualità favoriscono la likelihood e NL2Bash, il cap per utility favorisce la
+sintassi, e la combinazione non produce un guadagno funzionale significativo.
+
+\subsection{Lo stato del remoto}
+
+Il repository locale era divergente da \code{origin/main}: 24 commit avanti e
+28 indietro. L'analisi ha dimostrato che i 24 commit locali erano la stessa
+storia con hash riscritti (alberi identici), e che il remoto conteneva quattro
+commit nuovi in più. Dopo aver creato il ramo di backup
+\code{backup/local-main-2026-12-02}, il locale è stato riallineato a
+\code{origin/main}. Lo stato attuale è:
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+HEAD locale & \code{a77cc44} \\
+HEAD remoto & \code{a77cc44} \\
+Working tree & pulito, salvo \file{.agents/} e \file{.claude/} non tracciati \\
+Backup & \code{backup/local-main-2026-12-02} (tree di \code{d0cb1b6}) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+I quattro commit nuovi riguardano: il refresh dell'audit dati sulle split
+finali; un CLI di inferenza chat; il proposal retroattivo e la mappa degli hash;
+lo strumento di calibrazione umana. Nessuno di essi cambia i risultati
+scientifici già misurati. Il dettaglio è nella Sezione~\ref{sec:remote}.
+
+\subsection{Che cosa non è ancora pronto}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{@{}L{5.2cm}L{1.9cm}X@{}}
+\toprule
+\textbf{Elemento} & \textbf{Stato} & \textbf{Perché conta} \\
+\midrule
+Calibrazione umana dei giudici & \WARN & La rubrica e lo strumento
+esistono, ma non c'è nessuna etichetta reale. Non possiamo quindi dire
+``il giudice embed è calibrato sull'uomo''. \\
+Ri-scoring dei task con errore embed & \WARN & I run dei modelli hanno usato
+l'endpoint Ollama legacy, non il proxy troncante; 3/7/3 errori
+(curato/controllo/base) e 8/5 (quality/cap) restano fuori dal denominatore
+primario. \\
+Validazione giudici sullo stesso host & \WARN & La fase 1 è stata eseguita su
+macOS/arm64; i modelli sono stati valutati su Linux/x86\_64. \\
+\code{chat\_infer} su un checkpoint reale & \WARN & Testato solo su modelli
+giocattolo in CPU; il percorso CUDA non è mai stato eseguito con un
+checkpoint SFT vero. \\
+Repliche con altri seed & \KO & Tutto è seed 1337. Le differenze piccole non
+hanno una stima di variabilità run-to-run. \\
+Fattoriale e ensemble preregistrati & \KO & Sono post-hoc ed esplorativi. \\
+Artefatti delle run nel repository & \WARN & \file{runs/} è git-ignored;
+i JSON di sintesi sono in \file{docs/sft/}, ma i risultati per braccio
+vanno rigenerati o pacchettizzati. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{I numeri da ricordare}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}lr@{}}
+\toprule
+\textbf{Voce} & \textbf{Valore} \\
+\midrule
+Parametri del modello & 146.496.016 \\
+Token di pretraining ereditati & 49.999.872.000 \\
+Esempi nel pool pulito & 35.661 \\
+Esempi nel braccio curato & 27.899 \\
+Esempi nel controllo appaiato & 24.777 \\
+Token di risposta supervisionati (curato) & 489.884 \\
+Token di risposta supervisionati (controllo) & 489.875 \\
+Aggiornamenti del curato & 872 (892 eseguiti, 20 rigiocati) \\
+Aggiornamenti del controllo & 775 \\
+Miglior dev CE, curato & 1.026832 \\
+Miglior dev CE, controllo & 0.959905 \\
+ALFA embed, curato & 26.94\% (80/297) \\
+ALFA embed, controllo & 26.62\% (78/293) \\
+ALFA embed, base & 1.68\% (5/297) \\
+Costo totale stimato & 2.6032 GPU-h (limite superiore) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Come usare questo documento}
+
+La Sezione~\ref{sec:contesto} spiega la challenge e il modello. La
+Sezione~\ref{sec:architettura} mappa il repository e il flusso end-to-end.
+La Sezione~\ref{sec:dati} descrive la pipeline dati. La
+Sezione~\ref{sec:trainer} spiega il trainer. La
+Sezione~\ref{sec:valutazione} spiega come si misura. La
+Sezione~\ref{sec:risultati} raccoglie i risultati. La
+Sezione~\ref{sec:remote} è l'audit del remoto. La
+Sezione~\ref{sec:verifiche} elenca test e riproducibilità. La
+Sezione~\ref{sec:limiti} discute i limiti. La Sezione~\ref{sec:futuro}
+propone i prossimi passi. Le appendici contengono glossario, inventario dei
+file, tabella degli hash, comandi e domande frequenti.
+
+% ============================================================================
+% CONTESTO
+% ============================================================================
+\clearpage
+\section{Contesto: la challenge, il modello, il compito}
+\label{sec:contesto}
+
+\begin{inbreve}
+La MiniPLE Challenge 2026 chiede di migliorare un piccolo modello linguistico
+(146.496.016 parametri) su una singola GPU RTX 3090, con un protocollo di
+validazione congelato. Il progetto ha scelto il \textbf{Track E}:
+adattare il checkpoint fornito da 50 miliardi di token al compito
+istruzione $\rightarrow$ comando Bash. La domanda non è ``il modello sa
+scrivere Bash?'' ma ``a parità di token di risposta supervisionati, un
+insieme di addestramento curato batte un campione casuale dello stesso pool
+pulito?''.
+\end{inbreve}
+
+\subsection{La challenge in sintesi}
+
+La MiniPLE Challenge è un esercizio di modellazione linguistica su vincoli
+reali: un solo dispositivo, un modello piccolo, un budget di token dichiarato
+e un protocollo di valutazione che non si può cambiare. La tabella
+\ref{tab:costanti} raccoglie i numeri che definiscono il campo di gioco.
+``3B'' e ``50B'' si riferiscono ai \emph{token di addestramento}, non ai
+parametri: entrambi i checkpoint forniti hanno la stessa architettura da
+146.496.016 parametri.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Costanti della challenge. I valori sono quelli dei documenti
+forniti e dei manifest congelati.}
+\label{tab:costanti}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}L{6.2cm}X@{}}
+\toprule
+\textbf{Voce} & \textbf{Valore} \\
+\midrule
+Parametri del modello & 146.496.016 (nessun parametro ausiliario) \\
+Banda di dimensione ammessa ($\pm 10\%$) & 131.846.415--161.145.617 \\
+Budget di riferimento (track A--D) & 2.999.910.400 token \\
+Aggiornamenti al batch di riferimento & 18.310 \\
+Batch di riferimento & $20 \times 4 \times 2048 = 163.840$ token \\
+Seed & 1337 \\
+Vocabolario / contesto massimo & 32.768 / 2.048 \\
+GPU & una NVIDIA RTX 3090, 24 GiB \\
+CE di riferimento del 3B & 3.0082439556717873 nat \\
+Perplexity di riferimento del 3B & 20.251805613409555 \\
+CE del checkpoint 50B & 2.7997181564569473 \\
+Perplexity del checkpoint 50B & 16.44001260667217 \\
+Budget di pretraining del 50B & 49.999.872.000 token \\
+Validation congelata & primi $128 \times 2048 = 262.144$ target \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Il modello è lo stesso per tutti i track; ciò che cambia è il punto di
+partenza e la domanda. I track A--D partono da inizializzazione casuale e
+cercano un modello migliore, più efficiente o con dati migliori. I track E e
+F partono dal checkpoint da 50 miliardi di token e aggiungono una fase
+deliberata di adattamento. Questa distinzione è importante: un risultato
+ottenuto da pesi preaddestrati non è un risultato ``da zero'', e non va
+presentato come tale.
+
+\subsection{L'architettura MiniPLE v2}
+
+MiniPLE v2 è un decoder-only causale con un mix di attenzione globale e
+locale, \emph{Per-Layer Embeddings} (PLE), GQA e attention sink. La tabella
+\ref{tab:architettura} riassume la configurazione; il codice di riferimento
+è \file{model.py}.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Configurazione di MiniPLE v2.}
+\label{tab:architettura}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}L{6.4cm}X@{}}
+\toprule
+\textbf{Proprietà} & \textbf{Valore} \\
+\midrule
+Tipo & decoder-only causale, MiniPLE v2 \\
+Layer / larghezza / FFN & 18 / 640 / 3072 \\
+Attenzione & GQA, 8 teste query, 2 teste KV, dimensione testa 64 \\
+Pattern di attenzione & \code{GGLLLGLLLGLLLGLLLG} \\
+Layer globali & 1, 2, 6, 10, 14, 18 (contesto pieno, NoPE) \\
+Layer locali & i restanti 12 (RoPE, finestra 256) \\
+PLE & 64 canali per layer, tabella $32768 \times 18 \times 64$ \\
+MLP & ReLU$^2$ \\
+Normalizzazione & RMSNorm; QK-Norm su ogni layer \\
+Attention sink & uno scalare appreso per testa query (144 totali) \\
+Embedding & input e output con pesi legati \\
+Inizializzazione & normale std 0.02; \code{out\_proj} e \code{fc2} a zero \\
+Parametri totali & 146.496.016 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Tre scelte meritano una spiegazione, perché non sono decorative.
+
+\paragraph{Attenzione globale + locale.} Un layer ``G'' vede l'intero contesto
+causale; un layer ``L'' vede solo gli ultimi 256 token. Il pattern alterna
+layer globali e locali in modo che l'informazione a lungo raggio passi da
+pochi layer specializzati, mentre la maggior parte del calcolo resta locale.
+I layer globali non usano RoPE (NoPE), quelli locali sì. Il risultato è un
+modello più economico di un transformer completamente globale, ma con una
+capacità di contesto sufficiente per sequenze da 2.048 token.
+
+\paragraph{Per-Layer Embeddings (PLE).} Invece di un solo vettore di input,
+ogni token ha un vettore per ciascun layer, preso da una tabella condivisa
+$32768 \times 18 \times 64$. Una proiezione dal token embedding fornisce un
+segnale di contesto, aggiunto e scalato. In pratica PLE aggiunge capacità
+parametrica ``a costo quasi zero'' di attenzione, perché non aumenta la
+lunghezza della sequenza. È una delle ragioni per cui il modello ha 146
+milioni di parametri pur restando economico in inferenza.
+
+\paragraph{Attention sink.} Ogni testa query ha uno scalare appreso che
+contribuisce solo al denominatore della softmax, come una chiave/valore
+fantasma a valore zero. Serve a stabilizzare l'attenzione quando una testa
+non ha nulla di utile da guardare. In inferenza il sink è integrato nel
+percorso con KV-cache.
+
+\subsection{Il protocollo congelato}
+
+La challenge congela tre cose: il tokenizer, il file di validation e la
+definizione della metrica. La metrica è la cross-entropy next-token a
+vocabolario pieno sui primi $128 \times 2048 = 262.144$ target di
+\file{baselines/validation/val\_l2.bin}. Non è una media di perplessità per
+esempio, non è una loss campionata, non è una loss ausiliaria: è la CE
+ordinaria del prossimo token, su tutti i 32.768 token del vocabolario.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Riferimenti congelati e hash.}
+\label{tab:congelati}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}L{5.4cm}X@{}}
+\toprule
+\textbf{Artefatto} & \textbf{SHA256} \\
+\midrule
+Tokenizer & \hash{78025606}{dd6a505c}{d74f4b18}{7866bf55}{40ee8323}{9131aa2f}{1ddefdfd}{2e104272} \\
+Validation \file{val\_l2.bin} & \hash{cd9b0e5c}{bf20e459}{22905d24}{9a1dfe39}{7d66abe8}{86aa622d}{2632eaeb}{604e81a8} \\
+Checkpoint 50B & \hash{957249a4}{27b31e42}{37063cdc}{70d78955}{1da6971c}{3da106a2}{7a8c623d}{043a7898} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Il file di validation contiene 5.000.001 token \code{uint16} (10.000.002
+byte). I primi 262.144 target sono la porzione usata per il punteggio
+pubblico. Il tokenizer è quello congelato, con vocabolario 32.768 e token
+speciali di chat aggiunti in coda (ID 32759--32763). La validation è un
+insieme di \emph{sviluppo}: serve a misurare e a scegliere, non è un test
+privato dell'istruttore. Le conclusioni finali andranno quindi etichettate
+come risultati su development set finché non viene fornito un test tenuto
+nascosto.
+
+\begin{avviso}
+\textbf{Perché non si tocca nulla.} Cambiare i byte della validation, il
+tokenizer, l'allineamento dei target, la normalizzazione della loss o i
+prompt del benchmark renderebbe i numeri non confrontabili con il riferimento
+3.0082439556717873. Questa regola non è burocrazia: è la condizione perché
+un risultato negativo o positivo significhi qualcosa.
+\end{avviso}
+
+\subsection{I track e la scelta del Track E}
+
+\begin{table}[H]
+\centering
+\small
+\caption{I sei track della challenge.}
+\label{tab:track}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}C{0.9cm}L{4.9cm}L{2.6cm}X@{}}
+\toprule
+\textbf{Track} & \textbf{Domanda} & \textbf{Partenza} & \textbf{Risultato primario} \\
+\midrule
+A & Modello migliore a parità di token? & random & CE di validazione più bassa a 2.999.910.400 token \\
+B & Raggiungere la qualità con meno token? & random & token necessari per CE $\leq 3.0082439556717873$ \\
+C & Raggiungere la qualità prima su una 3090? & random & tempo trascorso fino allo stesso target \\
+D & Dati/miscela/ordine migliori? & random & obiettivo A/B/C dichiarato, ricetta controllata \\
+E & Istruire il modello 50B? & checkpoint 50B & qualità instruction-following + capacità trattenuta \\
+F & Modello italiano utile? & 50B o 3B & qualità italiana, efficienza, retention inglese \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Il progetto ha scelto il Track E per tre ragioni. Primo, il checkpoint 50B è
+già disponibile e verificato: non serve spendere 50 miliardi di token per
+avere un modello di partenza ragionevole. Secondo, il compito NL$\rightarrow$Bash
+ha una metrica funzionale eseguibile (iCaLFA), non solo una loss: possiamo
+chiedere ``il comando funziona?'' invece di ``la stringa è simile?''. Terzo,
+la domanda è \emph{data-centric}: a parità di token di risposta, la qualità
+dei dati conta? È una domanda piccola, controllabile con pochi GPU-hour, e
+il risultato negativo è comunque informativo.
+
+\subsection{Il checkpoint 50B e la lineage}
+
+Il checkpoint di partenza è \file{baselines/50b/final\_l3\_mix.pt}:
+1.407.273.863 byte, SHA256
+\code{957249a427b31e4237063cdc70d789551da6971c3da106a27a8c623d043a7898},
+step interno 305174 (i metadati di valutazione riportano 305175: è una
+differenza di etichetta, non di pesi), budget dichiarato 49.999.872.000
+token. La sua CE sul protocollo congelato è 2.799718, la perplessità 16.44.
+Sui quattro benchmark di retention: HellaSwag acc\_norm 39.23, PIQA acc
+67.95, ARC-Easy acc 58.38, ARC-Challenge acc\_norm 27.65.
+
+Il trainer SFT carica \textbf{solo i pesi}. Non ripristina l'ottimizzatore,
+lo scheduler, il loader o lo stato RNG del pretraining. Costruisce un nuovo
+MuonAdamW, una nuova schedule di warmup/decay e un nuovo loader. Questo è
+deliberato: l'adattamento è una nuova fase, non la continuazione mascherata
+del pretraining. La lineage è registrata nei checkpoint e nei manifest:
+base hash, token ereditati, dataset manifest, tokenizer, architettura.
+
+\subsection{La domanda di ricerca, l'ipotesi e i criteri}
+
+La domanda operativa è:
+
+\begin{quote}
+\emph{A parità di token di risposta supervisionati (circa 489.884), un
+insieme NL2Bash/ALFA curato produce un assistente NL$\rightarrow$Bash
+funzionalmente migliore di un campione casuale dello stesso pool pulito?}
+\end{quote}
+
+L'ipotesi meccanicistica è che la curatela rimuova comandi malformati, troppo
+lunghi, con placeholder o con utility sovrarappresentate (in particolare
+\code{find}), e che questo si traduca in comandi più spesso eseguibili e
+corretti. Il trattamento non è un singolo filtro: è un \emph{bundle} di
+filtri. Questo è un punto critico, perché un effetto del bundle non dice
+quale filtro lo produce.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Criteri di successo e falsificatori dichiarati nel proposal
+retroattivo.}
+\label{tab:criteri}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}L{4.2cm}X@{}}
+\toprule
+\textbf{Esito} & \textbf{Criterio} \\
+\midrule
+Successo & Il curato batte il controllo sull'accuratezza funzionale ALFA
+oltre il rumore, con McNemar esatto a due code sui task comuni; il guadagno
+non è confinato a NL2Bash o alla loss; non c'è un calo materiale di
+retention. \\
+Falsificatore 1 & Nessun guadagno ALFA. \\
+Falsificatore 2 & Guadagno solo su NL2Bash o solo sulla loss. \\
+Falsificatore 3 & Calo materiale di retention. \\
+Falsificatore 4 & Il guadagno sparisce controllando lunghezza, numero di
+esempi o mix di utility. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{notabene}
+Il documento \file{docs/sft/PROPOSAL.md} è \textbf{retroattivo}: è stato
+scritto il 29 novembre 2026, dopo che tutti i run erano già stati eseguiti.
+Dichiara esplicitamente di non essere una preregistrazione. Va letto come
+una ricostruzione trasparente del disegno, non come una prova che le ipotesi
+fossero fissate prima. Il confronto principale curato--controllo era però
+già il confronto previsto dal lavoro sperimentale; fattoriale ed ensemble
+sono dichiarati post-hoc.
+\end{notabene}
+
+\subsection{Perché un risultato negativo è accettabile}
+
+La challenge valuta validità sperimentale, correttezza implementativa,
+analisi e riproducibilità. Un risultato negativo controllato vale più di un
+guadagno non controllato. In questo progetto il risultato principale è
+negativo/inconclusivo per la curatela, ma il sistema costruito permette di
+dire \emph{perché}: il controllo è igualmente capace, la curatela cambia la
+distribuzione delle utility e della lunghezza, e il vantaggio funzionale non
+compare. Il fattoriale aggiunge che nessun componente singolo è un vincente
+globale. Questa è l'informazione che il report deve difendere.
+
+% ============================================================================
+% ARCHITETTURA DEL SISTEMA
+% ============================================================================
+\clearpage
+\section{Architettura del sistema e mappa del repository}
+\label{sec:architettura}
+
+\begin{inbreve}
+Il sistema è una catena di sei stadi: fonti grezze $\rightarrow$ pipeline
+dati $\rightarrow$ split congelati $\rightarrow$ trainer SFT $\rightarrow$
+checkpoint $\rightarrow$ pipeline di valutazione $\rightarrow$ record e
+report. Ogni stadio ha un contratto verificabile (hash, manifest, test) e
+scrive artefatti in una directory separata. Il codice sta nel repository; i
+dati processati, le run e i checkpoint sono volutamente fuori dal controllo
+di versione.
+\end{inbreve}
+
+\subsection{Vista d'insieme}
+
+La figura \ref{fig:flusso} mostra il flusso end-to-end. Le frecce piene sono
+dati o artefatti; le frecce tratteggiate sono configurazioni o riferimenti
+congelati. La pipeline è pensata per essere rieseguita da zero: le fonti sono
+bloccate per revisione e hash, la pipeline ricostruisce gli split, il trainer
+legge solo gli split prodotti e la valutazione legge solo checkpoint e split
+congelati.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  node distance=0.55cm and 0.65cm,
+  box/.style={draw=mpblue!70, fill=mplightblue, rounded corners=1.5mm,
+    align=center, font=\scriptsize, inner sep=3pt, minimum height=0.95cm},
+  frozen/.style={draw=mpgray!70, fill=mplightgray, rounded corners=1.5mm,
+    align=center, font=\scriptsize, inner sep=3pt, minimum height=0.9cm},
+  outbox/.style={draw=mpgreen!70, fill=mplightgreen, rounded corners=1.5mm,
+    align=center, font=\scriptsize, inner sep=3pt, minimum height=0.9cm},
+  arr/.style={-{Latex[length=2mm]}, thick, color=mpblue!80},
+  darr/.style={-{Latex[length=2mm]}, dashed, color=mpgray}
+]
+\node[frozen] (src) {Fonti grezze\\NL2Bash, ALFA\\hash bloccati};
+\node[box, right=of src] (prep) {\code{prepare\_nl2bash\_data.py}\\download, build, analyze};
+\node[outbox, right=of prep] (splits) {Split processati\\\code{train\_curated}\\ecc.};
+\node[box, right=of splits] (train) {\code{train\_sft.py}\\assistant-only SFT};
+\node[outbox, right=of train] (ckpt) {Checkpoint\\\code{best\_dev.pt}\\\code{last\_state.pt}};
+\node[box, below=1.0cm of ckpt] (eval) {\code{eval\_nl2bash}\\generation, iCaLFA,\\classic, CE, retention};
+\node[outbox, left=of eval] (res) {Record\\JSON / JSONL\\\code{docs/sft/}};
+\node[frozen, left=of res] (frozen) {Protocollo\\congelato\\tokenizer, val};
+\node[box, left=of frozen] (report) {Report\\\code{docs/sft/report.md}\\\code{docs/report/}};
+\draw[arr] (src) -- (prep);
+\draw[arr] (prep) -- (splits);
+\draw[arr] (splits) -- (train);
+\draw[arr] (train) -- (ckpt);
+\draw[arr] (ckpt) -- (eval);
+\draw[arr] (eval) -- (res);
+\draw[arr] (res) -- (report);
+\draw[darr] (frozen) -- (eval);
+\draw[darr] (frozen) |- (splits);
+\end{tikzpicture}%
+}
+\caption{Flusso end-to-end. Il rettangolo grigio indica un riferimento
+congelato; il verde un artefatto prodotto.}
+\label{fig:flusso}
+\end{figure}
+
+\subsection{Mappa delle directory}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Directory principali e ruolo.}
+\label{tab:dir}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}L{4.1cm}L{1.7cm}X@{}}
+\toprule
+\textbf{Percorso} & \textbf{Tracciato} & \textbf{Contenuto} \\
+\midrule
+\file{baselines/} & sì & Riferimenti congelati: validation, tokenizer, checkpoint 3B/50B, evidenze. Immutabile. \\
+\file{data/nl2bash/raw/} & no & Fonti grezze scaricate (zip, CSV, \code{all.nl}/\code{all.cm}). \\
+\file{data/nl2bash/processed/} & no & Split JSONL, manifest, hash. Rigenerabili. \\
+\file{data\_pipeline/} & sì & Codice di download, splitting, decontaminazione, chat template, analisi. \\
+\file{eval\_nl2bash/} & sì & Generazione, scorer iCaLFA, metriche classiche, CE, retention, report, calibrazione. \\
+\file{runs/} & no & Run di training e valutazione, checkpoint, cache. 13 GB nel checkout locale. \\
+\file{docs/sft/} & sì & Report IEEE, ledger, proposal, risultati fattoriali, ensemble, audit. \\
+\file{docs/data/nl2bash/} & sì & Report dati, provenance, analisi, maschere, plot. \\
+\file{docs/report/} & sì & Questo rapporto e il PDF compilato. \\
+\file{scripts/} & sì & Launcher, valutazione loss/benchmark, download, verifica, analisi fattoriale. \\
+\file{tests/} & sì & Test CPU del progetto (dati, SFT, viewer, artefatti). \\
+\file{presentation/} & sì & Slide della challenge (PDF/PPTX). \\
+\file{templates/} & sì & Template di proposal, report e \code{result.json}. \\
+\file{viewer*.py}, \file{app\_pages/} & sì & Viewer Streamlit read-only per i dati. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{I componenti software}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Componenti principali e responsabilità. I moduli senza prefisso
+stanno nella directory indicata dalla colonna ``Area''.}
+\label{tab:componenti}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}L{2.1cm}L{4.0cm}X@{}}
+\toprule
+\textbf{Area} & \textbf{Modulo} & \textbf{Responsabilità} \\
+\midrule
+Modello & \file{model.py} & MiniPLE v2: attenzione GQA globale/locale, PLE, sink, loss a vocabolario pieno o campionata, forward con cache. \\
+Modello & \file{muon.py} & MuonAdamW: Muon per matrici 2D, AdamW ausiliario, Newton--Schulz, bucket di forma. \\
+Training & \file{train.py} & Pretraining: loader memmap, miscela L2/QA/style, schedule WSD, validazione, checkpoint. \\
+Training & \file{train_sft.py} & SFT assistant-only: maschera, shift, accumulo pesato, valutazione dev, checkpoint e resume. \\
+Dati & \file{sources.py} & Fonti, revisioni, URL, hash, licenze. \\
+Dati & \file{decontaminate.py} & Normalizzazione, match esatti e near-duplicate, dedup. \\
+Dati & \file{eval_exclusion.py} & Indice character n-gram per la barriera di valutazione. \\
+Dati & \file{chat.py} & Template di chat, token speciali, encode, maschera. \\
+Valutazione & \file{generate_predictions.py} & Generazione greedy da checkpoint base o SFT. \\
+Valutazione & \file{icalfa_scorer.py} & Scoring funzionale in Docker, giudici embed/TF-IDF, cache, errori. \\
+Valutazione & \file{classic_metrics.py} & Exact, template (bashlint), sintassi. \\
+Valutazione & \file{masked_loss.py}, \file{val_loss.py} & CE assistant-only su split congelati. \\
+Valutazione & \file{report.py} & Report a due bracci, McNemar, bootstrap, tabelle. \\
+Valutazione & \file{human_calibration.py} & Campionamento stratificato, etichettatura cieca, analisi. \\
+Valutazione & \file{chat_infer.py} & Inferenza libera con il prompt SFT esatto. \\
+Script & \file{train_sft.sh} & Launcher SFT; inoltra solo \code{--resume}. \\
+Script & \file{analyze_factorial.py} & Contrasti, interazione, CI bootstrap, plot. \\
+Script & \file{ensemble_selector.py} & Selezione di candidati senza etichette. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Il flusso operativo}
+
+Un ciclo completo, in ordine, è il seguente. I comandi sono esempi
+\emph{strutturali}: gli argomenti esatti dei run sono registrati in
+\file{run\_config.json}, non nella documentazione.
+
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Preparazione.} Scaricare le fonti, costruire gli split,
+        generare i report dati. La pipeline scrive
+        \file{split\_manifest.json} e i JSONL.
+  \item \textbf{Verifica.} Controllare gli hash delle split e dei riferimenti
+        con \file{scripts/verify\_artifacts.py} e i test CPU.
+  \item \textbf{Addestramento.} Lanciare \file{scripts/train\_sft.sh} con lo
+        split scelto. Il trainer scrive \file{run\_config.json},
+        \file{dataset\_manifest.json}, \file{metrics.jsonl}, checkpoint.
+  \item \textbf{Valutazione.} Eseguire \file{eval\_nl2bash/run\_all.sh} per
+        ogni checkpoint: generazione, iCaLFA, metriche classiche, CE,
+        retention.
+  \item \textbf{Report.} Unire i due bracci con \file{eval\_nl2bash.report},
+        produrre JSON/Markdown, poi aggiornare il report scientifico.
+\end{enumerate}
+
+\begin{lstlisting}[caption={Scheletro dei comandi (esempio, non l'argv esatto dei run).},label={lst:comandi}]
+# 1. dati
+python prepare_nl2bash_data.py download --raw-dir data/nl2bash/raw
+python prepare_nl2bash_data.py build --raw-dir data/nl2bash/raw \
+  --out-dir data/nl2bash/processed --reports-dir docs/data/nl2bash
+python prepare_nl2bash_data.py analyze
+
+# 2. test e riferimenti
+python scripts/check_starter.py
+python scripts/verify_artifacts.py --checkpoints none
+
+# 3. training (il launcher inoltra solo --resume)
+bash scripts/train_sft.sh
+
+# 4. valutazione di un checkpoint
+bash eval_nl2bash/run_all.sh sft runs/sft_curated_full/best_dev.pt \
+  runs/eval_nl2bash/curated ../nl2bash_ext data/nl2bash/processed
+
+# 5. report a due bracci
+python -m eval_nl2bash.report \
+  --base-dir runs/eval_nl2bash/base \
+  --sft-dir runs/eval_nl2bash/curated \
+  --out-dir runs/eval_nl2bash/report_curated
+\end{lstlisting}
+
+\subsection{Che cosa è versionato e che cosa no}
+
+Il repository versiona codice, documentazione, riferimenti congelati e i
+JSON di sintesi. Non versiona i dati grezzi, gli split processati, le run e i
+checkpoint. Questa scelta tiene il repository leggero e evita di committare
+gigabyte di artefatti, ma ha una conseguenza: un revisore che clona il
+repository non può ricalcolare i numeri senza rigenerare i dati o scaricare i
+checkpoint. La documentazione deve quindi essere esplicita su questo punto, e
+i manifest devono permettere di verificare che i dati rigenerati siano gli
+stessi.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Artefatti tracciati e non tracciati.}
+\label{tab:tracciati}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}L{5.0cm}L{1.7cm}X@{}}
+\toprule
+\textbf{Artefatto} & \textbf{In git} & \textbf{Note} \\
+\midrule
+Codice, test, script & sì & Tutto il codice sorgente. \\
+Documentazione, report, ledger & sì & Inclusi i JSON di sintesi. \\
+Riferimenti congelati & sì & \file{baselines/validation}, manifest, evidenze. \\
+Split processati & no & Rigenerabili da fonti bloccate. \\
+Dati grezzi & no & Scaricabili con hash. \\
+Checkpoint SFT & no & 586 MB per checkpoint; 1.4 GB per stato completo. \\
+Run e cache di valutazione & no & 13 GB nel checkout locale; i JSON di sintesi sono in \file{docs/}. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{I principi di progettazione}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Principi e implementazione.}
+\label{tab:principi}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}L{3.7cm}X@{}}
+\toprule
+\textbf{Principio} & \textbf{Come è implementato} \\
+\midrule
+Un fattore alla volta & Il confronto principale cambia solo l'insieme di
+addestramento; iperparametri, seed, base e protocollo restano fissi. \\
+Protocollo congelato & Tokenizer, validation, definizione di CE e prompt di
+valutazione non cambiano mai. \\
+Nessuna contaminazione & Barriera di valutazione, decontaminazione stretta,
+dedup e audit indipendente. \\
+Contabilità onesta & Token consumati, token rigiocati, esempi ripetuti e
+parametri sono registrati separatamente. \\
+Fallire presto & Hash, manifest, architettura e posizione del loader sono
+verificati prima di addestrare o riprendere. \\
+Scritture atomiche & Checkpoint e JSON sono scritti su file temporaneo e poi
+rinominati; un crash non lascia file mezzi scritti. \\
+Ripresa compatibile & Il resume rifiuta basi, dati, tokenizer, schedule o
+geometrie diverse. \\
+Separazione degli artefatti & \file{runs/} e \file{data/} fuori da git;
+\file{docs/} dentro. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{notabene}
+Il file \file{scripts/train\_sft.sh} \textbf{non inventa} flag: inoltra solo
+\code{--resume}. Tutti gli altri parametri sono variabili d'ambiente o
+default del trainer. questa scelta evita che un launcher ``comodo'' cambi
+silenziosamente la ricetta. Se serve una nuova opzione, va aggiunta al
+parser, documentata e testata.
+\end{notabene}
+
+% ============================================================================
+% DATI
+% ============================================================================
+\clearpage
+\section{I dati: da due corpus a quattro bracci di addestramento}
+\label{sec:dati}
+
+\begin{inbreve}
+Il dataset non è ``NL2Bash'' né ``ALFA'': è un pool unificato di 48.729
+esempi, ripulito in tre barriere successive fino a 35.661 esempi, da cui
+derivano un braccio curato (27.899), un controllo appaiato per token
+(24.777) e due bracci fattoriali (25.620 e 26.877). Ogni passaggio è
+registrato con conteggi e hash. La cosa più importante da capire è che la
+curatela non cambia solo la ``qualità'': cambia anche il numero di esempi,
+la lunghezza media dei comandi e il mix di utility. Questo è il confondente
+principale del confronto.
+\end{inbreve}
+
+\subsection{Le fonti e le revisioni bloccate}
+
+Il progetto usa due corpus pubblici. NL2Bash è il corpus storico di comandi
+Bash annotati in inglese; InterCode-ALFA è una versione del corpus ALFA
+adattata al formato di InterCode, con 300 task di test. Le fonti sono
+bloccate per revisione e hash perché un ``download latest'' renderebbe i
+numeri non riproducibili.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Fonti dati, revisioni e hash.}
+\label{tab:fonti}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}L{3.4cm}L{3.4cm}L{1.6cm}X@{}}
+\toprule
+\textbf{Fonte} & \textbf{Riferimento} & \textbf{Dimensione} & \textbf{Ruolo} \\
+\midrule
+NL2Bash split ufficiale & zip ufficiale, SHA256 \texttt{1f84e2b2\ldots409a40} & 278.469 B & 8.090 train, 609 dev, 606 test \\
+NL2Bash raw & \texttt{TellinaTool/\allowbreak nl2bash@\allowbreak d6b9f5bd} & 12.607 righe & \code{all.nl} 1.032.340 B, \code{all.cm} 575.091 B \\
+NL2SH-ALFA train & \texttt{westenfelder/\allowbreak NL2SH-ALFA@\allowbreak aa717c64} & 4.913.406 B & 40.639 righe \\
+NL2SH-ALFA test & stessa revisione & 49.434 B & 300 righe, content hash \texttt{fba60f51\ldots0f8510} \\
+Tokenizer & fornito dalla challenge & --- & congelato, SHA256 \texttt{78025606\ldots2e104272} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+La revisione di ALFA merita una nota. Il repository NL2SH-ALFA ha revisioni
+successive che modificano cinque righe del test. La revisione
+\code{aa717c64} è stata scelta perché il suo test è byte-identico ai 300
+task di iCaLFA 0.3.6 usati dal giudice funzionale. Usare una revisione più
+recente avrebbe introdotto cinque task diversi da quelli che il giudice
+considera: un disallineamento silenzioso tra dati e metrica. La scelta è
+quindi deliberata e documentata, non un ritardo di aggiornamento.
+
+Le licenze sono compatibili con l'uso di ricerca: dati NL2Bash MIT,
+repository NL2Bash GPL-3.0, NL2SH-ALFA MIT. I file grezzi non sono
+ridistribuiti nel repository; la pipeline li scarica e verifica l'hash.
+
+\subsection{Normalizzazione}
+
+La normalizzazione ha due scopi: rendere confrontabili stringhe che
+differiscono per maiuscole, spazi o punteggiatura, e alimentare l'indice di
+near-duplicate. Non è una riscrittura creativa del comando. Le operazioni
+principali sono:
+
+\begin{itemize}[leftmargin=1.5em]
+  \item normalizzazione Unicode NFKC e minuscole;
+  \item collasso degli spazi e rimozione degli spazi ai bordi;
+  \item rimozione di punteggiatura terminale e di quote/backtick esterni;
+  \item per i comandi, rimozione di \code{sudo} e di prefissi di prompt;
+  \item per i prompt, rimozione di formule di cortesia e di articoli
+        iniziali solo nella chiave di confronto, non nel testo addestrato.
+\end{itemize}
+
+La distinzione è importante: la normalizzazione produce una \emph{chiave}
+per il matching e la deduplicazione; il testo che il modello vede resta
+quello del corpus, con il template di chat. Se la normalizzazione cambiasse
+il comando target, la metrica exact sarebbe misura di una cosa diversa da
+quella che il modello impara.
+
+\subsection{Le tre barriere di decontaminazione}
+
+La pipeline applica tre barriere in serie. Ogni barriera è conservativa:
+preferisce rimuovere un esempio potenzialmente contaminato piuttosto che
+lasciarlo nel training. Il costo è una perdita di dati; il beneficio è che
+il test non è ``visto'' durante l'addestramento.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Imbuto della decontaminazione.}
+\label{tab:imbuto}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}L{5.2cm}rL{3.4cm}X@{}}
+\toprule
+\textbf{Stadio} & \textbf{Righe} & \textbf{Rimosse} & \textbf{Motivo} \\
+\midrule
+Pool grezzo & 48.729 & --- & 8.090 + 40.639 \\
+Dopo barriera di valutazione & 41.835 & 6.894 & match con validation/dev/test o con ID esclusi \\
+Dopo decontaminazione stretta & 40.386 & 1.449 & prompt/comandi identici o near-duplicate dei test \\
+Dopo dedup esatta & 35.661 & 4.725 & coppie (prompt, comando) duplicate \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Barriera di valutazione.} La prima barriera protegge la
+validation congelata, il dev e i test. Usa un indice di character 3-gram
+con soglia di Jaccard 0.7, più match esatti sugli ID. Le rimozioni sono
+1.000 ID di validation, 1.849 ID ALFA esclusi, 152 comandi esatti, 892
+prompt esatti, 1.057 comandi near-duplicate e 1.944 prompt near-duplicate.
+Il conteggio ``1.000 + 1.849'' non è una somma di esempi unici: un esempio
+può colpire più criteri, e la pipeline tiene traccia dell'insieme unione.
+
+\paragraph{Decontaminazione stretta.} La seconda barriera confronta il pool
+con i test finali usando soglie più alte: similarità dei prompt 0.80,
+similarità dei comandi 0.90, rapporto di lunghezza 0.70. Rimuove 881 prompt
+identici, 433 prompt near-duplicate, 31 comandi identici e 104 comandi
+near-duplicate. Il rapporto di lunghezza evita che un comando molto corto
+sia considerato near-duplicate di un comando lungo solo perché ne condivide
+un frammento.
+
+\paragraph{Deduplicazione.} La terza barriera rimuove le coppie esatte
+(prompt normalizzato, comando normalizzato) duplicate. Sono 4.725, in gran
+parte dovute alla sovrapposizione tra lo split ufficiale NL2Bash e il file
+\code{all.nl}/\code{all.cm}. In caso di conflitto, la pipeline preferisce la
+riga NL2Bash, che è la fonte primaria del corpus.
+
+\paragraph{Il dev.} Il dev segue lo stesso trattamento ma con numeri più
+piccoli: 609 righe iniziali, 47 rimosse dalla barriera di valutazione, 36
+dalla decontaminazione stretta, 526 finali. Il dev non è ``pulito'' contro
+i test nel senso stretto: è un insieme di sviluppo, e la sua vicinanza ai
+test è misurata dall'audit (Sezione~\ref{subsec:audit}). Questo è un limite
+noto, non un errore nascosto.
+
+\begin{avviso}
+\textbf{Le trappole di contaminazione non finiscono qui.} NL2Bash e ALFA
+non sono indipendenti: 8 righe del test NL2Bash toccano ALFA (2 prompt, 4
+comandi, 1 coppia esatta). Inoltre il test ALFA è incluso nel test NL2Bash
+storico? No: la sovrapposizione è parziale e riguarda 8 righe. La
+conseguenza è che i due test non vanno trattati come due repliche
+indipendenti dello stesso fenomeno. I risultati NL2Bash sono secondari
+proprio per questo.
+\end{avviso}
+
+\subsection{Gli split finali}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Split finali. Input e assistant sono token pre-shift; il trainer
+toglie un token di input per esempio dopo lo shift. Hash completi in
+Appendice~\ref{app:hash}.}
+\label{tab:splits}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}L{3.9cm}rrrL{2.5cm}@{}}
+\toprule
+\textbf{Split} & \textbf{Righe} & \textbf{Input} & \textbf{Assistant} & \textbf{SHA256 (inizio)} \\
+\midrule
+\file{dev} & 526 & 27.219 & 10.654 & \texttt{254d76d4\ldots} \\
+\file{test_alfa} & 300 & 15.023 & 6.299 & \texttt{164f3fd2\ldots} \\
+\file{test_nl2bash} & 606 & 31.281 & 12.373 & \texttt{9b3d8f5f\ldots} \\
+\file{train_clean} & 35.661 & 1.726.707 & 705.256 & \texttt{d029a20e\ldots} \\
+\file{train_curated} & 27.899 & 1.214.629 & 489.884 & \texttt{bfe0b11e\ldots} \\
+\file{train_control} & 24.777 & 1.198.646 & 489.875 & \texttt{08cea97c\ldots} \\
+\file{train_nl2bash_only} & 6.582 & 334.298 & 129.670 & \texttt{e76b4246\ldots} \\
+\file{train_alfa_only} & 29.079 & 1.392.409 & 575.586 & \texttt{cb519207\ldots} \\
+\file{train_clean_lenient} & 35.749 & 1.731.308 & 707.250 & \texttt{5fc4b399\ldots} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+La differenza tra \file{train_clean} e \file{train_clean_lenient} è
+istruttiva: 88 righe e 1.994 token di risposta separano la versione stretta
+da quella larga. La versione larga esiste per analisi di sensibilità, non è
+usata nei run principali. Se un risultato dipendesse da quelle 88 righe,
+sarebbe fragile; il fatto che non dipenda è una buona notizia.
+
+\subsection{La ricetta curata}
+
+La curatela è un bundle di cinque filtri. La tabella
+\ref{tab:curatela} mostra quante righe rimuove ciascuno. I conteggi non
+sommano a 7.762 perché un esempio può violare più filtri; la pipeline
+registra il primo motivo di scarto.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Filtri della curatela e righe rimosse da \texttt{train\_clean}.}
+\label{tab:curatela}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}L{4.8cm}rX@{}}
+\toprule
+\textbf{Filtro} & \textbf{Rimosse} & \textbf{Perché} \\
+\midrule
+Comando non valido (bashlex) & 128 & Un target sintatticamente invalido insegna a produrre comandi invalidi. \\
+Placeholder nel comando & 5 & \code{<file>}, \code{XXX} e simili non sono comandi eseguibili. \\
+Comando troppo lungo ($>121$ caratteri) & 349 & La coda lunga consuma token senza insegnare pattern utili. \\
+Prompt troppo lungo ($>211$ caratteri) & 314 & Prompt lunghi sono spesso descrizioni generiche, non istruzioni NL$\rightarrow$Bash. \\
+Cap per utility (find) & 6.966 & \code{find} è sovrarappresentato; il cap è 2.000 righe per utility. \\
+\midrule
+Totale rimosse & 7.762 & 128 + 5 + 349 + 314 + 6.966 \\
+Righe eleggibili prima del cap & 34.865 & 27.899 + 6.966 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Il cap per utility è il filtro più aggressivo e il più discusso. Nel pool
+pulito ci sono 8.966 righe eleggibili con \code{find} come utility
+principale; il cap ne tiene 2.000, scelte in ordine SHA stabile. Senza cap,
+\code{find} dominerebbe il training e il modello diventerebbe bravo a
+produrre \code{find} anche quando la richiesta riguarda \code{sed} o
+\code{awk}. Il cap non è ``qualità'' nel senso di correttezza: è controllo
+della distribuzione. Questo è il motivo per cui il fattoriale separa
+\emph{filtri di qualità} e \emph{cap per utility}: sono due ipotesi diverse.
+
+Dopo la curatela, il braccio curato ha 27.899 righe, con una media di 17.56
+token di risposta e un massimo di 93. Il controllo ha una media di 19.77 e
+un massimo di 198. La curatela quindi accorcia i comandi, oltre a
+rimuoverne alcuni. Un modello addestrato su comandi più corti può sembrare
+migliore su exact match senza essere migliore funzionalmente: è un
+confondente da tenere presente.
+
+\subsection{Il controllo appaiato per token}
+
+Il controllo non è un ``campione casuale'' nel senso di \code{random.Random}.
+È un campione deterministico in ordine di hash stabile, con seed 1337, che
+accumula righe finché il numero di token di risposta raggiunge 489.884.
+Il risultato è 24.777 righe e 489.875 token: 9 token in meno del target,
+perché l'ultima riga supererebbe il budget. La differenza è trascurabile
+rispetto al totale (0.002\%), ma va dichiarata.
+
+\begin{notabene}
+Il controllo è appaiato per \textbf{token di risposta}, non per numero di
+esempi, lunghezza o mix di utility. Poiché i comandi del controllo sono in
+media più lunghi, il controllo ha meno esempi (24.777 contro 27.899) e
+vede più token di prompt. Un confronto ``a parità di token di risposta'' è
+il compromesso giusto per confrontare il costo di supervisione, ma non
+isola l'effetto della qualità da quello della lunghezza e del numero di
+esempi. Il fattoriale e l'analisi delle utility servono proprio a
+esplorare questa ambiguità.
+\end{notabene}
+
+\subsection{I quattro bracci del fattoriale}
+
+Il fattoriale $2\times2$ incrocia due fattori: i filtri di qualità
+(syntax, placeholder, lunghezza, newline) e il cap per utility. I quattro
+bracci sono costruiti da \file{scripts/make_factorial_splits.py}, che prima
+riproduce esattamente gli ID e l'hash del curato, poi rimuove o aggiunge i
+fattori. Questo garantisce che il braccio $(1,1)$ sia il curato già usato
+nel confronto principale, non una sua approssimazione.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Bracci fattoriali. Il target è 489.884 token di risposta; i
+residui sono la differenza dal target.}
+\label{tab:bracci}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}L{2.2cm}ccrrrr@{}}
+\toprule
+\textbf{Braccio} & \textbf{Qualità} & \textbf{Cap} & \textbf{Righe} & \textbf{Input} & \textbf{Assistant} & \textbf{Residuo} \\
+\midrule
+Controllo & 0 & 0 & 24.777 & 1.173.869 & 489.875 & $-9$ \\
+Cap-only & 0 & 1 & 26.877 & 1.174.530 & 489.873 & $-11$ \\
+Quality-only & 1 & 0 & 25.620 & 1.182.896 & 489.857 & $-27$ \\
+Curato & 1 & 1 & 27.899 & 1.186.730 & 489.884 & $0$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+I bracci non sono perfettamente appaiati per token: i residui vanno da
+$-27$ a $0$. Sono l'ordine di grandezza di 0.005\%, ma in un'analisi
+rigorosa vanno riportati. La ragione dei residui è che il campionamento
+aggiunge righe intere, non frazioni di riga.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Composizione per fonte dei quattro bracci.}
+\label{tab:mixture}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\textbf{Braccio} & \textbf{ALFA} & \textbf{NL2Bash} & \textbf{Totale} \\
+\midrule
+\file{train_clean} & 29.079 & 6.582 & 35.661 \\
+Curato & 24.611 & 3.288 & 27.899 \\
+Controllo & 20.220 & 4.557 & 24.777 \\
+Quality-only & 20.863 & 4.757 & 25.620 \\
+Cap-only & 23.713 & 3.164 & 26.877 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{avviso}
+\textbf{Un metadato sbagliato.} I file \file{result_curated.json} e
+\file{result_control.json} contengono una nota che descrive il training come
+``100\% NL2SH-ALFA train''. È falso: la tabella~\ref{tab:mixture} mostra che
+il curato ha 3.288 righe NL2Bash e il controllo 4.557. La nota è un residuo
+di una versione precedente della pipeline e va corretta prima della
+submission. Non cambia i numeri, ma cambia la descrizione del dataset, e
+una descrizione sbagliata è un problema di riproducibilità.
+\end{avviso}
+
+I bracci fattoriali contengono anche righe malformate che la curatela
+rimuove: il controllo ha 4 placeholder e 82 comandi sintatticamente invalidi;
+il cap-only 5 e 115; il quality-only e il curato 0 e 0. Questo è atteso: il
+fattore ``qualità'' è esattamente ciò che rimuove quelle righe. Il lettore
+non deve interpretare la presenza di righe malformate come un bug: è il
+trattamento sperimentale.
+
+\subsection{Il template di chat e la maschera di loss}
+
+Il modello base non ha token di chat. La challenge fornisce un tokenizer con
+cinque token speciali aggiunti in coda al vocabolario; il template è:
+
+\begin{lstlisting}[caption={Template di chat per il training e la valutazione SFT.},label={lst:template}]
+<|bos|><|user_start|>Write a bash command for: {NL}<|user_end|><|assistant_start|>{BASH}<|assistant_end|>
+\end{lstlisting}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Token speciali e maschera.}
+\label{tab:token}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}llc@{}}
+\toprule
+\textbf{Token} & \textbf{ID} & \textbf{Loss} \\
+\midrule
+\code{<|bos|>} & 32759 & 0 \\
+\code{<|user_start|>} & 32760 & 0 \\
+\code{<|user_end|>} & 32761 & 0 \\
+\code{<|assistant_start|>} & 32762 & 0 \\
+\code{<|assistant_end|>} & 32763 & 1 \\
+Token del comando & --- & 1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La maschera vale 1 solo sui token del comando e sul token di fine
+assistente. Il prompt, i token di ruolo e il padding valgono 0. Il trainer
+fa lo shift una volta sola:
+
+\[
+x = \text{input\_ids}[:-1], \qquad
+y = \text{labels}[1:], \qquad
+m = \text{loss\_mask}[1:].
+\]
+
+La loss è la media pesata per token delle posizioni con $m=1$. Il padding a
+destra usa BOS in input e $-1$ nelle label; la maschera esclude comunque
+quelle posizioni. Non c'è packing: ogni esempio è una sequenza separata, e
+l'attenzione non attraversa il bordo tra esempi.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Controlli di maschera su tre esempi ALFA. ``Content'' è il numero
+di token del comando; ``loss'' include anche \texttt{<|assistant\_end|>}.}
+\label{tab:maschere}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Esempio} & \textbf{Content} & \textbf{Loss} & \textbf{Primo target} & \textbf{Ultimo target} \\
+\midrule
+\code{alfa:train:000001} & 28 & 29 & 892 & 32763 \\
+\code{alfa:train:000004} & 7 & 8 & 463 & 32763 \\
+\code{alfa:train:000007} & 1 & 2 & 15261 & 32763 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Perché assistant-only? Perché vogliamo che il modello impari a produrre il
+comando, non a riprodurre l'istruzione. Se addestrassimo anche sul prompt,
+la loss sarebbe dominata da testo che a inferenza è già dato, e il modello
+potrebbe diventare bravo a copiare l'istruzione invece di eseguirla. La
+maschera concentra la capacità sui token che contano. Il modello vede
+comunque il prompt tramite l'attenzione: non è una perdita di informazione,
+è una scelta di supervisione.
+
+\subsection{L'audit indipendente}
+\label{subsec:audit}
+
+La decontaminazione della pipeline è lessicale e automatica. Per non
+fidarsi solo di se stessa, il progetto esegue un audit indipendente: un
+secondo codice calcola la similarità character 3-gram con soglia 0.7 tra
+ogni split di training e i test/dev, e riporta righe e task toccati. I match
+esatti sono zero per costruzione; l'audit cerca i near-duplicate residui.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Audit indipendente: righe/task con similarità $\geq 0.7$ verso i
+test. ``Task'' è il numero di task distinti toccati.}
+\label{tab:audit}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}L{2.7cm}rrrrrr@{}}
+\toprule
+\textbf{Split} & \multicolumn{2}{c}{\textbf{ALFA}} & \multicolumn{2}{c}{\textbf{NL2Bash}} & \multicolumn{2}{c}{\textbf{Dev}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+ & righe & task & righe & task & righe & task \\
+\midrule
+\file{train_clean} & 25 & 19 & 275 & 175 & 241 & 128 \\
+Curato & 5 & 5 & 117 & 103 & 92 & 73 \\
+Controllo & 13 & 11 & 188 & 142 & 166 & 100 \\
+Quality-only & 13 & 11 & 199 & 145 & 174 & 103 \\
+Cap-only & 5 & 5 & 111 & 96 & 87 & 68 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+L'unione dei bracci principali tocca 12 task ALFA, 155 task NL2Bash e 108
+item di dev. Sono numeri piccoli rispetto ai 300 task ALFA e ai 606 task
+NL2Bash, ma non nulli. La risposta del progetto è un'analisi di sensibilità
+``audit-clean'': si rimuovono i task toccati e si ricalcola la metrica
+primaria. Il risultato è che il controllo resta leggermente migliore del
+curato anche sui 288 task ALFA puliti (0.910700 contro 0.946319 di CE
+mascherata; accuratezza funzionale 26.62\% contro 26.26\%). La conclusione
+non cambia.
+
+\subsection{I limiti dei dati}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Limiti della pipeline dati e loro effetto.}
+\label{tab:limiti-dati}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}L{3.6cm}X@{}}
+\toprule
+\textbf{Limite} & \textbf{Effetto} \\
+\midrule
+Decontaminazione lessicale & Non cattura parafrasi semantiche o comandi equivalenti con sintassi diversa. \\
+ALFA train non verificato in esecuzione & Alcuni target possono essere sintatticamente validi ma funzionalmente sbagliati. \\
+Sovrapposizione ALFA/NL2Bash & I due test non sono repliche indipendenti; i risultati NL2Bash sono secondari. \\
+Contaminazione del pretraining & Non possiamo sapere se il 50B ha già visto questi test. \\
+Dev non pulito & La selezione del checkpoint può essere ottimistica; l'audit quantifica il problema. \\
+Template unico & Non testiamo system prompt, multi-turno o formati alternativi. \\
+Lingua & I prompt sono in inglese; il Track F italiano non è coperto. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ============================================================================
+% TRAINER
+% ============================================================================
+\clearpage
+\section{Il trainer SFT}
+\label{sec:trainer}
+
+\begin{inbreve}
+Il trainer è un programma autonomo di circa 1.900 righe che carica i pesi
+del checkpoint 50B, applica la maschera assistant-only, addestra per una
+epoca con MuonAdamW e salva checkpoint completi ogni volta che il dev
+migliora. Non ripristina lo stato del pretraining: costruisce un nuovo
+ottimizzatore, una nuova schedule e un nuovo loader. La parte difficile non
+è il loop di training, ma garantire che la loss sia esattamente quella che
+si vuole misurare: maschera, shift, normalizzazione e accumulo sono
+verificati da test dedicati.
+\end{inbreve}
+
+\subsection{Che cosa significa ``assistant-only''}
+
+In un modello instruction-tuned, la sequenza contiene sia l'istruzione sia
+la risposta. Se si addestra la cross-entropy su tutta la sequenza, il modello
+spende capacità per predire anche l'istruzione, che a inferenza è già data.
+Il trainer SFT maschera tutto ciò che precede \code{<|assistant_start|>} e
+calcola la loss solo sui token del comando e su \code{<|assistant_end|>}.
+
+Questa scelta ha tre conseguenze:
+
+\begin{enumerate}[leftmargin=1.5em]
+  \item La loss è molto più piccola in numero di token, quindi il numero di
+        token supervisionati è il vero ``budget'' dell'esperimento.
+  \item Il modello impara a produrre il comando, non a imitare la domanda.
+  \item La metrica di training è più vicina alla metrica di inferenza, ma
+        non identica: a inferenza il modello genera token in modo
+        autoregressivo e si ferma al token di fine, mentre in training vede
+        il prefisso corretto.
+\end{enumerate}
+
+La maschera non elimina il prompt dall'attenzione: il modello lo vede e lo
+usa come contesto. Elimina solo il contributo del prompt alla loss.
+
+\subsection{Obiettivo e loss}
+
+Sia $x$ la sequenza di input, $y$ la sequenza di target shiftata di una
+posizione, $m_t \in \{0,1\}$ la maschera. La loss è
+
+\begin{equation}
+\mathcal{L}(\theta)
+= \frac{1}{N}\sum_{t:\,m_t=1}
+  -\log p_\theta\bigl(y_t \mid x_{<t}\bigr),
+\qquad
+N = \sum_t m_t .
+\label{eq:loss}
+\end{equation}
+
+La normalizzazione è sul numero di token supervisionati, non sul numero di
+esempi e non sul numero di token totali. È la stessa scelta della metrica
+di valutazione masked CE, il che rende confrontabili training e test. La
+perplexity riportata nei log è $\exp(\mathcal{L})$.
+
+Il trainer fa lo shift una volta sola, prima del forward:
+
+\begin{equation}
+x = \text{input\_ids}[:-1], \quad
+y = \text{labels}[1:], \quad
+m = \text{loss\_mask}[1:].
+\end{equation}
+
+Questo è il punto in cui nascono molti bug silenziosi. Se si shifta due
+volte, il target è il token successivo a quello giusto; se si shifta la
+maschera ma non le label, la maschera è disallineata; se si include il
+padding, la loss viene diluita. I test controllano esplicitamente il primo
+e l'ultimo target di esempi noti.
+
+\subsection{Accumulo del gradiente pesato per token}
+
+Con micro-batch di dimensione 8 e accumulo 4, il trainer esegue 32 esempi
+per aggiornamento. Se ogni micro-batch avesse lo stesso numero di token
+supervisionati, la media delle loss sarebbe corretta. Non è così: i comandi
+hanno lunghezze diverse, e un micro-batch può contenere 30 token mentre un
+altro ne contiene 80.
+
+La soluzione corretta è pesare la loss del micro-batch $i$ per il suo numero
+di token $n_i$ diviso il totale $N$:
+
+\begin{equation}
+\nabla_\theta \mathcal{L}
+\approx \sum_{i=1}^{B} \frac{n_i}{N}\,
+\nabla_\theta \ell_i,
+\qquad
+\ell_i = \frac{1}{n_i}\sum_{t\in\text{micro-batch }i} -\log p_\theta(y_t).
+\label{eq:accum}
+\end{equation}
+
+In questo modo il gradiente accumulato è identico a quello di un unico
+batch grande, a meno dell'ordine di sommatoria. La media ingenua
+$\frac{1}{B}\sum_i \ell_i$ darebbe lo stesso peso a ogni micro-batch e
+sarebbe distorta. Il trainer implementa la formula~\eqref{eq:accum} e ha un
+test che la confronta con un singolo batch di riferimento.
+
+\subsection{L'ottimizzatore MuonAdamW}
+
+Il modello usa due gruppi di parametri. Le matrici nascoste (attention e
+MLP) vanno a Muon; embedding, normalizzazioni, bias, parametri scalari e
+tabelle vanno ad AdamW. La tabella~\ref{tab:ottimizzatore} riporta i
+conteggi.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Gruppi dell'ottimizzatore.}
+\label{tab:ottimizzatore}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}L{3.1cm}rL{2.4cm}X@{}}
+\toprule
+\textbf{Gruppo} & \textbf{Parametri} & \textbf{Ottimizzatore} & \textbf{Iperparametri} \\
+\midrule
+Matrici nascoste & 87.736.320 & Muon & LR $2\times10^{-4}$, momentum 0.95, 5 passi Newton--Schulz, weight decay 0.1 \\
+Embedding, norme, bias, 1D & 58.759.696 & AdamW & LR $1\times10^{-4}$, betas (0.9, 0.95), weight decay 0 \\
+Totale & 146.496.016 & --- & --- \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Muon non è un ottimizzatore qualsiasi: calcola l'aggiornamento come una
+matrice quasi ortogonale ottenuta dal momentum tramite iterazioni di
+Newton--Schulz. In pratica, invece di normalizzare elemento per elemento
+come Adam, normalizza lo spettro dell'aggiornamento, il che si è dimostrato
+efficace per le matrici nascoste nei transformer. AdamW resta per i
+parametri che non sono matrici quadrate o che richiedono un adattamento
+per-elemento.
+
+La scelta di due learning rate diversi (2e-4 per Muon, 1e-4 per AdamW)
+segue la ricetta del pretraining. Non è stata ottimizzata per il SFT: è una
+scelta di continuità, non un risultato. Un sweep del learning rate è
+elencato nei prossimi passi.
+
+\subsection{Schedule, precisione e backend}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Configurazione di addestramento.}
+\label{tab:config-sft}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}L{4.2cm}X@{}}
+\toprule
+\textbf{Voce} & \textbf{Valore} \\
+\midrule
+Epoche & 1 (nessun packing) \\
+Micro-batch $\times$ accumulo & $8 \times 4 = 32$ esempi per update \\
+Lunghezza massima & 2.048 token \\
+Warmup & 50 update (pilot: 5) \\
+Decay & lineare fino a 0 \\
+Gradient clipping & norma globale 1.0 \\
+Precisione & BF16 autocast, master weights FP32 \\
+Dropout & 0 \\
+Backend attenzione & SDPA + CE lineare chunked nei run principali; FlashAttention + Liger nei run fattoriali \\
+Compilazione & nessuna (\code{torch.compile} non usato) \\
+Selezione checkpoint & solo dev, mai test \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Il modello è addestrato a precisione mista: i forward/backward usano BF16,
+ma i pesi master e l'ottimizzatore restano FP32. Questo riduce la memoria e
+aumenta il throughput senza degradare la stabilità in modo apprezzabile. Il
+gradient clipping a 1.0 è una rete di sicurezza: se una loss esplode, il
+passo viene ridotto.
+
+Nei run principali l'attenzione usa SDPA e la cross-entropy è calcolata a
+blocchi per non materializzare l'intera matrice $2048 \times 32768$ in
+memoria. Nei run fattoriali, eseguiti in un ambiente con FlashAttention e
+Liger, il backend è diverso. Questo è un limite misurato: i tempi dei run
+fattoriali non sono confrontabili con quelli principali, e il report lo
+dichiara. La loss, la geometria e i dati restano gli stessi.
+
+\subsection{Checkpoint e ripresa}
+
+Il trainer scrive tre tipi di file:
+
+\begin{table}[H]
+\centering
+\small
+\caption{Formati di checkpoint.}
+\label{tab:checkpoint}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}L{3.0cm}L{4.6cm}X@{}}
+\toprule
+\textbf{File} & \textbf{Formato} & \textbf{Contenuto} \\
+\midrule
+\file{best_dev.pt} & \code{miniple_sft_checkpoint_v1} & Pesi, config, hash della base, manifest del dataset, metadati, metrica dev. Usato per la valutazione. \\
+\file{last.pt} & \code{miniple_sft_checkpoint_v1} & Ultimo stato dei pesi, anche se non è il migliore. \\
+\file{last_state.pt} & \code{miniple_sft_full_state_v1} & Pesi, ottimizzatore, scaler, stato del loader, contatori, RNG. Usato per il resume. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Le scritture sono atomiche: il file viene scritto su un temporaneo e poi
+rinominato. Un crash a metà non lascia un checkpoint corrotto. Il resume
+rifiuta esplicitamente:
+
+\begin{itemize}[leftmargin=1.5em]
+  \item una base con hash diverso;
+  \item un manifest del dataset diverso;
+  \item un tokenizer diverso;
+  \item un'architettura o una geometria diverse;
+  \item una schedule diversa;
+  \item una posizione nel loader incompatibile.
+\end{itemize}
+
+Queste verifiche sono noiose ma essenziali. Senza di esse, un resume può
+``funzionare'' e produrre un modello che è la continuazione di un altro
+esperimento, con un numero di token o un learning rate sbagliati. Il
+progetto preferisce fallire con un errore chiaro.
+
+Il campo \code{step} conta gli aggiornamenti SFT completati, incluso lo
+step 0 (stato iniziale). Il run curato è stato interrotto dopo lo step 620;
+l'ultimo checkpoint salvato era lo step 600. Alla ripresa sono stati
+rigiocati gli update 601--620, cioè 20 update, 640 esempi, 27.165 token di
+input e 11.069 token di risposta, per 38.234 token rigiocati. Il ledger
+registra questo replay separatamente dai token ``nuovi''.
+
+\subsection{I cinque run}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Run di addestramento. ``Update'' è il numero di aggiornamenti
+unici; il curato ne ha eseguiti 892 con 20 rigiocati. I tempi dei run
+fattoriali includono scritture lente su disco condiviso e non sono un
+confronto di velocità.}
+\label{tab:run}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}L{1.8cm}L{3.2cm}rrL{1.9cm}rrr@{}}
+\toprule
+\textbf{Run} & \textbf{Split} & \textbf{Update} & \textbf{Warmup} & \textbf{Backend} & \textbf{Wall (s)} & \textbf{GPU-h} & \textbf{Dev CE} \\
+\midrule
+Pilot & \file{train_curated} (30 update) & 30 & 5 & SDPA/chunked & 52,4 & 0,0146 & 2,210886 \\
+Curato & \file{train_curated} & 872 & 50 & SDPA/chunked & 9.869,1 & 0,0793 & 1,026832 \\
+Controllo & \file{train_control} & 775 & 50 & SDPA/chunked & 221,0 & 0,0614 & 0,959905 \\
+Quality-only & \file{train_quality_only} & 801 & 50 & Flash/Liger & 565,8 & 0,1572 & 0,959715 \\
+Cap-only & \file{train_cap_only} & 840 & 50 & Flash/Liger & 575,5 & 0,1599 & 1,034030 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Dettagli dei run: picco di memoria, checkpoint e date UTC.}
+\label{tab:run-dettagli}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}L{2.0cm}L{2.8cm}L{2.1cm}L{2.6cm}X@{}}
+\toprule
+\textbf{Run} & \textbf{Picco GPU (GiB)} & \textbf{Checkpoint} & \textbf{Inizio--fine} & \textbf{SHA256 (inizio)} \\
+\midrule
+Pilot & 3,09 / 3,53 & \file{best_dev.pt} & 26/11 20:30:54--20:31:46 & \texttt{e62ad156\ldots f4fbe} \\
+Curato & 4,55 / 4,91 & \file{best_dev.pt} & 26/11 20:33:09--23:17:38 & \texttt{02f133e3\ldots a85328} \\
+Controllo & 6,80 / 7,25 & \file{best_dev.pt} & 26/11 23:18:06--23:21:47 & \texttt{9d8325af\ldots 83498b} \\
+Quality-only & 3,33 / 3,88 & \file{best_dev.pt} & 27/11 01:24:24--01:33:50 & \texttt{35525f8a\ldots 2ec33} \\
+Cap-only & 6,68 / 7,02 & \file{best_dev.pt} & 27/11 01:33:57--01:43:52 & \texttt{cfb7293e\ldots 401a8} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Il run curato ha un wall-clock di 9.869 secondi, ma solo 285,3 secondi di
+tempo attivo: il resto è un'interruzione di circa 2 ore e 39 minuti, durante
+la quale la GPU era libera. Per questo il costo in GPU-hour è 0,0793 e non
+2,74. Il dato di wall-clock è comunque registrato, perché un esperimento
+interrotto e ripreso è un dato scientifico: il replay è stato contabilizzato.
+
+Il run quality-only ha il miglior dev CE allo step 800 (0,9597147), ma
+l'ultimo step 801 ha 0,9598997. Il checkpoint salvato è quello dello step
+800, non l'ultimo. cap-only ha 575,5 secondi di segmento del trainer e
+595,01 secondi di wall del processo: la differenza è il costo di
+inizializzazione e salvataggio, non un errore di misura.
+
+\subsection{Che cosa è stato verificato nel trainer}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Test di correttezza del trainer e che cosa dimostrano.}
+\label{tab:test-sft}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}L{4.0cm}X@{}}
+\toprule
+\textbf{Test} & \textbf{Che cosa dimostra} \\
+\midrule
+Maschera e label & Il primo target è il primo token del comando, l'ultimo è \code{<|assistant_end|>}; il prompt non contribuisce. \\
+Shift & La predizione al passo $t$ è allineata al target $t+1$. \\
+CE a mano & La loss calcolata coincide con una CE di riferimento su un esempio noto. \\
+Accumulo pesato & Il gradiente accumulato coincide con quello di un singolo batch grande. \\
+Invarianza al batch & Cambiare la dimensione del micro-batch non cambia la loss, a parità di token. \\
+Padding & Le posizioni di padding non entrano nella loss. \\
+Base sbagliata & Il resume rifiuta un checkpoint con hash diverso. \\
+Manifest sbagliato & Il resume rifiuta un dataset diverso. \\
+Test split & Il trainer rifiuta nomi di split di test. \\
+Resume equivalente & Riprendere da uno stato completo produce lo stesso passo successivo. \\
+Conteggio parametri & Il modello ha esattamente 146.496.016 parametri, tutti addestrabili. \\
+Round-trip checkpoint & Salvare e ricaricare un checkpoint preserva pesi e metadati. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Questi test non dimostrano che il modello sia buono; dimostrano che la
+loss che stiamo ottimizzando è quella che crediamo. In un progetto dove il
+risultato principale è un confronto di loss e accuratezza, un bug di
+maschera o di normalizzazione renderebbe il confronto privo di senso. Per
+questo i test sono parte del contributo, non un dettaglio.
+
+% ============================================================================
+% VALUTAZIONE
+% ============================================================================
+\clearpage
+\section{La valutazione: come si misura un comando}
+\label{sec:valutazione}
+
+\begin{inbreve}
+Un comando Bash può essere giudicato in modi diversi: è identico alla
+referenza? ha la stessa struttura? è sintatticamente valido? produce il
+risultato atteso? La valutazione usa tutte e quattro le domande, con metriche
+separate, più la cross-entropy mascherata e la retention. La metrica
+primaria è l'accuratezza funzionale di iCaLFA con giudice embedding; le
+altre sono secondarie o di guardia. Nessuna metrica da sola basta, e il
+report lo dice esplicitamente.
+\end{inbreve}
+
+\subsection{La pipeline di valutazione}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Stadi della valutazione e output.}
+\label{tab:stadi}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}C{0.7cm}L{4.5cm}X@{}}
+\toprule
+\textbf{\#} & \textbf{Modulo} & \textbf{Output} \\
+\midrule
+1 & \file{generate_predictions.py} & \file{predictions.jsonl}: un comando per task, più metadati di generazione. \\
+2 & \file{icalfa_scorer.py} & \file{scores_embed.jsonl}, \file{scores_tfidf.jsonl}: reward, errori, cache. \\
+3 & \file{classic_metrics.py} & \file{metrics.json}: exact, template, sintassi, string match. \\
+4 & \file{masked_loss.py} & \file{masked_ce.json}: CE assistant-only e perplessità. \\
+5 & \file{val_loss.py}, retention & \file{retention.json}: benchmark e CE sulla validation congelata. \\
+6 & \file{report.py} & Report a due bracci, McNemar, bootstrap, tabelle. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Ogni stadio è rieseguibile separatamente. \file{run_all.sh} salta gli output
+già presenti, il che è comodo ma pericoloso: un output vecchio può essere
+riusato senza accorgersene. Per questo i report devono stampare ``not run''
+quando un file manca, invece di stimare. Il report a due bracci controlla
+che i due bracci abbiano gli stessi task e segnala le differenze.
+
+\subsection{La generazione}
+
+Per il modello SFT, il prompt è il template di training troncato prima del
+comando:
+
+\begin{lstlisting}[caption={Prompt di generazione SFT.},label={lst:prompt-sft}]
+<|bos|><|user_start|>Write a bash command for: {NL}<|user_end|><|assistant_start|>
+\end{lstlisting}
+
+La generazione è greedy, con 128 nuovi token al massimo, batch 32, BF16,
+stop su \code{<|assistant_end|>}. Non c'è sampling: vogliamo la risposta
+più probabile, non una distribuzione. Il modello può generare più righe se
+il comando le contiene; il post-processing rimuove il token di stop e gli
+spazi finali.
+
+Per il modello base, il prompt è un 5-shot in testo semplice, congelato in
+\file{prompts/base\_fewshot.json}. Il modello base non ha mai visto i token
+di chat, quindi usare il template SFT sarebbe stato un errore. Il costo è
+un confondente: la differenza base--SFT include sia l'addestramento sia il
+formato del prompt. Il report lo dichiara e non attribuisce tutta la
+differenza al SFT.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Esempi few-shot del prompt base.}
+\label{tab:fewshot}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{ID} & \textbf{Uso} \\
+\midrule
+\code{alfa:train:008080} & esempio ALFA \\
+\code{nl2bash:train:003849} & esempio NL2Bash \\
+\code{alfa:train:031461} & esempio ALFA \\
+\code{alfa:train:027786} & esempio ALFA (ID di validation ritirato) \\
+\code{nl2bash:train:000526} & esempio NL2Bash \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Quattro esempi su cinque sono nel \file{train\_clean} finale; il quinto,
+\code{027786}, è un ID di validation ritirato, esterno al train pulito e
+non vicino ai test. Nessuno dei cinque è flagged dall'audit. Il prompt non
+è stato cambiato dopo il run base: se fosse cambiato, il confronto base--SFT
+non sarebbe più a formato fisso.
+
+\paragraph{Non-determinismo.} La generazione BF16 non è bit-riproducibile:
+due run identici del curato hanno cambiato 44 predizioni su 300. Non è un
+bug del codice, è una proprietà del backend. Le metriche aggregate sono
+stabili, ma un singolo task può cambiare. Per questo i confronti appaiati
+usano i task comuni e i test statistici, non un singolo numero.
+
+\paragraph{Comandi non fermati.} Il modello a volte non emette il token di
+stop. I conteggi \code{no\_stop} sono: curato 9/300 su ALFA e 19/606 su
+NL2Bash; controllo 11 e 21. Non ci sono output multi-riga o vuoti. Il
+post-processing tronca alla prima riga utile e rimuove il token di stop se
+presente.
+
+\subsection{Le metriche classiche}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Metriche classiche: definizione e limite.}
+\label{tab:metriche}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}L{2.2cm}X@{}}
+\toprule
+\textbf{Metrica} & \textbf{Definizione e limite} \\
+\midrule
+Exact & Uguaglianza dopo normalizzazione degli spazi con \code{bash} o \code{bash2}. Misura la stringa, non l'effetto. \\
+Template & \code{tree_dist.one\_match(ignore\_arg\_value=True)} di bashlint: stesso albero sintattico a meno dei valori degli argomenti. Copre 124 utility; 51/300 gold ALFA non usano nessuna utility nota, quindi la copertura è 249/300. \\
+Sintassi & \code{bash --norc --noprofile -n} sullo stdin. Verifica solo che il comando sia parsabile, non che funzioni. \\
+String match & Uguaglianza grezza, senza normalizzazione. È la metrica più severa e la meno informativa. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Exact e template sono complementari. Exact premia la forma esatta; template
+premia la struttura anche se cambiano i nomi dei file. Nessuna delle due
+verifica che il comando produca l'output richiesto. La sintassi è una
+condizione necessaria ma non sufficiente: un comando può essere valido e
+completamente sbagliato.
+
+\subsection{iCaLFA: l'accuratezza funzionale}
+
+iCaLFA è il giudice funzionale: esegue il comando in un container Docker e
+confronta l'output con quello atteso. La versione usata è 0.3.6; il reward
+è 1.0 solo quando il task è risolto, 0.0 altrimenti. Non ci sono reward
+parziali. Il giudice ha due modalità:
+
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{embed}: similarità coseno tra l'output del modello e quello
+        atteso, con modello \code{mxbai-embed-large}, soglia 0.75, primi
+        1.000 caratteri.
+  \item \textbf{TF-IDF}: il giudice originale di iCaLFA, basato su
+        similarità lessicale.
+\end{itemize}
+
+La metrica primaria è l'embed; la TF-IDF è secondaria perché è più sensibile
+alla forma superficiale. Entrambe hanno una modalità ``errori esclusi''
+(denominatore ridotto ai task senza errore) e ``errori come sbagliati''
+(denominatore 300). Le due versioni rispondono a domande diverse: la prima
+stima la capacità sui task validi, la seconda è conservativa e conta anche
+l'infrastruttura come fallimento.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Errori di iCaLFA per braccio (embed / TF-IDF).}
+\label{tab:errori}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}lcl@{}}
+\toprule
+\textbf{Braccio} & \textbf{Errori embed} & \textbf{Task} \\
+\midrule
+Base & 3 & 77, 231, 236 \\
+Curato & 3 & 77, 216, 231 \\
+Controllo & 7 & 0, 77, 91, 99, 185, 231, 236 \\
+Quality-only & 8 & 0, 2, 77, 91, 99, 231, 236, 237 \\
+Cap-only & 5 & 77, 91, 107, 231, 236 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La TF-IDF ha un solo errore in più, il task 185 del controllo, riprodotto
+due volte. Gli errori embed sono in gran parte condivisi: i task 77, 231 e
+236 compaiono in quasi tutti i bracci, segno che sono difficili o mal
+specificati, non che un braccio sia rotto. Il task 104 è irrisolvibile anche
+con il gold (usa un salt casuale di \code{openssl}); il task 100 ha un gold
+incoerente con la query. La gold sanity è 299/300 per entrambi i giudici:
+il giudice non è il problema principale.
+
+\subsection{La cross-entropy mascherata}
+
+La CE mascherata è la stessa loss del training, calcolata su un checkpoint
+in eval mode: solo token assistant, vocabolario pieno, media pesata per
+token, batch 32, BF16. Non è una loss campionata: il protocollo della
+challenge richiede il vocabolario pieno, e una loss campionata non sarebbe
+confrontabile con il riferimento 3.0082439556717873.
+
+La CE viene calcolata su ALFA, NL2Bash e dev. Per l'analisi di sensibilità
+si usa anche la versione ``audit-clean'', che rimuove i task toccati
+dall'audit. La CE è utile perché è meno rumorosa dell'accuratezza
+funzionale, ma non è la metrica primaria: un modello può avere CE bassa e
+commettere errori funzionali, o viceversa. Il report tiene le due cose
+separate.
+
+\subsection{La retention}
+
+Il SFT può degradare capacità generali (catastrophic forgetting). Per
+misurarlo, la valutazione esegue quattro benchmark:
+
+\begin{itemize}[leftmargin=1.5em]
+  \item HellaSwag, accuratezza normalizzata;
+  \item PIQA, accuratezza;
+  \item ARC-Easy, accuratezza;
+  \item ARC-Challenge, accuratezza normalizzata;
+  \item CE sulla validation congelata L2.
+\end{itemize}
+
+I benchmark sono scelti perché coprono senso comune, ragionamento fisico e
+scienza di base, e perché sono veloci da eseguire su una 3090. La CE L2 è
+la stessa del protocollo congelato: se il SFT la alza molto, il modello ha
+perso capacità di modellazione del linguaggio. I risultati sono nella
+Sezione~\ref{sec:risultati}; qui basti dire che entrambi i bracci SFT
+perdono, e che il controllo perde leggermente meno.
+
+\subsection{La statistica}
+
+Il confronto principale è appaiato: gli stessi 300 task ALFA sono valutati
+per entrambi i bracci. Per ogni metrica si costruisce la tabella $2\times2$
+dei concordanti/discordanti e si applica il test di McNemar esatto a due
+code. I task con errore in uno dei due bracci vengono esclusi dal confronto
+appaiato, e il denominatore è il numero di task comuni validi.
+
+Per gli intervalli di confidenza si usa un bootstrap percentile con 2.000
+repliche, seed 1337. Per le differenze di CE si usa un bootstrap appaiato
+sui task. Il report non usa test parametrici per le accuratezze perché i
+campioni sono piccoli e le proporzioni vicine ai bordi.
+
+Il livello di significatività è 0.05, ma il report considera anche una
+correzione di Bonferroni su otto test esplorativi, che porta la soglia a
+0.00625. La differenza NL2Bash template (p=0.0153) non sopravvive alla
+correzione: va riportata come ``suggestiva'', non come confermata. Il
+fattoriale non ha un p-value per l'interazione: è una limitazione
+dichiarata, non un numero inventato.
+
+\subsection{La validazione dei giudici, fase 1}
+
+Prima di fidarsi di iCaLFA, il progetto ha verificato che il giudice
+distinguesse risposte buone e cattive su insiemi costruiti ad hoc:
+
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{gold}: il comando di riferimento, che deve passare;
+  \item \textbf{alt}: un comando alternativo valido, che dovrebbe passare;
+  \item \textbf{rotated}: un comando preso da un altro task, che deve
+        fallire.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Validazione oracle dei giudici. La fase 1 è stata eseguita su
+macOS/arm64, con un proxy per l'embedding; non è una calibrazione umana.}
+\label{tab:giudici}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\textbf{Insieme} & \textbf{Embed} & \textbf{TF-IDF} & \textbf{Atteso} \\
+\midrule
+Gold (300) & 299 & 299 & alto \\
+Alt (300) & 258 & 199 & alto \\
+Rotated (300) & 9 & 2 & basso \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+L'embed distingue meglio del TF-IDF: 258/300 sul valido alternativo contro
+199/300. Il TF-IDF è più severo e più sensibile alla forma. Il rotated è
+quasi sempre rifiutato da entrambi, il che è un buon segno di specificità.
+Il proxy ha registrato 641 richieste, 629 passthrough, 12 troncamenti e 0
+errori upstream; 885 punteggi sono rimasti stabili tra due run, 1 è
+cambiato (task 23, da \code{uptime} a \code{uptime -p}). Questo test è una
+sanity check del giudice, \textbf{non} una misura di accordo con un umano.
+
+\begin{avviso}
+La validazione è stata eseguita su macOS/arm64, mentre i modelli sono stati
+valutati su Linux/x86\_64. Il codice di iCaLFA è lo stesso, ma le immagini
+Docker di base e la versione di Bash possono differire. Inoltre i run dei
+modelli hanno usato l'endpoint Ollama legacy, senza proxy: gli errori embed
+sono 3/7/3 per curato/controllo/base e 8/5 per quality/cap. Un ri-scoring
+dei soli task in errore attraverso il proxy è necessario prima di
+considerare la calibrazione completa.
+\end{avviso}
+
+\subsection{La calibrazione umana}
+
+La calibrazione umana risponde alla domanda che i test oracle non possono
+rispondere: ``quando il giudice dice 1, un umano sarebbe d'accordo?''. Il
+progetto ha costruito uno strumento completo, ma \textbf{non ha ancora
+raccolto etichette reali}.
+
+Il disegno è il seguente:
+
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Popolazione.} Le predizioni con stato OK sia nel giudizio
+        embed sia nel TF-IDF, per i due bracci principali.
+  \item \textbf{Unità.} La coppia (indice del task, predizione
+        normalizzata), non il task: lo stesso task può avere due predizioni
+        diverse.
+  \item \textbf{Strati.} Incrocio delle decisioni embed $\times$ TF-IDF
+        (4 strati), con allocazione proporzionale e minimo 15 per strato.
+  \item \textbf{Campione.} $n=100$ di default, seed 1337, deduplicazione,
+        presentazione mescolata con seed 1337+1.
+  \item \textbf{Cecità.} L'annotatore vede solo prompt e comando, non il
+        modello, non il giudice, non l'altra etichetta.
+  \item \textbf{Etichette.} 1 = comando corretto, 0 = sbagliato,
+        ? = non giudicabile.
+  \item \textbf{Accordo.} Due annotatori indipendenti; i disaccordi vanno
+        ad adjudicazione.
+  \item \textbf{Analisi.} Accordo pesato, sensibilità, specificità,
+        precisione, kappa; bootstrap stratificato 2.000 repliche; stima
+        post-stratificata per modello.
+\end{enumerate}
+
+Lo stimatore è post-stratificato, non Horvitz--Thompson: si stima
+l'accuratezza umana per strato e si ricombina con i pesi della popolazione.
+È una scelta più efficiente quando l'allocazione non è proporzionale esatta.
+Il report produce \code{INCOMPLETE} se mancano etichette, se ci sono
+disaccordi non risolti o se uno strato è vuoto: non riempie i buchi con
+stime.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Comandi della calibrazione umana.}
+\label{tab:calibrazione}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}L{2.2cm}X@{}}
+\toprule
+\textbf{Fase} & \textbf{Comando} \\
+\midrule
+Campionamento & \code{python -m eval_nl2bash.human_calibration sample --run curated=... --run control=... --n 100 --out-dir ...} \\
+Etichettatura & \code{python -m eval_nl2bash.human_calibration label --dir ... --annotator simone} \\
+Secondo annotatore & \code{python -m eval_nl2bash.human_calibration label --dir ... --annotator luca} \\
+Analisi & \code{python -m eval_nl2bash.human_calibration analyze --dir ...} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Lo stato attuale è: rubrica congelata (64 righe), strumento implementato
+(446 righe), 6 test dedicati, suite eval 73/73, dry run su output
+\code{alt}/\code{rotated} con $n=40$. Nessuna etichetta reale. La
+conseguenza è che il report non può affermare ``il giudice embed ha
+precisione umana $X$''. Può solo dire che lo strumento è pronto.
+
+\subsection{\code{chat\_infer}: inferenza libera}
+
+\file{eval\_nl2bash/chat\_infer.py} è un CLI per interrogare un checkpoint
+SFT con lo stesso prompt del training. Non è usato per i risultati; serve
+per ispezionare qualitativamente il modello e per una futura demo.
+
+Il comportamento è deliberatamente prudente:
+
+\begin{itemize}[leftmargin=1.5em]
+  \item usa il prompt SFT esatto, verificato contro \code{render\_prompt};
+  \item genera greedy, 128 token, stop su \code{<|assistant_end|>};
+  \item riusa \code{run\_batches} e \code{postprocess\_sft}, così la
+        tokenizzazione è la stessa della valutazione;
+  \item su CUDA usa il \code{KVGenerator} con cache; su CPU/MPS usa un loop
+        FP32 senza cache, più lento ma portabile;
+  \item stampa i comandi, non li esegue mai;
+  \item rifiuta un checkpoint non SFT, a meno di
+        \code{--allow-non-sft}.
+\end{itemize}
+
+I test coprono il parsing degli argomenti, il rifiuto del checkpoint base,
+il post-processing e il percorso CPU su un modello giocattolo. Il percorso
+CUDA con un checkpoint SFT reale \textbf{non è mai stato eseguito}: i
+checkpoint sono sull'host di training e la GPU non è stata usata per questo
+scopo. È un test da fare prima di considerare il CLI pronto per la demo.
+
+% ============================================================================
+% RISULTATI
+% ============================================================================
+\clearpage
+\section{Risultati}
+\label{sec:risultati}
+
+\begin{inbreve}
+Il SFT funziona: l'accuratezza funzionale ALFA passa da 1.68\% del base a
+circa 27\% con entrambi i bracci principali. Il confronto curato--controllo,
+invece, è un pareggio sull'ALFA (78 contro 78, $p=1.000$), con il controllo
+migliore sulla loss e su NL2Bash. Il fattoriale mostra che nessun braccio è
+globalmente migliore: i filtri di qualità favoriscono la likelihood e
+NL2Bash, il cap favorisce la sintassi, ma l'interazione non produce un
+guadagno funzionale primario. L'ensemble ha complementarità reale ma non
+selezionabile senza etichette. La retention peggiora in tutti i bracci.
+\end{inbreve}
+
+\subsection{Il disegno sperimentale}
+
+Il confronto principale è confermativo nel disegno, anche se il proposal è
+retroattivo: stesso modello base, stesso seed, stessi iperparametri, stesso
+protocollo, stessa durata in token di risposta. L'unica differenza è
+l'insieme di addestramento. Il fattoriale e l'ensemble sono post-hoc e
+vanno letti come esplorazione, non come conferma.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Ruolo dei run nel disegno.}
+\label{tab:disegno}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}L{2.6cm}L{2.5cm}X@{}}
+\toprule
+\textbf{Run} & \textbf{Ruolo} & \textbf{Confronto} \\
+\midrule
+Pilot & fattibilità & 30 update, verifica di loss, memoria, tempo. Non entra nei confronti. \\
+Curato & trattamento & vs controllo, a parità di token di risposta. \\
+Controllo & controllo & vs curato. \\
+Quality-only & fattoriale & filtri di qualità senza cap. \\
+Cap-only & fattoriale & cap senza filtri di qualità. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Le curve di addestramento}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\textwidth]{../sft/factorial/dev_curves.png}
+\caption{Dev CE durante il SFT per i quattro bracci. Il controllo e
+quality-only scendono sotto 0.96; cap-only e curato restano sopra 1.02.
+La curva non è una misura di accuratezza funzionale.}
+\label{fig:dev-curves}
+\end{figure}
+
+La figura~\ref{fig:dev-curves} mostra due coppie: controllo e quality-only
+seguono traiettorie simili e basse; cap-only e curato seguono traiettorie
+simili e alte. Questo è il primo indizio che il cap per utility, non i
+filtri di qualità, è associato alla loss peggiore. Il curato è la
+combinazione dei due fattori e paga il cap; quality-only, che non ha cap,
+ha la loss del controllo.
+
+Attenzione: la dev CE è una loss su esempi di sviluppo, non l'accuratezza
+funzionale. Un modello con loss più bassa può sbagliare più comandi, e
+viceversa. La figura va letta come diagnostica di training, non come
+classifica finale.
+
+\subsection{I costi}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Costi misurati. I tempi di valutazione includono attese di Docker e
+Ollama e scritture su disco condiviso; non sono un benchmark di velocità.}
+\label{tab:costi}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}L{4.2cm}rrX@{}}
+\toprule
+\textbf{Voce} & \textbf{Ore GPU} & \textbf{Wall} & \textbf{Nota} \\
+\midrule
+Training principale & 0.1553 & --- & pilot + curato + controllo \\
+Valutazione principale & 1.1292 & 4.065 s & base, curato, controllo \\
+Totale principale & 1.2845 & --- & limite superiore \\
+Training fattoriale & 0.3171 & --- & quality-only + cap-only \\
+Valutazione fattoriale & 1.3187 & 3.606 s & due bracci \\
+Totale fattoriale & 1.6358 & --- & somma \\
+Totale progetto & 2.6032 & --- & limite superiore dichiarato \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Il costo totale è di circa 2,6 GPU-hour, un ordine di grandezza inferiore a
+un run di pretraining. È un punto a favore del Track E: la domanda è
+piccola e il risultato è ottenuto con risorse modeste. Il ``limite
+superiore'' significa che i tempi di valutazione includono attese e
+overhead; il costo effettivo di calcolo puro è inferiore.
+
+\subsection{ALFA: il risultato principale}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Risultati su ALFA (300 task). Embed e TF-IDF escludono gli errori
+di iCaLFA; i denominatori sono tra parentesi. Exact, template e sintassi
+sono su 300.}
+\label{tab:alfa}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}L{2.3cm}rrrrrr@{}}
+\toprule
+\textbf{Modello} & \textbf{Embed} & \textbf{TF-IDF} & \textbf{Exact} & \textbf{Template} & \textbf{Sintassi} & \textbf{CE} \\
+\midrule
+Base & 1.68 (5/297) & 0.33 (1/300) & 0 & 0 & 293 & 3.96878 \\
+Curato & \textbf{26.94} (80/297) & \textbf{18.67} (56/300) & 19 & 32 & 293 & 0.940659 \\
+Controllo & 26.62 (78/293) & 17.06 (51/299) & 16 & 24 & 289 & \textbf{0.902637} \\
+Quality-only & 22.60 (66/292) & 13.33 (40/300) & 16 & 28 & 297 & 0.887386 \\
+Cap-only & 24.07 (71/295) & 12.67 (38/300) & 14 & 25 & 298 & 0.933563 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Intervalli di confidenza al 95\% per le due metriche primarie
+(metodo bootstrap). Per quality-only e cap-only non sono riportati in questa
+tabella perché il report originale non li include per esteso.}
+\label{tab:ci}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Modello} & \textbf{Embed} & \textbf{TF-IDF} \\
+\midrule
+Base & 1.68 [0.34, 3.37] & 0.33 [0.00, 1.00] \\
+Curato & 26.94 [21.89, 31.99] & 18.67 [14.33, 23.33] \\
+Controllo & 26.62 [21.50, 31.74] & 17.06 [13.04, 21.40] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Il salto base--SFT è enorme: da 1.68\% a 26.94\% con il curato. Il test di
+McNemar sui task comuni dà $p=7.33\times10^{-20}$ per il curato e
+$p=2.72\times10^{-19}$ per il controllo. Sull'TF-IDF il salto è da 0.33\% a
+18.67\% e 17.06\%, con $p$ dell'ordine di $10^{-17}$ e $10^{-15}$. Non è
+un'illusione statistica: il SFT cambia radicalmente il comportamento del
+modello.
+
+Il confronto curato--controllo è invece un pareggio:
+
+\begin{table}[H]
+\centering
+\small
+\caption{Test appaiati curato vs controllo. ``Discordanti'' è il numero di
+task in cui i due bracci differiscono; il denominatore è il numero di task
+comuni validi.}
+\label{tab:paired}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}L{3.2cm}rrrcc@{}}
+\toprule
+\textbf{Metrica} & \textbf{Curato} & \textbf{Controllo} & \textbf{Comuni} & \textbf{Discordanti} & \textbf{$p$} \\
+\midrule
+ALFA embed & 80 & 78 & 292 & 30/30 & 1.000 \\
+ALFA TF-IDF & 55 & 51 & 299 & 22/18 & 0.636 \\
+ALFA exact & 19 & 16 & 300 & 9/6 & 0.607 \\
+ALFA template & 32 & 24 & 300 & 15/7 & 0.134 \\
+ALFA sintassi & 293 & 289 & 300 & 7/3 & 0.344 \\
+NL2Bash exact & 29 & 39 & 606 & 9/19 & 0.087 \\
+NL2Bash template & 68 & 86 & 606 & 16/34 & 0.0153 \\
+NL2Bash sintassi & 595 & 592 & 606 & 12/9 & 0.664 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+L'embed è il risultato più pulito: 78 contro 78, con 30 task in cui il
+curato vince e 30 in cui vince il controllo. Non c'è nessuna direzione.
+La TF-IDF è 55 contro 51 sui 299 task comuni: il curato ha 4 task in più,
+ma il test dice $p=0.636$. La differenza grezza 56/300 vs 51/299 include il
+task 185, che il controllo sbaglia per un errore di iCaLFA; il confronto
+appaiato lo esclude. È un esempio di perché i denominatori vanno guardati.
+
+Exact e template sono leggermente a favore del curato (19 vs 16 e 32 vs 24),
+ma con pochi discordanti e $p$ rispettivamente 0.607 e 0.134. La sintassi è
+quasi satura: 293 vs 289, $p=0.344$. NL2Bash è l'unica metrica con un segnale
+``suggestivo'' a favore del controllo: exact 29 vs 39 ($p=0.087$), template
+68 vs 86 ($p=0.0153$). Con la correzione di Bonferroni su otto test la
+soglia è 0.00625, e 0.0153 non passa. Va riportato come suggerimento, non
+come conferma.
+
+\begin{avviso}
+\textbf{Come leggere il pareggio.} Un $p=1.000$ non significa ``i due bracci
+sono identici''. Significa che i dati non mostrano una differenza
+sistematica. Con 292 task e una differenza osservata di 0, l'intervallo di
+confidenza sulla differenza è stretto intorno a zero, ma non possiamo
+escludere un effetto piccolo (pochi punti percentuali). Il progetto non ha
+la potenza per rilevare un effetto di 1--2 punti con 300 task. Questa è una
+limitazione, non una conclusione di equivalenza forte.
+\end{avviso}
+
+\subsection{NL2Bash}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Risultati su NL2Bash (606 task).}
+\label{tab:nl2bash}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}L{2.4cm}rrrr@{}}
+\toprule
+\textbf{Modello} & \textbf{Exact} & \textbf{Template} & \textbf{Sintassi} & \textbf{CE} \\
+\midrule
+Base & 0 & 1 & 594 & 4.096367 \\
+Curato & 29 & 68 & 595 & 1.002272 \\
+Controllo & 39 & 86 & 592 & \textbf{0.926279} \\
+Quality-only & \textbf{43} & \textbf{89} & 592 & 0.925943 \\
+Cap-only & 23 & 62 & 585 & 1.013163 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Su NL2Bash il controllo batte il curato su exact (39 vs 29) e template
+(86 vs 68); quality-only batte entrambi (43 e 89). cap-only è il peggiore
+(23 e 62). La sintassi è alta ovunque (585--595), con cap-only leggermente
+sotto. La CE è migliore per controllo e quality-only (0.926), peggiore per
+base (4.096) e cap-only (1.013).
+
+Questo pattern è coerente con il fattoriale: i filtri di qualità aiutano
+NL2Bash, il cap lo danneggia. Il curato, che ha entrambi, sta nel mezzo. Il
+fatto che il controllo (senza filtri e senza cap) batta il curato su
+template suggerisce che il cap è il componente più dannoso per NL2Bash,
+oppure che i filtri di qualità non compensano la perdita di esempi lunghi.
+
+La metrica di string match esatta non è inclusa in questa tabella perché i
+record disponibili non la riportano in modo coerente con l'exact
+normalizzato; non è usata nelle conclusioni.
+
+\subsection{Cross-entropy e retention}
+
+\begin{table}[H]
+\centering
+\small
+\caption{CE e retention. Per la CE, valori più bassi sono migliori; per i
+benchmark, più alti sono meglio. L2 è la CE sulla validation congelata.}
+\label{tab:retention}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}L{2.2cm}rrrrrr@{}}
+\toprule
+\textbf{Modello} & \textbf{Dev CE} & \textbf{ALFA CE} & \textbf{NL2 CE} & \textbf{HellaSwag} & \textbf{PIQA} & \textbf{ARC-E} \\
+\midrule
+Base & 4.110601 & 3.968780 & 4.096367 & 39.07 & 67.52 & 58.38 \\
+Curato & 1.026670 & 0.940659 & 1.002272 & 35.69 & 63.44 & 49.37 \\
+Controllo & \textbf{0.959952} & \textbf{0.902637} & \textbf{0.926279} & 35.94 & 63.77 & 51.43 \\
+Quality-only & 0.960008 & 0.887386 & 0.925943 & 35.98 & 64.25 & 52.23 \\
+Cap-only & 1.035011 & 0.933563 & 1.013163 & 35.62 & 63.93 & 50.55 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Retention, parte seconda.}
+\label{tab:retention2}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Modello} & \textbf{ARC-C} & \textbf{L2 CE} \\
+\midrule
+Base & 27.90 & 2.799646 \\
+Curato & 26.54 & 3.734406 \\
+Controllo & 27.90 & 3.619885 \\
+Quality-only & \textbf{28.41} & 3.700450 \\
+Cap-only & 25.94 & 3.694645 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La retention peggiora in tutti i bracci SFT. Rispetto al base:
+
+\begin{itemize}[leftmargin=1.5em]
+  \item il curato perde 3.38 punti di HellaSwag, 4.08 di PIQA, 9.01 di
+        ARC-Easy, 1.37 di ARC-Challenge, e alza la L2 CE del 33.39\%;
+  \item il controllo perde 3.13, 3.75, 6.94, 0.00, e alza la L2 CE del
+        29.30\%.
+\end{itemize}
+
+Il controllo trattiene leggermente meglio, ma la differenza tra i due bracci
+è piccola rispetto al calo rispetto al base. Quality-only ha la migliore
+ARC-Challenge (28.41, addirittura sopra il base) e la migliore PIQA tra i
+SFT, ma non è gratis: la L2 CE resta alta. Cap-only ha la ARC-Challenge
+peggiore (25.94). Non c'è un braccio che trattenga tutto.
+
+\begin{notabene}
+Il target CE 3.0082439556717873 è un riferimento di \emph{pretraining}, non
+un obiettivo del SFT. Un modello SFT ha una CE assistant-only molto più
+bassa perché il compito è più ristretto e il vocabolario effettivo è più
+piccolo. Il campo \code{target\_reached} nei JSON è \code{null} o
+\code{false} per questo motivo; non è un fallimento del SFT. Confrontare la
+CE assistant-only con 3.008 sarebbe un errore di categoria.
+\end{notabene}
+
+\subsection{Il fattoriale $2\times2$}
+
+Il fattoriale incrocia due fattori: qualità (filtri) e cap (utility). I
+quattro bracci sono descritti nella Sezione~\ref{sec:dati}. La tabella
+\ref{tab:fattoriale} riporta i risultati completi.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Risultati completi del fattoriale. Embed e TF-IDF escludono gli
+errori; i denominatori sono tra parentesi.}
+\label{tab:fattoriale}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}L{1.9cm}rrrrrrrr@{}}
+\toprule
+\textbf{Braccio} & \textbf{Dev CE} & \textbf{Embed} & \textbf{TF-IDF} & \textbf{Exact} & \textbf{Template} & \textbf{Sintassi} & \textbf{ALFA CE} \\
+\midrule
+Controllo & 0.95990 & 26.62 (78/293) & 17.06 (51/299) & 16 & 24 & 289 & 0.902637 \\
+Cap-only & 1.03403 & 24.07 (71/295) & 12.67 (38/300) & 14 & 25 & 298 & 0.933563 \\
+Quality-only & 0.95971 & 22.60 (66/292) & 13.33 (40/300) & 16 & 28 & 297 & 0.887386 \\
+Curato & 1.02683 & 26.94 (80/297) & 18.67 (56/300) & 19 & 32 & 293 & 0.940659 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Contrasti principali del fattoriale su 289 task ALFA comuni.
+Le differenze embed sono in punti percentuali; la CE in nat/token. Per la
+TF-IDF il $p$ è calcolato sul set appaiato specifico della coppia.}
+\label{tab:contrasti}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}L{3.7cm}rrrr@{}}
+\toprule
+\textbf{Contrasto} & \textbf{Embed $\Delta$} & \textbf{$p$} & \textbf{TF-IDF $\Delta$} & \textbf{CE $\Delta$ [CI]} \\
+\midrule
+Quality vs control & $-4.15$ & 0.155 & $-3.69$ & $-0.0163$ [$-0.0315$, $-0.0015$] \\
+Curato vs cap & $+2.77$ & 0.396 & $+6.02$ & $+0.0087$ [$-0.0068$, $+0.0238$] \\
+Cap vs control & $-2.77$ & 0.403 & $-4.35$ & $+0.0302$ [$+0.0088$, $+0.0516$] \\
+Curato vs quality & $+4.15$ & 0.155 & $+5.35$ & $+0.0552$ [$+0.0331$, $+0.0779$] \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{../sft/factorial/interaction.png}
+\caption{Interazione qualità $\times$ cap. A sinistra l'accuratezza
+funzionale; al centro la CE mascherata; a destra il meccanismo delle
+utility. Le linee non sono parallele: c'è interazione.}
+\label{fig:interaction}
+\end{figure}
+
+L'interazione è il risultato più interessante:
+
+\begin{itemize}[leftmargin=1.5em]
+  \item embed: $+6.92$ pp [$ -1.04$, $+14.88$] --- l'intervallo include zero;
+  \item TF-IDF: $+9.69$ pp [$+3.11$, $+16.61$] --- positiva e significativa;
+  \item CE: $+0.0250$ [$+0.0046$, $+0.0459$] --- positiva e significativa;
+  \item exact: $+1.04$ pp [$ -2.08$, $+4.15$] --- incerta;
+  \item template: $+0.35$ pp [$ -3.46$, $+4.15$] --- incerta.
+\end{itemize}
+
+Il segno positivo significa che l'effetto del cap dipende dalla presenza dei
+filtri: con i filtri, il cap ``costa'' meno; senza filtri, costa di più.
+Sulla metrica primaria (embed) l'effetto non è significativo, quindi non
+possiamo dire che il curato sia migliore. Sulla TF-IDF e sulla CE c'è un
+segnale, ma sono metriche secondarie. Questo è esattamente il tipo di
+dissociazione che il report deve riportare senza gonfiarla.
+
+\paragraph{Il meccanismo.} La figura~\ref{fig:interaction} a destra e la
+tabella~\ref{tab:meccanismo} spiegano perché il cap cambia il comportamento.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Meccanismo delle utility su 289 task ALFA. ``Find rate'' è la
+frazione di predizioni che usano \code{find}; ``find-gold'' è l'accuratezza
+sui task con gold \code{find}; ``non-find'' sui restanti.}
+\label{tab:meccanismo}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Braccio} & \textbf{Find rate} & \textbf{Find-gold} & \textbf{Non-find} & \textbf{Jaccard} \\
+\midrule
+Controllo & 38.75 & 40.91 & 18.44 & 0.5404 \\
+Cap-only & 30.45 & 26.36 & 22.91 & 0.5419 \\
+Quality-only & 34.26 & 28.18 & 19.55 & 0.5360 \\
+Curato & 24.91 & 27.27 & 26.82 & 0.5349 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Il cap riduce la frazione di \code{find} (da 38.75\% a 24.91\% nel curato),
+ma riduce anche l'accuratezza sui task che richiedono \code{find} (da 40.91
+a 27.27). In compenso aumenta l'accuratezza sui task non-\code{find} (da
+18.44 a 26.82). L'effetto netto dipende da quanti task \code{find} ci sono
+nel test: se sono pochi, il guadagno sui non-\code{find} domina; se sono
+molti, la perdita domina. Questo spiega perché il curato può avere un buon
+punteggio complessivo pur perdendo su una sottopopolazione.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{../data/nl2bash/plots/utility_distribution.png}
+\caption{Distribuzione delle utility principali per fonte. \texttt{find} è
+dominante in ALFA; il cap serve a limitarne il peso.}
+\label{fig:utility}
+\end{figure}
+
+\paragraph{NL2Bash nel fattoriale.} I contrasti su NL2Bash sono più netti:
+
+\begin{table}[H]
+\centering
+\small
+\caption{Contrasti NL2Bash nel fattoriale.}
+\label{tab:nl2-fatt}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}L{3.8cm}rrrr@{}}
+\toprule
+\textbf{Contrasto} & \textbf{Exact} & \textbf{$p$} & \textbf{Template} & \textbf{$p$} \\
+\midrule
+Quality vs control & 43 vs 39 & 0.5235 & 89 vs 86 & 0.7493 \\
+Quality vs curato & 43 vs 29 & 0.0288 & 89 vs 68 & 0.0075 \\
+Cap vs control & 23 vs 39 & 0.0015 & 62 vs 86 & 0.0007 \\
+Curato vs cap & 29 vs 23 & 0.2632 & 68 vs 62 & 0.4177 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Su NL2Bash quality-only batte il curato (43 vs 29, $p=0.0288$; 89 vs 68,
+$p=0.0075$), e cap-only è peggiore del controllo (23 vs 39, $p=0.0015$;
+62 vs 86, $p=0.0007$). Questi due contrasti sono coerenti con l'ipotesi che
+il cap sia il fattore dannoso per NL2Bash. Ma sono contrasti post-hoc, su
+una metrica secondaria, e non vanno presentati come la conclusione
+principale.
+
+\subsection{L'ensemble e la selezione dei candidati}
+
+L'idea dell'ensemble è semplice: se curato e controllo sbagliano task
+diversi, un selettore che sceglie il candidato giusto può superare entrambi.
+L'oracle union, che sceglie sempre il candidato corretto quando almeno uno
+dei due lo è, dà 108/292 = 36.99\% su ALFA embed, contro 78 per ciascun
+braccio. La complementarità è reale: +30 task.
+
+Il problema è che l'oracle usa l'etichetta. Un selettore deployabile non
+può. Il progetto ha provato cinque selettori senza etichette:
+
+\begin{table}[H]
+\centering
+\small
+\caption{Selettori di candidati. ``Scelto curato/controllo'' è il numero di
+task in cui il selettore sceglie quel braccio; exact/template/sintassi sono
+le metriche del risultato selezionato. Solo ``shorter'' è stato valutato
+anche con iCaLFA.}
+\label{tab:ensemble}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}L{3.3cm}rrrrr@{}}
+\toprule
+\textbf{Selettore} & \textbf{Curato/Controllo} & \textbf{Exact} & \textbf{Template} & \textbf{Sintassi} & \textbf{Embed} \\
+\midrule
+Self & 149/151 & 17 & 27 & 290 & n.d. \\
+Cross-mean & 147/153 & 15 & 23 & 290 & n.d. \\
+Curated-model judge & 234/66 & 17 & 30 & 290 & n.d. \\
+Control-model judge & 85/215 & 15 & 22 & 289 & n.d. \\
+Shorter & 203/97 & 21 & 32 & 296 & 27.89 (82/294) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+``Shorter'' sceglie il comando più corto e ha il miglior exact tra i
+selettori (21), ma il guadagno rispetto al curato non è significativo:
++3 task su 294 (10/7, $p=0.6291$); rispetto al controllo +3 su 292 (24/21,
+$p=0.7660$). Sulla TF-IDF è 55/299 = 18.39\%, uguale al curato (55/55,
+$p=1.0$) e +4 sul controllo (55/51, $p=0.5716$). La sintassi è 296, la
+migliore, ma la differenza non è significativa.
+
+Il motivo per cui i selettori non funzionano è visibile nella CE dei
+candidati: il modello curato preferisce il proprio candidato (0.426 contro
+0.570), il controllo preferisce il proprio (0.629 contro 0.429). Ogni
+modello è un giudice di parte. Un selettore basato sulla likelihood eredita
+il bias del modello che lo produce; un selettore ``shorter'' è cieco ma
+sfrutta solo la lunghezza, che è correlata con la correttezza ma non la
+determina.
+
+\begin{avviso}
+L'ensemble è un risultato esplorativo, non un metodo proposto. L'oracle
+union non è raggiungibile senza etichette, e nessun selettore senza
+etichette produce un guadagno statisticamente significativo. Va citato
+come prova di complementarità, non come soluzione.
+\end{avviso}
+
+\subsection{Sintesi delle evidenze}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Che cosa possiamo difendere, con quale forza.}
+\label{tab:evidenze}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}L{4.5cm}L{2.0cm}X@{}}
+\toprule
+\textbf{Affermazione} & \textbf{Forza} & \textbf{Evidenza / limite} \\
+\midrule
+Il SFT migliora ALFA rispetto al base & forte & +25 pp, $p\sim10^{-19}$; base e SFT usano prompt diversi, quindi il guadagno include il formato. \\
+Il SFT migliora NL2Bash rispetto al base & forte & exact e template da 0 a 29--43; base 0. \\
+La curatela batte il controllo su ALFA & non supportata & 78 vs 78, $p=1.000$; CI stretto intorno a zero. \\
+La curatela migliora la likelihood & no & controllo 0.9599 vs curato 1.0268. \\
+I filtri di qualità migliorano la likelihood & debole & quality-only 0.9597 vs controllo 0.9599, differenza trascurabile. \\
+I filtri di qualità migliorano NL2Bash & debole & 43/89 vs 39/86, $p$ non significativi. \\
+Il cap migliora la sintassi & debole & 298 vs 289; non testato formalmente. \\
+Nessun braccio è globalmente migliore & supportata & dissociazione embed/CE/NL2Bash. \\
+L'ensemble senza etichette dà un guadagno & non supportata & +3 task, $p=0.63$. \\
+Il SFT causa forgetting & forte & L2 CE +29--33\%, benchmark in calo. \\
+Il giudice è calibrato sull'umano & non dimostrata & nessuna etichetta reale. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+In una frase: \textbf{il SFT è un successo, la curatela no}. Il modello
+impara il compito, ma a questo budget di token e con questo bundle di
+filtri la curatela non produce un vantaggio funzionale misurabile. Il
+fattoriale suggerisce che il cap per utility è il componente che più cambia
+il comportamento, e che i filtri di qualità aiutano la likelihood e
+NL2Bash ma non l'ALFA embed. Questa è la conclusione che il report
+scientifico deve difendere, con i limiti dichiarati.
+
+% ============================================================================
+% AUDIT DEL REMOTE
+% ============================================================================
+\clearpage
+\section{Audit del remote}
+\label{sec:remote}
+
+\begin{inbreve}
+Il repository locale era divergente: 24 commit avanti e 28 indietro rispetto
+a \code{origin/main}. L'audit ha dimostrato che i 24 commit locali
+corrispondono uno a uno a 24 commit remoti con alberi identici: non c'era
+lavoro perduto, solo una riscrittura di storia. Il contenuto remoto è un
+soprainsieme stretto di quello locale. Dopo un backup, il branch locale è
+stato riallineato a \code{a77cc44}. I quattro commit remoti nuovi sono
+stati letti e verificati; tre sono documentazione o tooling, uno corregge
+un audit. Restano aperti la calibrazione umana senza etichette, il test di
+\code{chat\_infer} su un checkpoint reale e la risoluzione del proxy per
+gli embedding.
+\end{inbreve}
+
+\subsection{La divergenza}
+
+All'inizio della sessione di audit, lo stato era:
+
+\begin{lstlisting}[style=shell]
+$ git status -sb
+## main...origin/main [ahead 24, behind 28]
+
+$ git log --oneline -1
+d0cb1b6 docs(sft): record factorial evaluation revisions
+
+$ git log --oneline -1 origin/main
+a77cc44 eval_nl2bash: blind stratified human calibration of the icalfa judges
+\end{lstlisting}
+
+La prima ipotesi era un merge perso o un force-push. Prima di toccare
+qualsiasi cosa, il progetto ha verificato se i commit locali esistessero
+ancora nel remoto, confrontando gli alberi e non solo i messaggi. Il
+risultato è stato netto: i 24 commit locali avevano tutti un corrispondente
+remoto con lo stesso albero. La storia era stata riscritta, non cancellata.
+
+\begin{notabene}
+Un commit è identificato dal suo hash, che dipende dal contenuto, dal
+messaggio, dall'autore e dai commit genitori. Se si riscrive la storia
+(per esempio con un rebase o cambiando un messaggio), cambiano tutti gli
+hash discendenti anche se i file sono identici. Per questo ``24 avanti e
+28 indietro'' può significare ``stesso contenuto, storia diversa''.
+\end{notabene}
+
+\subsection{I quattro commit nuovi}
+
+Rispetto al vecchio HEAD locale, il remoto conteneva quattro commit in più.
+Sono stati letti uno per uno.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{I quattro commit presenti solo nel remoto.}
+\label{tab:commit-remoti}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}lL{2.7cm}rX@{}}
+\toprule
+\textbf{Hash} & \textbf{Data} & \textbf{Diff} & \textbf{Contenuto} \\
+\midrule
+\code{0e98b65} & 27 nov 2026, 10:19 & +461/$-$1306 & Rifà l'audit di decontaminazione sugli split finali; risultato byte-identico a \code{docs/sft/eval/audit-clean.json}. Documenta la provenienza dei few-shot. Corregge report e ledger. \\
+\code{5aaa250} & 29 nov 2026, 14:33 & +395/$-$3 & Aggiunge \code{eval\_nl2bash/chat\_infer.py} e 5 test; \code{run\_batches} accetta \code{max\_new\_tokens=None}. 67/67 test. Non provato su checkpoint SFT reale né su CUDA. \\
+\code{353bcfd} & 29 nov 2026, 14:41 & +202 & Aggiunge \code{docs/sft/PROPOSAL.md} retroattivo e la mappa dei vecchi/nuovi hash nel ledger. Dichiara esplicitamente che non è una preregistrazione. \\
+\code{a77cc44} & 29 nov 2026, 14:49 & +707 & Aggiunge \code{RUBRIC.md}, \code{human\_calibration.py} e 6 test per la calibrazione umana cieca. 73/73 test. Nessuna etichetta reale ancora. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Il commit di audit.} Il primo commit è il più importante
+scientificamente. Il progetto aveva un audit di decontaminazione fatto
+prima dell'allineamento degli split; dopo l'allineamento, l'audit andava
+rifatto. Il nuovo audit produce un file byte-identico a quello già
+committato in \code{docs/sft/eval/audit-clean.json}: questo significa che
+la conclusione non dipende dalla versione dell'audit. I numeri chiave sono
+12 task ALFA, 155 task NL2Bash e 108 item di dev toccati da una qualche
+forma di sovrapposizione, con 0 corrispondenze esatte. L'audit serve a
+delimitare il problema, non a risolverlo: la decontaminazione è lessicale,
+non semantica.
+
+Il commit documenta anche la provenienza dei cinque esempi few-shot del
+prompt base. Quattro dei cinque sono nel \code{train\_clean} finale; il
+quinto, \code{alfa:train:027786}, è un ID di validazione ritirato, fuori dal
+\code{train\_clean} finale ma non vicino a test o dev. Nessuno dei cinque è
+stato segnalato come vicino ai set di valutazione. Il prompt non è stato
+cambiato dopo il run base.
+
+\paragraph{Il commit di inferenza.} \code{chat\_infer.py} è un CLI che
+risponde a una richiesta in linguaggio naturale con il prompt SFT esatto,
+greedy, 128 token nuovi, stop su \code{<|assistant\_end|>}. Riusa
+\code{run\_batches} e \code{postprocess\_sft}; su CUDA usa il
+\code{KVGenerator}, su CPU/MPS un loop FP32 senza cache. Stampa i comandi e
+non li esegue mai. Rifiuta i checkpoint non SFT senza
+\code{--allow-non-sft}. È uno strumento utile per la demo, ma non è stato
+provato su un checkpoint SFT reale perché i checkpoint erano sull'host di
+addestramento. I test coprono la logica, non l'integrazione CUDA.
+
+\paragraph{Il commit del proposal.} Il \code{PROPOSAL.md} è stato scritto
+il 29 novembre, dopo i run. È dichiarato retroattivo e non
+preregistrazione. Questo è corretto e va mantenuto: un proposal scritto
+dopo non ha il valore epistemico di una preregistrazione, ma serve a
+documentare ipotesi, criteri di successo e falsificatori. La mappa
+vecchi/nuovi hash nel ledger permette di risalire ai commit originali.
+
+\paragraph{Il commit di calibrazione.} È il più corposo. Aggiunge una
+rubrica di 64 righe e uno strumento di 446 righe per la calibrazione umana
+cieca dei giudici iCaLFA. Il disegno è stratificato per le decisioni
+embed~$\times$~TF-IDF, con allocazione proporzionale e un minimo per
+strato; il campione è di 100 task, seed 1337; la presentazione è
+randomizzata con seed 1337+1; le etichette sono 1/0/?; due annotatori
+indipendenti e poi adjudication. L'analisi calcola agreement pesato,
+sensibilità, specificità, precisione, kappa con bootstrap stratificato e
+stime post-stratificate per modello. Il file delle etichette è separato e
+cieco. Lo strumento è stato provato solo su output sintetici
+(\code{alt}/\code{rotated}, $n=40$), non su etichette umane reali.
+
+\subsection{La riscrittura della storia}
+
+La tabella~\ref{tab:hash-map} riporta la corrispondenza tra i vecchi hash
+locali e i nuovi hash remoti per i commit chiave. La mappa completa è
+nell'appendice del ledger.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Mappa dei commit riscritti (vecchio hash locale $\to$ nuovo hash
+remoto). Gli alberi sono identici.}
+\label{tab:hash-map}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Vecchio} & \textbf{Nuovo} \\
+\midrule
+\code{32c4fa02} & \code{3159f8a8} \\
+\code{32605e76} & \code{dbb9f197} \\
+\code{c5e69ef6} & \code{38daa4a8} \\
+\code{ca2e31c9} & \code{99d49664} \\
+\code{31542959} & \code{79c57fe3} \\
+\code{8bc55d1} & \code{7b954a56} \\
+\code{d0cb1b6} & \code{a12e4984} \\
+\code{455d551} & \code{deb4fead} \\
+\code{9ffeb59}/\code{f053adb} & \code{96b7b836} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La causa documentata è una riscrittura del 27 novembre 2026 che ha
+rimosso un trailer di attribuzione da un messaggio. Poiché il trailer
+faceva parte del messaggio, cambiarlo ha cambiato l'hash del commit e di
+tutti i discendenti. I file non sono cambiati. Il ledger lo documenta
+nell'appendice, e la mappa permette di ritrovare i commit originali.
+
+\paragraph{Lezioni.} La vicenda lascia tre lezioni operative:
+
+\begin{enumerate}[leftmargin=1.7em]
+  \item \textbf{Non riscrivere la storia di un repository pubblico} senza
+        un motivo forte. Se proprio necessario, farlo prima di condividere
+        il repository, non dopo.
+  \item \textbf{Documentare la mappa} vecchi/nuovi hash. Senza mappa, un
+        revisore non può risalire ai commit citati in un report.
+  \item \textbf{Confrontare gli alberi, non i messaggi.} Due commit con
+        messaggi diversi possono avere lo stesso contenuto; due commit con
+        lo stesso messaggio possono avere contenuti diversi.
+\end{enumerate}
+
+\subsection{Stato dopo il riallineamento}
+
+Il branch locale è stato riallineato con un backup esplicito:
+
+\begin{lstlisting}[style=shell]
+$ git branch backup/local-main-2026-12-02 d0cb1b6
+$ git reset --hard origin/main
+HEAD is now at a77cc44 eval_nl2bash: blind stratified ...
+
+$ git status -sb
+## main...origin/main
+?? .agents/
+?? .claude/
+\end{lstlisting}
+
+Il branch \code{backup/local-main-2026-12-02} conserva il vecchio HEAD
+\code{d0cb1b6}. Il workspace è pulito tranne due directory non tracciate
+(\code{.agents/} e \code{.claude/}), che sono strumenti dell'ambiente e non
+fanno parte del progetto. Non c'è stato nessun \code{git clean}, nessun
+\code{reset --hard} senza backup, nessuna perdita di file.
+
+\begin{avviso}
+Il riallineamento \textbf{non} è un merge. Un merge avrebbe creato un
+commit con due genitori e avrebbe mescolato due storie parallele. Il
+riallineamento ha preso atto che la storia remota conteneva tutto il
+contenuto locale, con hash diversi, e ha spostato il branch. È la scelta
+corretta quando il remoto è un soprainsieme e la divergenza è solo di
+hash. Non sarebbe stata corretta se il remoto avesse cancellato file
+locali.
+\end{avviso}
+
+\subsection{Cosa resta aperto}
+
+L'audit del remote è concluso, ma restano tre questioni che non sono
+state risolte dal riallineamento:
+
+\begin{enumerate}[leftmargin=1.7em]
+  \item \textbf{Calibrazione umana.} Lo strumento è pronto, la rubrica è
+        congelata, ma non c'è nessuna etichetta reale. Fino a quando non
+        ci saranno etichette, l'accordo giudice--umano è sconosciuto.
+  \item \textbf{\code{chat\_infer} su checkpoint reale.} I test coprono la
+        logica, ma non l'integrazione con un checkpoint SFT e con CUDA. Un
+        smoke test su un modello vero è necessario prima di usarlo in demo.
+  \item \textbf{Proxy degli embedding.} I run dei modelli hanno usato
+        l'endpoint Ollama legacy senza proxy; la calibrazione del giudice è
+        stata fatta su macOS/arm64 con un proxy. Le due cose non sono
+        perfettamente comparabili. La via corretta è rifare gli embedding
+        dei soli errori attraverso il proxy e poi ricalibrare il campione,
+        perché cambiano gli strati.
+\end{enumerate}
+
+Nessuna di queste tre questioni invalida i risultati principali, ma
+nessuna può essere dichiarata risolta. Il report le trata come lavoro
+futuro nella Sezione~\ref{sec:futuro}.
+
+% ============================================================================
+% VERIFICHE
+% ============================================================================
+\clearpage
+\section{Verifiche e riproducibilità}
+\label{sec:verifiche}
+
+\begin{inbreve}
+I controlli di preflight e di integrità passano. I riferimenti congelati
+(tokenizer, validation, manifest) sono presenti e verificati. La suite
+\code{eval\_nl2bash} è registrata a 73/73 nel ledger, ma non è stata
+rieseguita in questa sessione perché \code{pytest} non è installato
+nell'ambiente corrente. I test CPU dei dati e del trainer sono dichiarati
+nel ledger. La riproducibilità è buona per dati, seed e iperparametri, ma
+limitata da run gitignorati, backend diversi e non determinismo BF16.
+\end{inbreve}
+
+\subsection{Preflight e integrità}
+
+In questa sessione sono stati eseguiti due controlli bloccanti:
+
+\begin{lstlisting}[style=shell]
+$ python3 scripts/check_starter.py
+PASS: 26 Python files, shell syntax, 3B defaults,
+fresh/resume guards, mandatory references,
+CPU preflight before GPU access, error propagation.
+No model was trained; no GPU, network, or third-party
+Python package was used.
+
+$ python3 scripts/verify_artifacts.py --checkpoints none
+PASS: baselines/validation/manifest.json (3 files)
+\end{lstlisting}
+
+Il primo controlla che i file Python siano sintatticamente validi, che i
+default del 3B siano coerenti, che le guardie di resume esistano, che i
+riferimenti obbligatori siano presenti e che il preflight CPU avvenga prima
+dell'accesso alla GPU. Il secondo verifica i tre file congelati:
+tokenizer, validation e manifest. Entrambi passano.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Riferimenti congelati verificati.}
+\label{tab:congelati-verifica}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}L{4.2cm}rX@{}}
+\toprule
+\textbf{File} & \textbf{Bytes} & \textbf{SHA256} \\
+\midrule
+\texttt{baselines/\allowbreak validation/\allowbreak tokenizer.json} & 2,175,000 & \hashsplit{78025606}{dd6a505c}{d74f4b18}{7866bf55}{40ee8323}{9131aa2f}{1ddefdfd}{2e104272} \\
+\texttt{baselines/\allowbreak validation/\allowbreak val\_l2.bin} & 10,000,002 & \hashsplit{cd9b0e5c}{bf20e459}{22905d24}{9a1dfe39}{7d66abe8}{86aa622d}{2632eaeb}{604e81a8} \\
+\texttt{baselines/\allowbreak validation/\allowbreak manifest.json} & --- & verificato da \code{verify\_artifacts.py} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Il checkpoint 50B è presente e verificato:
+
+\begin{table}[H]
+\centering
+\small
+\caption{Checkpoint 50B.}
+\label{tab:checkpoint-verifica}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}L{3.6cm}L{6.1cm}X@{}}
+\toprule
+\textbf{Proprietà} & \textbf{Valore} & \textbf{Nota} \\
+\midrule
+Percorso & \code{baselines/50b/final\_l3\_mix.pt} & presente \\
+Dimensione & 1,407,273,863 B & --- \\
+SHA256 & \hashsplit{957249a4}{27b31e42}{37063cdc}{70d78955}{1da6971c}{3da106a2}{7a8c623d}{043a7898} & --- \\
+Step interno & 305,174 & metadata 305,175 \\
+Token pretraining & 49,999,872,000 & --- \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Il checkpoint 3B non è presente. È un asset opzionale, scaricabile con
+\code{scripts/download\_checkpoints.py --checkpoint 3b}; non serve per il
+Track E. Il 50B è l'unico checkpoint usato dal SFT.
+
+\subsection{Test}
+
+Il ledger registra le seguenti suite:
+
+\begin{table}[H]
+\centering
+\small
+\caption{Suite di test registrate. I conteggi sono quelli dichiarati nel
+ledger; l'ultima esecuzione locale non è stata possibile perché
+\code{pytest} non è installato nell'ambiente corrente.}
+\label{tab:test}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}L{5.2cm}rX@{}}
+\toprule
+\textbf{Suite} & \textbf{Esito} & \textbf{Cosa copre} \\
+\midrule
+\code{eval\_nl2bash} (ultima) & 73/73 & scoring, parsing, calibrazione, chat infer, umanità \\
+\code{eval\_nl2bash} (precedente) & 67/67 & chat infer e \code{max\_new\_tokens=None} \\
+\code{eval\_nl2bash} (precedente) & 62/62 & pipeline e split \\
+Dati NL2Bash & 29/29 & split, maschere, allineamento, template \\
+SFT & registrati & loss mascherata, accumulo, resume, checkpoint \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+I test dei dati coprono i punti che possono invalidare la comparazione:
+allineamento input/target, maschera assistant-only, shift dei target,
+equivalenza dell'accumulo token-weighted, rifiuto dei nomi di split di
+test, compatibilità del resume. I test di \code{eval\_nl2bash} coprono il
+parsing dei comandi, il postprocessing, la generazione, la calibrazione e
+il CLI di inferenza.
+
+\begin{avviso}
+I conteggi 73/73, 67/67 e 62/62 sono registrati nel ledger e nei messaggi
+di commit, non sono stati riprodotti in questa sessione. La ragione è
+pratica: \code{pytest} non è installato né nel Python di sistema né nella
+venv \code{sft-cuda}. Installarlo è un'operazione banale, ma cambierebbe
+l'ambiente e non era necessaria per il report. Chi vuole riprodurre i test
+deve installare \code{pytest} e rieseguire
+\code{python -m pytest eval\_nl2bash/tests -q}.
+\end{avviso}
+
+\subsection{Riproducibilità}
+
+La riproducibilità è buona per gli elementi che contano nella
+comparazione:
+
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Seed.} 1337 per split, training e valutazione; 1337+1 per
+        la presentazione della calibrazione umana.
+  \item \textbf{Dati.} Ogni split ha un SHA256; i manifest dei dataset
+        sono salvati; le splits sono ricostruibili con
+        \code{scripts/make\_splits.py} e il commit sorgente è pinnato.
+  \item \textbf{Tokenizer e validation.} Congelati e verificati.
+  \item \textbf{Checkpoint.} Ogni checkpoint ha SHA256; il resume rifiuta
+        un base hash, un manifest, un tokenizer, un'architettura o una
+        geometria diversi.
+  \item \textbf{Configurazione.} Il trainer salva \code{run\_config.json}
+        con l'argv effettivo, la geometria, il numero di parametri e il
+        dataset manifest.
+  \item \textbf{Comandi.} La pipeline di valutazione è in
+        \code{eval\_nl2bash/run\_all.sh}; i comandi del report sono
+        nell'Appendice~\ref{app:comandi}.
+\end{itemize}
+
+I limiti della riproducibilità sono:
+
+\begin{itemize}[leftmargin=1.5em]
+  \item i run sono in \code{runs/}, che è gitignored; i checkpoint non
+        sono nel repository, ma su GitHub Releases o su disco locale;
+  \item i backend differiscono: i run principali usano SDPA e CE
+        chunked, i run fattoriali usano FlashAttention e Liger;
+  \item la generazione BF16 non è deterministica: 44/300 predizioni ALFA
+        sono cambiate tra due run identici del curato;
+  \item i tempi di valutazione includono Docker, Ollama e disco condiviso,
+        quindi non sono un benchmark di velocità;
+  \item le immagini Docker di iCaLFA non sono pinnate per digest.
+\end{itemize}
+
+\subsection{Ambiente}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Ambiente di esecuzione.}
+\label{tab:ambiente}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}L{3.7cm}X@{}}
+\toprule
+\textbf{Voce} & \textbf{Valore} \\
+\midrule
+GPU & RTX 3090, 24 GiB, UUID \code{5043b069-a874-2bbc-de57-4d6889d6aff9} \\
+Driver & 580.178.04 al momento dei run; 580.196.07 oggi \\
+Python & 3.13.17 (primo segmento curato), 3.13.18 (resto) \\
+PyTorch & 2.8.0+cu128, CUDA 12.8 \\
+Backend training & SDPA + CE chunked; niente FlashAttention/Liger nei run principali \\
+Backend eval & FlashAttention + Liger, CUDA graph, BF16 \\
+Docker & 29.10.1 \\
+Ollama & 0.40.18, endpoint legacy, \code{mxbai-embed-large} digest \code{468836162de7f81e}, 1024 dim \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Cosa non è verificato}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Verifiche mancanti e impatto.}
+\label{tab:non-verificato}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}L{4.9cm}L{1.6cm}X@{}}
+\toprule
+\textbf{Voce} & \textbf{Stato} & \textbf{Impatto} \\
+\midrule
+\code{chat\_infer} su checkpoint reale & \KO & Non sappiamo se il CLI funziona end-to-end su CUDA con un modello SFT. La logica è testata, l'integrazione no. \\
+Etichette umane & \KO & L'accordo giudice--umano è sconosciuto. La calibrazione è solo oracle sanity. \\
+Proxy embedding & \WARN & I run dei modelli non usano il proxy; la calibrazione sì. Confronto non perfetto. \\
+Stesso host per giudice e modelli & \WARN & macOS/arm64 vs Linux/x86\_64. Il codice iCaLFA è lo stesso, le immagini base no. \\
+Multi-seed & \KO & Un solo seed. Non sappiamo quanto sia stabile il pareggio. \\
+Leakage semantico & \WARN & La decontaminazione è lessicale; parafrasi semantiche possibili. \\
+Contaminazione del base & \KO & Non sappiamo se il 50B ha visto ALFA o NL2Bash. \\
+Packaging dei run & \WARN & I run non sono in un artefatto unico; i file sono sparsi. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Nessuna di queste voci mette in dubbio il fatto che il SFT funzioni. Mettono
+in dubbio la precisione di alcune stime e la possibilità di difendere il
+pareggio come equivalenza forte.
+
+% ============================================================================
+% LIMITI
+% ============================================================================
+\clearpage
+\section{Limiti}
+\label{sec:limiti}
+
+\begin{inbreve}
+Il progetto ha un solo seed, un solo dominio, un solo iperparametro e una
+decontaminazione lessicale. Il fattoriale è post-hoc, i backend di training
+differiscono tra i run e la generazione BF16 non è deterministica. La
+metrica primaria (iCaLFA) è un giudice automatico non calibrato su umani.
+Questi limiti non azzerano il risultato, ma ne delimitano la portata.
+\end{inbreve}
+
+\subsection{Validità interna}
+
+\paragraph{Un solo seed.} Tutti i run usano il seed 1337. Non sappiamo
+quanto il pareggio curato--controllo sia stabile su un altro seed. La
+varianza tra seed può essere dell'ordine di alcuni punti percentuali su 300
+task; un singolo run non permette di separare l'effetto del trattamento
+dalla fluttuazione. La scelta è giustificata dal budget, non dalla potenza
+statistica.
+
+\paragraph{Il bundle di curatela.} Il braccio curato cambia
+contemporaneamente quattro cose: filtri di sintassi, filtri di placeholder,
+limiti di lunghezza e cap per utility. Non possiamo attribuire l'effetto a
+un singolo componente. Il fattoriale separa qualità e cap, ma non separa i
+tre filtri di qualità. Un'ablazione componente per componente è lavoro
+futuro.
+
+\paragraph{Esempi, lunghezza e utility.} A parità di token di risposta, il
+curato ha più esempi (27.899 vs 24.777), comandi più corti (17.56 vs 19.77
+token in media) e una miscela di utility diversa. La comparazione è a
+parità di token, non di esempi, lunghezza o distribuzione. È la scelta
+corretta per la domanda ``a parità di budget di risposta'', ma non isola il
+meccanismo.
+
+\paragraph{Post-hoc.} Il fattoriale e l'ensemble sono stati progettati
+dopo aver visto i risultati principali. Questo aumenta il rischio di
+giardino dei sentieri (\emph{garden of forking paths}) e di overfitting
+narrativo. I contrasti sono riportati con $p$ non aggiustati e vanno letti
+come esplorativi.
+
+\paragraph{Backend diversi.} I run principali usano SDPA e CE chunked; i
+run fattoriali usano FlashAttention e Liger. La differenza è dichiarata,
+ma significa che una parte della differenza tra bracci potrebbe venire dal
+backend, non dai dati. I due backend sono stati scelti per compatibilità,
+non per confronto.
+
+\paragraph{Non determinismo BF16.} Due run identici del curato hanno
+prodotto 44/300 predizioni ALFA diverse. La generazione greedy non è
+deterministica in BF16 su CUDA. Questo aggiunge rumore alla valutazione e
+spiega perché i numeri non sono riproducibili al bit.
+
+\paragraph{Dev non pulito.} Il dev usato per il model selection non è
+completamente decontaminato. L'audit trova 108 item toccati da qualche
+sovrapposizione. La selezione del checkpoint può essere leggermente
+ottimistica.
+
+\paragraph{Decontaminazione lessicale.} La pipeline rimuove corrispondenze
+esatte e near-match di caratteri (Jaccard 3-gram). Non rimuove parafrasi
+semantiche. Una frase diversa con lo stesso comando può passare. L'audit
+stima l'esposizione residua, non la elimina.
+
+\subsection{Validità esterna}
+
+\paragraph{Un dominio, un turno.} NL2Bash e ALFA sono comandi Bash in
+inglese, in un singolo turno. Non sappiamo se i risultati si trasferiscono
+ad altri domini, ad altre lingue o a conversazioni multi-turno. Il Track E
+è deliberatamente ristretto; la generalizzazione è fuori scope.
+
+\paragraph{Benchmark pubblici.} ALFA e NL2Bash sono benchmark pubblici,
+piccoli e con difetti noti. ALFA ha 300 task, di cui uno insensato (104) e
+uno con gold incoerente (100). NL2Bash ha 606 task. Le stime hanno
+intervalli di confidenza larghi.
+
+\paragraph{Sovrapposizione ALFA/NL2Bash.} I due test non sono indipendenti:
+8 righe di NL2Bash toccano ALFA (2 prompt, 4 comandi, 1 coppia esatta).
+Questo viola leggermente l'assunzione di test separati e può gonfiare la
+correlazione tra le due metriche.
+
+\paragraph{Contaminazione del base.} Non sappiamo se il 50B ha visto ALFA o
+NL2Bash durante il pretraining. Il base ha 0 exact su NL2Bash e 1/300 su
+ALFA, il che suggerisce che non li ha memorizzati, ma non lo dimostra. La
+contaminazione potrebbe alzare il floor e ridurre il margine del SFT.
+
+\paragraph{Difetti dei benchmark.} Task 104 usa \code{openssl} con salt
+casuale: nemmeno il gold è eseguibile in modo deterministico. Task 100 ha
+un gold incoerente con la richiesta. Questi difetti sono documentati e
+trattati come errori, ma riducono il massimo raggiungibile.
+
+\subsection{Validità di costrutto}
+
+\paragraph{iCaLFA non è un umano.} Il giudice iCaLFA usa embedding
+(\code{mxbai-embed-large}) con soglia 0.75 e un giudice TF-IDF. Non è
+calibrato su etichette umane. La calibrazione oracle mostra che il gold
+passa quasi sempre, ma non dice quanto il giudice sia d'accordo con una
+persona. Un comando funzionalmente corretto ma formulato diversamente può
+essere giudicato sbagliato, e viceversa.
+
+\paragraph{Template ignora gli argomenti.} Il match template usa
+\code{bashlint} con \code{ignore\_arg\_value=True}: due comandi con la
+stessa utility ma argomenti diversi possono matchare. È una misura di
+struttura, non di correttezza.
+
+\paragraph{Sintassi non è semantica.} \code{bash -n} controlla solo la
+sintassi. Un comando sintatticamente valido può essere pericoloso o
+sbagliato.
+
+\paragraph{CE non è funzione.} La cross-entropy misura la probabilità del
+target, non l'esecuzione. Un modello può avere CE bassa e sbagliare il
+comando, o viceversa. La dissociazione tra CE e accuratezza funzionale è
+uno dei risultati del progetto, non un errore.
+
+\paragraph{Embedding e TF-IDF non concordano.} I due giudici danno
+classifiche diverse: il curato vince su TF-IDF, il controllo su NL2Bash, e
+l'embed è piatto. Non c'è un ground truth unico. La scelta della metrica
+primaria (embed) è dichiarata, ma è una scelta.
+
+\subsection{Validità statistica}
+
+\paragraph{Confronti multipli.} Il progetto riporta otto test principali e
+molti test secondari. Con la correzione di Bonferroni su otto test la
+soglia è 0.00625. Il solo risultato che si avvicina è il template NL2Bash
+($p=0.0153$), che non passa. I $p$ non aggiustati vanno letti come
+descrittivi.
+
+\paragraph{Piccolo campione.} 300 task ALFA e 606 NL2Bash sono pochi per
+effetti di 1--3 punti. Un pareggio a 78 vs 78 non dimostra equivalenza:
+l'intervallo sulla differenza è compatibile con un effetto piccolo.
+
+\paragraph{Nessun $p$ per l'interazione.} Il fattoriale riporta
+intervalli bootstrap per l'interazione, ma non un $p$ formale. La
+conclusione ``c'è interazione'' si basa sul fatto che l'intervallo TF-IDF
+esclude zero; per l'embed l'intervallo include zero.
+
+\paragraph{Un solo seed.} Già discusso. La varianza tra seed non è stimata.
+
+\subsection{Riproducibilità}
+
+\paragraph{Run gitignorati.} I run sono in \code{runs/}, ignorato da Git.
+I checkpoint sono su Releases o su disco. Un revisore che clona il
+repository non può riaddestrare senza scaricare i checkpoint e ricostruire
+i dati.
+
+\paragraph{Differenze di host.} Il giudice è stato validato su macOS/arm64;
+i modelli sono stati valutati su Linux/x86\_64. Il codice iCaLFA è lo
+stesso, ma le immagini Docker e la versione di Bash possono differire.
+
+\paragraph{Immagini Docker non pinnate.} Le immagini iCaLFA non sono
+pinnate per digest. Una rebuild può cambiare il comportamento.
+
+\paragraph{Tempi.} I tempi di valutazione includono attese e I/O. Non sono
+confrontabili tra host.
+
+\paragraph{Hash dei checkpoint.} I checkpoint principali hanno SHA256; per
+pilot, quality-only e cap-only manca l'hash del \code{last\_state}. La
+mappa è incompleta.
+
+\subsection{Tabella riassuntiva}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Minacce, mitigazioni e residuo.}
+\label{tab:minacce}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}L{3.3cm}L{4.0cm}X@{}}
+\toprule
+\textbf{Minaccia} & \textbf{Mitigazione} & \textbf{Residuo} \\
+\midrule
+Un seed & dichiarato; budget & varianza non stimata \\
+Bundle di curatela & fattoriale qualità/cap & filtri non separati \\
+Esempi/lunghezza/utility & token matching & confondimento residuo \\
+Post-hoc & etichettato esplorativo & forking paths \\
+Backend diversi & dichiarato & parte dell'effetto \\
+BF16 non deterministico & 44/300 dichiarato & rumore di valutazione \\
+Dev non pulito & audit 108 item & selezione ottimistica \\
+Decontaminazione lessicale & Jaccard 3-gram & parafrasi semantiche \\
+Un dominio & scope dichiarato & generalizzazione ignota \\
+Benchmark piccoli & CI bootstrap & potenza bassa \\
+Sovrapposizione ALFA/NL2Bash & 8 righe dichiarate & dipendenza tra test \\
+Base contaminato & 0 exact NL2Bash & non dimostrato \\
+iCaLFA non umano & oracle sanity & accordo umano ignoto \\
+Template ignora argomenti & metrica secondaria & non è correttezza \\
+Sintassi non semantica & metrica secondaria & non è correttezza \\
+CE non funzione & dissociazione riportata & non è accuratezza \\
+Confronti multipli & Bonferroni riportato & $p$ non aggiustati \\
+Host diverso & dichiarato & immagini diverse \\
+Docker non pinnato & versione 0.3.6 & rebuild possibile \\
+Run gitignorati & Release opzionali & packaging incompleto \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ============================================================================
+% PROSSIMI PASSI
+% ============================================================================
+\clearpage
+\section{Prossimi passi}
+\label{sec:futuro}
+
+\begin{inbreve}
+Prima della sottomissione servono cinque cose: etichette umane, rescoring
+degli embedding attraverso il proxy, validazione del giudice sullo stesso
+host, smoke test di \code{chat\_infer} su un checkpoint reale e
+correzione dei metadati incoerenti. Poi, con più budget, si possono
+aggiungere seed, ablazioni dei componenti e una decontaminazione semantica.
+Le stime di sforzo sono stime, non misure.
+\end{inbreve}
+
+\subsection{Priorità alta: prima della sottomissione}
+
+\begin{enumerate}[leftmargin=1.7em]
+  \item \textbf{Etichette umane.} Campionare 100 task con
+        \code{human\_calibration.py sample}, far etichettare a due
+        annotatori ciechi, fare adjudication e lanciare \code{analyze}.
+        Senza questo, l'accordo giudice--umano resta sconosciuto. È il
+        buco più grave del report.
+  \item \textbf{Rescoring con proxy.} Rifare gli embedding dei soli
+        errori attraverso il proxy, poi ricalibrare il campione perché
+        cambiano gli strati. I run dei modelli hanno usato l'endpoint
+        legacy senza proxy; la calibrazione no.
+  \item \textbf{Validazione stesso host.} Ripetere la validazione oracle
+        su Linux/x86\_64 con le stesse immagini Docker dei run. Il
+        risultato macOS/arm64 è un proxy, non una prova.
+  \item \textbf{Smoke test di \code{chat\_infer}.} Provare il CLI su un
+        checkpoint SFT reale, prima su CPU e poi su CUDA, con un comando
+        noto. I test unitari non coprono l'integrazione.
+  \item \textbf{Correzioni di metadati.} Il campo
+        \code{provenance} di \code{result\_curated.json} e
+        \code{result\_control.json} dice ``100\% NL2SH-ALFA train'', ma i
+        dati sono una miscela ALFA+NL2Bash. Il best step di quality-only
+        è 800, non 801. Il wall di cap-only è 595.01 s, il segmento
+        trainer 575.5 s. Sono errori di documentazione, non di calcolo, ma
+        vanno corretti.
+\end{enumerate}
+
+\subsection{Priorità media: con più budget}
+
+\begin{enumerate}[leftmargin=1.7em]
+  \item \textbf{Seed 1338 e 1339.} Ripetere curato e controllo con due
+        seed aggiuntivi. Costo stimato: 0.12 GPU-h di training e 2.2
+        GPU-h di valutazione per seed, quindi circa 4.6 GPU-h per due
+        seed. È la misura più diretta della stabilità del pareggio.
+  \item \textbf{Ablazione dei componenti.} Separare sintassi,
+        placeholder, lunghezza e cap. Quattro bracci aggiuntivi, costo
+        stimato 0.25 GPU-h di training e 4 GPU-h di valutazione.
+  \item \textbf{Decontaminazione semantica.} Usare embedding o un modello
+        di parafrasi per cercare near-duplicati semantici. Costo stimato
+        0.5 GPU-h per l'indicizzazione e 0.2 per l'audit.
+  \item \textbf{Mitigazione del forgetting.} Provare un mix con una
+        frazione di dati di pretraining, o un LR più basso, o un adapter.
+        Costo stimato 0.3 GPU-h per braccio.
+  \item \textbf{Sweep del learning rate.} Tre LR per il curato e il
+        controllo. Costo stimato 0.4 GPU-h di training.
+\end{enumerate}
+
+\subsection{Priorità bassa: esplorazione}
+
+\begin{enumerate}[leftmargin=1.7em]
+  \item \textbf{Selettore appreso.} Addestrare un piccolo modello che
+        sceglie tra i candidati usando features lessicali e di
+        likelihood. Richiede un set di sviluppo con etichette.
+  \item \textbf{Rerank consapevole dell'esecuzione.} Eseguire i comandi in
+        sandbox e usare l'esito come feature. Rischio di sicurezza e costo
+        di orchestrazione.
+  \item \textbf{Adapter vs full fine-tuning.} Confrontare LoRA o adapter
+        con il full fine-tuning a parità di token. Potrebbe ridurre il
+        forgetting.
+  \item \textbf{Multi-turno.} Estendere a conversazioni con correzioni.
+        Richiede un dataset nuovo.
+  \item \textbf{Track F italiano.} Se il corso lo permette, ripetere su
+        comandi in italiano. Richiede traduzione e validazione.
+\end{enumerate}
+
+\subsection{Criteri di decisione}
+
+La domanda giusta non è ``quale braccio ha il numero più alto'', ma
+``quale conclusione cambierebbe con quali dati''. La
+tabella~\ref{tab:decisione} lo esplicita.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Cosa cambierebbe la conclusione.}
+\label{tab:decisione}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}L{4.5cm}X@{}}
+\toprule
+\textbf{Se succede questo} & \textbf{Allora} \\
+\midrule
+Le etichette umane danno al curato +5 pp con CI che esclude zero & la curatela ha un vantaggio reale che i giudici automatici non vedono \\
+Le etichette umane danno al controllo +5 pp & il pareggio è un artefatto dei giudici, e il controllo è migliore \\
+I seed 1338/1339 confermano 78 vs 78 & il pareggio è stabile, ma resta non equivalenza \\
+I seed 1338/1339 danno al curato +6 pp & il risultato principale era rumore \\
+L'ablazione mostra che un solo filtro spiega tutto & la curatela è un effetto di un componente, non un bundle \\
+La decontaminazione semantica trova leakage & le stime sono ottimistiche e vanno corrette \\
+Il mix con pretraining elimina il forgetting & esiste una ricetta pratica, ma cambia il budget \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Cosa non fare}
+
+\begin{itemize}[leftmargin=1.5em]
+  \item Non cambiare la metrica primaria dopo aver visto i risultati.
+  \item Non aggiungere test finché il $p$ non diventa significativo.
+  \item Non presentare il pareggio come equivalenza.
+  \item Non presentare l'oracle union come un metodo.
+  \item Non nascondere il forgetting: è un risultato, non un incidente.
+  \item Non riscrivere la storia del repository per nascondere un errore.
+\end{itemize}
+
+% ============================================================================
+% APPENDICI
+% ============================================================================
+\clearpage
+\appendix
+
+\section{Glossario}
+\label{app:glossario}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Termini usati nel report.}
+\label{tab:glossario}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}L{3.3cm}X@{}}
+\toprule
+\textbf{Termine} & \textbf{Significato} \\
+\midrule
+SFT & Supervised fine-tuning: addestramento supervisionato su coppie input--target. \\
+CE & Cross-entropy, in nat per token. \\
+Masked CE & CE calcolata solo sui token di risposta, non sul prompt. \\
+Assistant-only & La loss è attiva solo sui token del comando e sul token di fine assistente. \\
+Token budget & Numero di token di risposta usati per l'addestramento. \\
+Curato & Braccio con filtri di qualità e cap per utility. \\
+Controllo & Campione casuale deterministico del pool pulito, a parità di token. \\
+Quality-only & Braccio con soli filtri di qualità, senza cap. \\
+Cap-only & Braccio con solo cap per utility, senza filtri. \\
+Utility & Prima parola del comando (per esempio \code{find}, \code{ls}, \code{grep}). \\
+Cap & Limite di 2.000 esempi per utility, in ordine hash stabile. \\
+Decontaminazione & Rimozione di esempi vicini ai set di valutazione. \\
+Jaccard 3-gram & Similarità tra insiemi di trigrammi di caratteri. \\
+iCaLFA & Giudice funzionale di InterCode-ALFA, versione 0.3.6. \\
+Embed & Giudice iCaLFA basato su embedding e soglia di coseno. \\
+TF-IDF & Giudice iCaLFA basato su similarità TF-IDF. \\
+Oracle union & Unione delle predizioni corrette dei due modelli, non deployabile. \\
+McNemar & Test appaiato per variabili binarie. \\
+Bootstrap & Ricampionamento per intervalli di confidenza. \\
+Forgetting & Perdita di capacità su compiti diversi dal SFT. \\
+Retention & Capacità di mantenere le prestazioni originali. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Inventario dei file}
+\label{app:inventario}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{File e directory rilevanti. ``Tracciato'' indica se il file è nel
+repository; i run e i checkpoint possono essere fuori.}
+\label{tab:inventario}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\textwidth}{@{}L{5.6cm}L{1.4cm}X@{}}
+\toprule
+\textbf{Percorso} & \textbf{Tracciato} & \textbf{Contenuto} \\
+\midrule
+\code{README.md} & sì & Panoramica della challenge. \\
+\code{docs/PROTOCOL.md} & sì & Protocollo di valutazione congelato. \\
+\code{docs/TRACKS.md} & sì & Track A--F. \\
+\code{docs/SETUP.md} & sì & Setup dati e ambiente. \\
+\code{docs/DISTRIBUTION.md} & sì & Checkpoint e Release. \\
+\code{docs/sft/report.md} & sì & Report scientifico IEEE (inglese). \\
+\code{docs/sft/experiment-ledger.md} & sì & Ledger esperimenti, costi, mappa hash. \\
+\code{docs/sft/PROPOSAL.md} & sì & Proposal retroattivo. \\
+\code{docs/sft/factorial/} & sì & Fattoriale: summary, JSON, figure. \\
+\code{docs/sft/ensemble/} & sì & Ensemble: README, selection.json. \\
+\code{docs/sft/eval/} & sì & Risultati main, audit-clean, README. \\
+\code{docs/data/nl2bash/} & sì & Report dati, provenienza, analisi, plot. \\
+\code{eval\_nl2bash/} & sì & Pipeline di valutazione, README, LEDGER. \\
+\code{eval\_nl2bash/calibration/} & sì & Rubrica e strumento di calibrazione. \\
+\code{train\_sft.py} & sì & Trainer SFT. \\
+\code{scripts/} & sì & Split, audit, verifica, download. \\
+\code{model.py}, \code{train.py} & sì & Modello e pretraining. \\
+\code{baselines/validation/} & sì & Tokenizer, validation, manifest. \\
+\code{baselines/50b/} & release & Checkpoint 50B (1.4 GB). \\
+\code{baselines/3b/} & release & Checkpoint 3B (opzionale, assente). \\
+\texttt{data/\allowbreak nl2bash/\allowbreak processed/} & no & Split processati (65 MB). \\
+\texttt{data/\allowbreak nl2bash/\allowbreak raw/} & no & Dati grezzi (7.9 MB). \\
+\code{runs/} & no & Run, checkpoint, log (gitignored). \\
+\code{docs/report/} & sì & Questo report e il PDF. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Hash principali}
+\label{app:hash}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Hash SHA256 completi di riferimenti e split.}
+\label{tab:hash-completi}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{@{}L{4.2cm}X@{}}
+\toprule
+\textbf{Oggetto} & \textbf{SHA256} \\
+\midrule
+Tokenizer & \hash{78025606}{dd6a505c}{d74f4b18}{7866bf55}{40ee8323}{9131aa2f}{1ddefdfd}{2e104272} \\
+Validation & \hash{cd9b0e5c}{bf20e459}{22905d24}{9a1dfe39}{7d66abe8}{86aa622d}{2632eaeb}{604e81a8} \\
+Checkpoint 50B & \hash{957249a4}{27b31e42}{37063cdc}{70d78955}{1da6971c}{3da106a2}{7a8c623d}{043a7898} \\
+dev & \hash{254d76d4}{d2676c4e}{f3ed9447}{0d70fe5c}{b891edfe}{6a7a515d}{ffcbb634}{2f9bd728} \\
+test\_alfa & \hash{164f3fd2}{0d35bb63}{3585024f}{68c9eb73}{f4ba055e}{c59401e4}{590d5797}{bbf450f4} \\
+test\_nl2bash & \hash{9b3d8f5f}{483911b2}{7e483b95}{19b96dbe}{d5b03027}{0409a53e}{cc6d4dda}{f40351fd} \\
+train\_clean & \hash{d029a20e}{b304ae15}{ab16f611}{2e9f471b}{8305c01c}{7f9c3e52}{d29f3bb5}{25d01268} \\
+train\_curated & \hash{bfe0b11e}{97e08ce3}{2b28c122}{ae9541a0}{d2a1851f}{4619b3ea}{daf8e8ca}{a1a47111} \\
+train\_control & \hash{08cea97c}{2cf911ba}{e102765f}{ef539655}{41732a65}{c291b4dc}{f774243a}{83511104} \\
+train\_nl2bash\_only & \hash{e76b4246}{89e88c15}{36bebb8a}{44687318}{d5972263}{704ff95e}{757219e9}{3e97e07c} \\
+train\_alfa\_only & \hash{cb519207}{1b68b92d}{a566583a}{b229f05e}{d192ddfb}{aac2c55d}{d18fa855}{aa930a11} \\
+train\_clean\_lenient & \hash{5fc4b399}{0bfa0983}{b03de2b0}{4d76f121}{e5c9eb57}{696ce75d}{5e7efb5e}{bae42c26} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Checkpoint SFT: prefisso e suffisso dell'hash registrato. Gli hash
+completi sono nel ledger; qui sono riportati nella forma in cui compaiono nei
+record verificati.}
+\label{tab:hash-checkpoint}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}L{4.1cm}X@{}}
+\toprule
+\textbf{Run} & \textbf{Hash (prefisso \ldots suffisso)} \\
+\midrule
+Pilot & \code{e62ad156\ldots f4fbe} \\
+Curato (best) & \code{02f133e3\ldots a85328} \\
+Curato (last\_state) & \code{d79a2a6d\ldots f268aa} \\
+Controllo (best) & \code{9d8325af\ldots 83498b} \\
+Controllo (last\_state) & \code{c452b334\ldots 5c028c} \\
+Quality-only (best) & \code{35525f8a\ldots 2ec33} \\
+Cap-only (best) & \code{cfb7293e\ldots 401a8} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{notabene}
+Gli hash troncati della tabella~\ref{tab:hash-checkpoint} non sono
+sufficienti per un confronto crittografico. Per verificare un checkpoint
+usare \code{sha256sum} e confrontare con il valore completo nel ledger o nel
+file \code{.sha256} accanto al checkpoint. La forma troncata è quella
+registrata nei riassunti; non è stata inventata.
+\end{notabene}
+
+\section{Comandi}
+\label{app:comandi}
+
+\paragraph{Dati.}
+\begin{lstlisting}[style=shell]
+# Ricostruisce gli split (richiede i dati grezzi e i riferimenti)
+python scripts/prepare_nl2bash_data.py build \
+  --out-dir data/nl2bash/processed
+
+# Verifica gli hash degli split
+python scripts/verify_nl2bash_splits.py \
+  --dir data/nl2bash/processed
+\end{lstlisting}
+
+\paragraph{Test.}
+\begin{lstlisting}[style=shell]
+python -m pytest eval_nl2bash/tests -q
+python -m pytest tests -q
+python scripts/check_starter.py
+python scripts/verify_artifacts.py --checkpoints none
+\end{lstlisting}
+
+\paragraph{Training SFT.} La forma seguente è ricostruita dai flag del
+parser; i valori effettivi sono in \code{run\_config.json} di ogni run.
+\begin{lstlisting}[style=shell]
+python train_sft.py \
+  --base-checkpoint baselines/50b/final_l3_mix.pt \
+  --data-dir data/nl2bash/processed \
+  --train-split train_curated \
+  --eval-split dev \
+  --tokenizer baselines/validation/tokenizer.json \
+  --out-dir runs/sft_curated \
+  --micro-batch 8 --grad-accum 4 \
+  --lr 1e-4 --muon-lr 2e-4 \
+  --warmup-steps 50 --max-steps 872 \
+  --eval-interval 100 --save-interval 100 \
+  --attn sdpa --loss-backend chunked \
+  --seed 1337
+\end{lstlisting}
+
+\paragraph{Valutazione.}
+\begin{lstlisting}[style=shell]
+bash eval_nl2bash/run_all.sh \
+  sft runs/sft_curated/best_dev.pt \
+  runs/eval_nl2bash/curated \
+  data/nl2bash/raw \
+  data/nl2bash/processed
+\end{lstlisting}
+
+\paragraph{Calibrazione umana.}
+\begin{lstlisting}[style=shell]
+python -m eval_nl2bash.human_calibration sample \
+  --run curated=runs/eval_nl2bash/curated \
+  --run control=runs/eval_nl2bash/control \
+  --n 100 \
+  --out-dir runs/eval_nl2bash/calibration
+
+python -m eval_nl2bash.human_calibration label \
+  --dir runs/eval_nl2bash/calibration --annotator simone
+
+python -m eval_nl2bash.human_calibration label \
+  --dir runs/eval_nl2bash/calibration --annotator luca
+
+python -m eval_nl2bash.human_calibration analyze \
+  --dir runs/eval_nl2bash/calibration
+\end{lstlisting}
+
+\paragraph{Inferenza.}
+\begin{lstlisting}[style=shell]
+python -m eval_nl2bash.chat_infer \
+  --checkpoint runs/sft_curated/best_dev.pt \
+  --query "list all python files in the current directory"
+\end{lstlisting}
+
+\paragraph{Report.}
+\begin{lstlisting}[style=shell]
+cd docs/report
+rm -f status_report.aux status_report.toc \
+      status_report.lot status_report.lof status_report.out
+pdflatex -interaction=nonstopmode -halt-on-error status_report.tex
+pdflatex -interaction=nonstopmode -halt-on-error status_report.tex
+\end{lstlisting}
+
+\section{FAQ}
+\label{app:faq}
+
+\paragraph{Il controllo batte la curatela: la curatela è dannosa?}
+No. Il controllo non è ``nessuna curatela'': è un campione casuale dello
+stesso pool pulito, a parità di token. La curatela non produce un vantaggio
+funzionale misurabile, ma non produce nemmeno un danno statisticamente
+evidente. La differenza embed è zero; la TF-IDF è +4 task con $p=0.636$;
+NL2Bash è leggermente a favore del controllo. La conclusione corretta è
+``non dimostrato'', non ``dannoso''.
+
+\paragraph{Perché il curato ha la CE peggiore?}
+Perché il cap per utility riduce gli esempi \code{find}, che sono una
+frazione importante di ALFA. Meno esempi \code{find} significa più errore
+su quella sottopopolazione, e la CE media sale. Il curato compensa in parte
+sui task non-\code{find}, ma non abbastanza da battere il controllo sulla
+CE. Questo è il meccanismo descritto nella Sezione~\ref{sec:risultati}.
+
+\paragraph{I numeri sono affidabili?}
+I numeri misurati sono affidabili nel senso che sono registrati, hanno
+hash e sono riproducibili con i comandi. Le stime hanno intervalli larghi e
+un solo seed. La metrica primaria è un giudice automatico non calibrato su
+umani. Quindi: affidabili come misure, prudenti come conclusioni.
+
+\paragraph{Cosa manca per la sottomissione?}
+Cinque cose: etichette umane, rescoring con proxy, validazione sullo stesso
+host, smoke test di \code{chat\_infer} su checkpoint reale, correzione dei
+metadati. Nessuna richiede GPU significativa tranne il rescoring e lo smoke
+test. Sono elencate nella Sezione~\ref{sec:futuro}.
+
+\paragraph{Perché il target CE 3.008 non è raggiunto?}
+Perché è un riferimento di pretraining, non un obiettivo del SFT. La CE
+assistant-only è molto più bassa perché il compito è ristretto. Confrontare
+le due è un errore di categoria. Il campo \code{target\_reached} è
+\code{null} o \code{false} per questo motivo.
+
+\paragraph{Perché non c'è la calibrazione umana?}
+Perché lo strumento è stato scritto il 29 novembre, dopo i run, e non ci
+sono ancora etichette. La rubrica e il codice sono pronti; manca il lavoro
+umano. Non è una scorciatoia: è un lavoro dichiarato e non fatto.
+
+\paragraph{Perché il fattoriale è post-hoc?}
+Perché è stato progettato dopo aver visto il risultato principale, per
+capire quale componente della curatela guidasse l'effetto. È un'analisi
+esplorativa, non confirmatoria. I contrasti hanno $p$ non aggiustati e
+vanno letti come indizi.
+
+\paragraph{Perché l'ensemble non è un metodo?}
+Perché l'oracle usa le etichette e i selettori senza etichette non
+producono un guadagno significativo. La complementarità è reale (108 vs 78)
+ma non è sfruttabile senza un segnale esterno. È un risultato negativo
+onesto.
+
+\section{Cronologia}
+\label{app:cronologia}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Cronologia delle attività.}
+\label{tab:cronologia}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}L{2.7cm}X@{}}
+\toprule
+\textbf{Data} & \textbf{Attività} \\
+\midrule
+26 nov 2026 & Pipeline dati, split, audit; pilot SFT; training curato e controllo; valutazione main. \\
+27 nov 2026 & Fattoriale quality-only e cap-only; audit finale; valutazione fattoriale; riscrittura della storia del repository. \\
+29 nov 2026 & Proposal retroattivo; \code{chat\_infer}; rubrica e strumento di calibrazione umana. \\
+2 dic 2026 & Audit del remote; backup e riallineamento; verifica riferimenti; stesura di questo report. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{notabene}
+Le date sono in UTC per i run e in ora locale per le attività
+documentali. La cronologia non sostituisce il ledger: per i dettagli
+(comandi, hash, costi) la fonte è \code{docs/sft/experiment-ledger.md} e
+\code{eval\_nl2bash/LEDGER.md}.
+\end{notabene}
+
+% === FINE DOCUMENTO ===
+\end{document}
