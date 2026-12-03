@@ -188,8 +188,8 @@ i risultati misurati, i controlli di correttezza e le cose che restano aperte.
 \textbf{Checkpoint di partenza} & 50B-token, \code{baselines/50b/final_l3_mix.pt} \\
 \textbf{Compito} & NL $\rightarrow$ Bash, InterCode-ALFA + NL2Bash \\
 \textbf{Seed} & 1337 \\
-\textbf{HEAD del repository} & \code{a77cc44} (\code{origin/main}) \\
-\textbf{Data del rapporto} & 2 dicembre 2026 \\
+\textbf{HEAD del repository} & \code{d09f99f} + commit di questo aggiornamento \\
+\textbf{Data del rapporto} & 3 dicembre 2026 \\
 \end{tabular}
 \end{center}
 \vspace{1.2cm}
@@ -290,13 +290,14 @@ migliori l'accuratezza funzionale, non solo la loss.
 \begin{tcolorbox}[enhanced,colback=mplightgreen,colframe=mpgreen,boxrule=0.7pt,arc=2mm,
   title={\textbf{Il SFT funziona; la curatela, a questo budget, no}}]
 \begin{itemize}[leftmargin=1.3em,itemsep=2pt]
-  \item \textbf{SFT contro base, ALFA embed:} da \textbf{1.68\%} (5/297) a
-        \textbf{26.94\%} (80/297) con il braccio curato e \textbf{26.62\%}
-        (78/293) con il controllo. Differenza enorme e statisticamente
-        decisiva ($p \approx 7.3\times10^{-20}$ e $2.7\times10^{-19}$).
-  \item \textbf{Curato contro controllo, ALFA embed:} \textbf{78 contro 78}
-        sui 292 task validi per entrambi, 30 discordanti per parte,
-        $p=1.000$. Nessuna differenza.
+  \item \textbf{SFT contro base, ALFA embed (proxy):} da \textbf{2.00\%}
+        (6/300) a \textbf{27.00\%} (81/300) con il braccio curato e
+        \textbf{26.42\%} (79/299) con il controllo. Differenza enorme e
+        statisticamente decisiva ($p \approx 4.0\times10^{-19}$ e
+        $1.45\times10^{-18}$).
+  \item \textbf{Curato contro controllo, ALFA embed (proxy):} \textbf{80
+        contro 79} sui 299 task comuni validi, 31 discordanti per il curato
+        e 30 per il controllo, $p=1.000$. Nessuna differenza.
   \item \textbf{TF-IDF:} 56/300 contro 51/299, $p=0.636$. Nessuna differenza.
   \item \textbf{Loss di sviluppo:} il controllo è migliore
         (\textbf{0.9599} contro \textbf{1.0268}).
@@ -321,25 +322,30 @@ Il repository locale era divergente da \code{origin/main}: 24 commit avanti e
 storia con hash riscritti (alberi identici), e che il remoto conteneva quattro
 commit nuovi in più. Dopo aver creato il ramo di backup
 \code{backup/local-main-2026-12-02}, il locale è stato riallineato a
-\code{origin/main}. Lo stato attuale è:
+\code{origin/main}. Lo stato all'inizio dell'audit era:
 
 \begin{center}
 \begin{tabular}{@{}ll@{}}
 \toprule
-HEAD locale & \code{a77cc44} \\
-HEAD remoto & \code{a77cc44} \\
+HEAD locale (inizio audit) & \code{a77cc44} \\
+HEAD remoto (inizio audit) & \code{a77cc44} \\
 Working tree & pulito, salvo \file{.agents/} e \file{.claude/} non tracciati \\
 Backup & \code{backup/local-main-2026-12-02} (tree di \code{d0cb1b6}) \\
+Stato attuale & \code{d09f99f} (archivio e report) + questo aggiornamento \\
 \bottomrule
 \end{tabular}
 \end{center}
+
+Da allora sono stati aggiunti l'archivio delle valutazioni e questo
+aggiornamento; i risultati scientifici non cambiano, ma cambiano i numeri
+primari perché l'embed è stato rifatto col proxy troncante.
 
 I quattro commit nuovi riguardano: il refresh dell'audit dati sulle split
 finali; un CLI di inferenza chat; il proposal retroattivo e la mappa degli hash;
 lo strumento di calibrazione umana. Nessuno di essi cambia i risultati
 scientifici già misurati. Il dettaglio è nella Sezione~\ref{sec:remote}.
 
-\subsection{Che cosa non è ancora pronto}
+\subsection{Stato delle verifiche e cose aperte}
 
 \begin{center}
 \renewcommand{\arraystretch}{1.25}
@@ -350,24 +356,31 @@ scientifici già misurati. Il dettaglio è nella Sezione~\ref{sec:remote}.
 Calibrazione umana dei giudici & \WARN & La rubrica e lo strumento
 esistono, ma non c'è nessuna etichetta reale. Non possiamo quindi dire
 ``il giudice embed è calibrato sull'uomo''. \\
-Ri-scoring dei task con errore embed & \WARN & I run dei modelli hanno usato
-l'endpoint Ollama legacy, non il proxy troncante; 3/7/3 errori
-(curato/controllo/base) e 8/5 (quality/cap) restano fuori dal denominatore
-primario. \\
-Validazione giudici sullo stesso host & \WARN & La fase 1 è stata eseguita su
-macOS/arm64; i modelli sono stati valutati su Linux/x86\_64. \\
-\code{chat\_infer} su un checkpoint reale & \WARN & Testato solo su modelli
-giocattolo in CPU; il percorso CUDA non è mai stato eseguito con un
-checkpoint SFT vero. \\
+Ri-scoring dei task con errore embed & \OK & Fatto il 3 dicembre: rerun
+completo dei cinque bracci col proxy troncante; errori embed 0/0/1/0/0
+(base/curato/controllo/quality/cap). Resta solo il task 185 del controllo,
+errore noto di iCaLFA 0.3.6. \\
+Validazione giudici sullo stesso host & \OK & Fatta su Linux/x86\_64 con lo
+stesso proxy dei modelli: gold 299/300, alt 255/300 embed, rotated 10/300. \\
+\code{chat\_infer} su un checkpoint reale & \OK & Eseguito su
+\file{best\_dev.pt} del curato: 300 richieste in 9,3 s; 221/300 identiche
+al report a cache fredda, 300/300 contro \code{generate\_predictions} a
+cache calda. La differenza è il non-determinismo BF16. \\
 Repliche con altri seed & \KO & Tutto è seed 1337. Le differenze piccole non
 hanno una stima di variabilità run-to-run. \\
 Fattoriale e ensemble preregistrati & \KO & Sono post-hoc ed esplorativi. \\
-Artefatti delle run nel repository & \WARN & \file{runs/} è git-ignored;
-i JSON di sintesi sono in \file{docs/sft/}, ma i risultati per braccio
-vanno rigenerati o pacchettizzati. \\
+Artefatti delle run nel repository & \OK & \file{runs/} resta git-ignored;
+l'archivio leggero \file{eval\_for\_simone.tgz} (1,3 MB, senza checkpoint)
+contiene predizioni, punteggi, validazione, log e \file{metrics.jsonl}. I
+quattro checkpoint vanno caricati sullo spazio artefatti del corso. \\
 \bottomrule
 \end{tabularx}
 \end{center}
+
+L'archivio delle valutazioni è \file{eval\_for\_simone.tgz} (1,3 MB, senza
+checkpoint), SHA256 \texttt{7bb22942\ldots ff93cee}, committato in
+\code{d09f99f}. I quattro checkpoint sono identificati nella
+Tabella~\ref{tab:run-dettagli} e vanno caricati sullo spazio artefatti.
 
 \subsection{I numeri da ricordare}
 
@@ -388,9 +401,9 @@ Aggiornamenti del curato & 872 (892 eseguiti, 20 rigiocati) \\
 Aggiornamenti del controllo & 775 \\
 Miglior dev CE, curato & 1.026832 \\
 Miglior dev CE, controllo & 0.959905 \\
-ALFA embed, curato & 26.94\% (80/297) \\
-ALFA embed, controllo & 26.62\% (78/293) \\
-ALFA embed, base & 1.68\% (5/297) \\
+ALFA embed, curato & 27.00\% (81/300) \\
+ALFA embed, controllo & 26.42\% (79/299) \\
+ALFA embed, base & 2.00\% (6/300) \\
 Costo totale stimato & 2.6032 GPU-h (limite superiore) \\
 \bottomrule
 \end{tabular}
@@ -1351,10 +1364,12 @@ L'unione dei bracci principali tocca 12 task ALFA, 155 task NL2Bash e 108
 item di dev. Sono numeri piccoli rispetto ai 300 task ALFA e ai 606 task
 NL2Bash, ma non nulli. La risposta del progetto è un'analisi di sensibilità
 ``audit-clean'': si rimuovono i task toccati e si ricalcola la metrica
-primaria. Il risultato è che il controllo resta leggermente migliore del
-curato anche sui 288 task ALFA puliti (0.910700 contro 0.946319 di CE
-mascherata; accuratezza funzionale 26.62\% contro 26.26\%). La conclusione
-non cambia.
+primaria. Il risultato è che il controllo resta migliore sulla CE mascherata
+anche sui 288 task ALFA puliti (0.910700 contro 0.946319), mentre
+l'accuratezza funzionale embed del rerun proxy è 26.39\% (76/288) per il
+curato contro 25.78\% (74/287) per il controllo; la differenza non è
+significativa (McNemar $p=1.000$ sui 287 task comuni). La conclusione di
+pareggio non cambia.
 
 \subsection{I limiti dei dati}
 
@@ -1784,10 +1799,15 @@ non vicino ai test. Nessuno dei cinque è flagged dall'audit. Il prompt non
 non sarebbe più a formato fisso.
 
 \paragraph{Non-determinismo.} La generazione BF16 non è bit-riproducibile:
-due run identici del curato hanno cambiato 44 predizioni su 300. Non è un
-bug del codice, è una proprietà del backend. Le metriche aggregate sono
-stabili, ma un singolo task può cambiare. Per questo i confronti appaiati
-usano i task comuni e i test statistici, non un singolo numero.
+due run identici del curato hanno cambiato 44 predizioni su 300 nei run di
+novembre. Il test di riproduzione del 3 dicembre ha confermato l'instabilità
+al variare della cache di autotuning dei kernel Inductor: il primo run di
+\code{chat\_infer}, a cache fredda, coincide 221/300 con il report; due run
+successivi a cache calda coincidono 300/300 con \code{generate\_predictions}
+e tra loro. Non è un bug del codice, è una proprietà del backend. Le metriche
+aggregate sono stabili, ma un singolo task può cambiare. Per questo i
+confronti appaiati usano i task comuni e i test statistici, non un singolo
+numero.
 
 \paragraph{Comandi non fermati.} Il modello a volte non emette il token di
 stop. I conteggi \code{no\_stop} sono: curato 9/300 su ALFA e 19/606 su
@@ -1846,29 +1866,30 @@ l'infrastruttura come fallimento.
 \begin{table}[H]
 \centering
 \small
-\caption{Errori di iCaLFA per braccio (embed / TF-IDF).}
+\caption{Errori di iCaLFA per braccio nel rerun embed col proxy.}
 \label{tab:errori}
 \renewcommand{\arraystretch}{1.2}
 \begin{tabular}{@{}lcl@{}}
 \toprule
 \textbf{Braccio} & \textbf{Errori embed} & \textbf{Task} \\
 \midrule
-Base & 3 & 77, 231, 236 \\
-Curato & 3 & 77, 216, 231 \\
-Controllo & 7 & 0, 77, 91, 99, 185, 231, 236 \\
-Quality-only & 8 & 0, 2, 77, 91, 99, 231, 236, 237 \\
-Cap-only & 5 & 77, 91, 107, 231, 236 \\
+Base & 0 & --- \\
+Curato & 0 & --- \\
+Controllo & 1 & 185 \\
+Quality-only & 0 & --- \\
+Cap-only & 0 & --- \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-La TF-IDF ha un solo errore in più, il task 185 del controllo, riprodotto
-due volte. Gli errori embed sono in gran parte condivisi: i task 77, 231 e
-236 compaiono in quasi tutti i bracci, segno che sono difficili o mal
-specificati, non che un braccio sia rotto. Il task 104 è irrisolvibile anche
-con il gold (usa un salt casuale di \code{openssl}); il task 100 ha un gold
-incoerente con la query. La gold sanity è 299/300 per entrambi i giudici:
-il giudice non è il problema principale.
+La TF-IDF non è stata rieseguita in questa campagna; nei run legacy ha lo
+stesso task 185 del controllo. Gli errori embed da limite di 512 token
+(task 77, 231, 236, \ldots) sono spariti col proxy. Resta il solo task 185
+del controllo, l'errore noto di iCaLFA 0.3.6 (\code{list index out of
+range}). Il task 104 è irrisolvibile anche con il gold (usa un salt casuale
+di \code{openssl}); il task 100 ha un gold incoerente con la query. La gold
+sanity resta 299/300 per entrambi i giudici: il giudice non è il problema
+principale.
 
 \subsection{La cross-entropy mascherata}
 
@@ -1913,9 +1934,9 @@ dei concordanti/discordanti e si applica il test di McNemar esatto a due
 code. I task con errore in uno dei due bracci vengono esclusi dal confronto
 appaiato, e il denominatore è il numero di task comuni validi.
 
-Per gli intervalli di confidenza si usa un bootstrap percentile con 2.000
-repliche, seed 1337. Per le differenze di CE si usa un bootstrap appaiato
-sui task. Il report non usa test parametrici per le accuratezze perché i
+Per gli intervalli di confidenza si usa un bootstrap percentile con 10.000
+repliche, seed 1337 (la calibrazione umana usa 2.000 repliche stratificate).
+Per le differenze di CE si usa un bootstrap appaiato sui task. Il report non usa test parametrici per le accuratezze perché i
 campioni sono piccoli e le proporzioni vicine ai bordi.
 
 Il livello di significatività è 0.05, ma il report considera anche una
@@ -1940,8 +1961,8 @@ distinguesse risposte buone e cattive su insiemi costruiti ad hoc:
 \begin{table}[H]
 \centering
 \small
-\caption{Validazione oracle dei giudici. La fase 1 è stata eseguita su
-macOS/arm64, con un proxy per l'embedding; non è una calibrazione umana.}
+\caption{Validazione oracle dei giudici su Linux/x86\_64, con lo stesso
+proxy troncante dei modelli; non è una calibrazione umana.}
 \label{tab:giudici}
 \renewcommand{\arraystretch}{1.2}
 \begin{tabular}{@{}lrrr@{}}
@@ -1949,28 +1970,28 @@ macOS/arm64, con un proxy per l'embedding; non è una calibrazione umana.}
 \textbf{Insieme} & \textbf{Embed} & \textbf{TF-IDF} & \textbf{Atteso} \\
 \midrule
 Gold (300) & 299 & 299 & alto \\
-Alt (300) & 258 & 199 & alto \\
-Rotated (300) & 9 & 2 & basso \\
+Alt (300) & 255 & 197 & alto \\
+Rotated (300) & 10 & 2 & basso \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-L'embed distingue meglio del TF-IDF: 258/300 sul valido alternativo contro
-199/300. Il TF-IDF è più severo e più sensibile alla forma. Il rotated è
-quasi sempre rifiutato da entrambi, il che è un buon segno di specificità.
-Il proxy ha registrato 641 richieste, 629 passthrough, 12 troncamenti e 0
-errori upstream; 885 punteggi sono rimasti stabili tra due run, 1 è
-cambiato (task 23, da \code{uptime} a \code{uptime -p}). Questo test è una
+L'embed distingue meglio del TF-IDF: 255/300 sul valido alternativo contro
+197/300. Sul sottoinsieme in cui il comando alternativo differisce davvero
+dal gold (\code{bash2 != bash}, 266 righe) l'embed passa 222/266 = 0.835 e
+il TF-IDF 164/266 = 0.617. Il TF-IDF è più severo e più sensibile alla
+forma. Il rotated è quasi sempre rifiutato da entrambi (10/300 embed,
+2/300 TF-IDF), il che è un buon segno di specificità. Il proxy ha
+registrato 2.657 richieste, 2.618 passthrough, 39 troncamenti e 0 errori
+upstream. L'unico gold mancato è il task 104 in entrambe le modalità: è il
+caso già noto del gold \code{openssl} non verificabile. Questo test è una
 sanity check del giudice, \textbf{non} una misura di accordo con un umano.
 
 \begin{avviso}
-La validazione è stata eseguita su macOS/arm64, mentre i modelli sono stati
-valutati su Linux/x86\_64. Il codice di iCaLFA è lo stesso, ma le immagini
-Docker di base e la versione di Bash possono differire. Inoltre i run dei
-modelli hanno usato l'endpoint Ollama legacy, senza proxy: gli errori embed
-sono 3/7/3 per curato/controllo/base e 8/5 per quality/cap. Un ri-scoring
-dei soli task in errore attraverso il proxy è necessario prima di
-considerare la calibrazione completa.
+Questa validazione è stata eseguita sullo stesso host Linux/x86\_64 e con lo
+stesso proxy dei modelli; il precedente run macOS/arm64 resta come
+controllo storico. Restano da raccogliere le etichette umane: i test oracle
+non misurano l'accordo con un annotatore.
 \end{avviso}
 
 \subsection{La calibrazione umana}
@@ -2056,9 +2077,15 @@ Il comportamento è deliberatamente prudente:
 
 I test coprono il parsing degli argomenti, il rifiuto del checkpoint base,
 il post-processing e il percorso CPU su un modello giocattolo. Il percorso
-CUDA con un checkpoint SFT reale \textbf{non è mai stato eseguito}: i
-checkpoint sono sull'host di training e la GPU non è stata usata per questo
-scopo. È un test da fare prima di considerare il CLI pronto per la demo.
+CUDA con un checkpoint SFT reale è stato eseguito il 3 dicembre su
+\file{runs/sft\_curated\_full/best\_dev.pt}: 300 richieste ALFA, batch 32,
+backend \code{cuda-kvgenerator-bf16}, 9,3 s. Tutte le 300 richieste sono
+state completate. Il confronto con le predizioni del report dà 221/300
+identiche a cache fredda; due run a cache calda danno 300/300 contro
+\code{generate\_predictions} e tra loro. La differenza è il
+non-determinismo BF16 descritto sopra, non un errore del CLI. Il CLI è
+quindi pronto per la demo; l'identità bit-per-bit col report non è
+garantita.
 
 % ============================================================================
 % RISULTATI
@@ -2068,10 +2095,10 @@ scopo. È un test da fare prima di considerare il CLI pronto per la demo.
 \label{sec:risultati}
 
 \begin{inbreve}
-Il SFT funziona: l'accuratezza funzionale ALFA passa da 1.68\% del base a
-circa 27\% con entrambi i bracci principali. Il confronto curato--controllo,
-invece, è un pareggio sull'ALFA (78 contro 78, $p=1.000$), con il controllo
-migliore sulla loss e su NL2Bash. Il fattoriale mostra che nessun braccio è
+Il SFT funziona: l'accuratezza funzionale ALFA passa da 2.00\% del base a
+27.00\% con il curato e 26.42\% con il controllo. Il confronto
+curato--controllo, invece, è un pareggio sull'ALFA (80 contro 79 sui 299
+task comuni, $p=1.000$), con il controllo migliore sulla loss e su NL2Bash. Il fattoriale mostra che nessun braccio è
 globalmente migliore: i filtri di qualità favoriscono la likelihood e
 NL2Bash, il cap favorisce la sintassi, ma l'interazione non produce un
 guadagno funzionale primario. L'ensemble ha complementarità reale ma non
@@ -2163,20 +2190,20 @@ overhead; il costo effettivo di calcolo puro è inferiore.
 \begin{table}[H]
 \centering
 \small
-\caption{Risultati su ALFA (300 task). Embed e TF-IDF escludono gli errori
-di iCaLFA; i denominatori sono tra parentesi. Exact, template e sintassi
-sono su 300.}
+\caption{Risultati su ALFA (300 task). Embed è il rerun col proxy
+troncante; TF-IDF, exact, template e sintassi sono i valori del run legacy.
+Embed e TF-IDF escludono gli errori; i denominatori sono tra parentesi.}
 \label{tab:alfa}
 \renewcommand{\arraystretch}{1.2}
 \begin{tabularx}{\textwidth}{@{}L{2.3cm}rrrrrr@{}}
 \toprule
 \textbf{Modello} & \textbf{Embed} & \textbf{TF-IDF} & \textbf{Exact} & \textbf{Template} & \textbf{Sintassi} & \textbf{CE} \\
 \midrule
-Base & 1.68 (5/297) & 0.33 (1/300) & 0 & 0 & 293 & 3.96878 \\
-Curato & \textbf{26.94} (80/297) & \textbf{18.67} (56/300) & 19 & 32 & 293 & 0.940659 \\
-Controllo & 26.62 (78/293) & 17.06 (51/299) & 16 & 24 & 289 & \textbf{0.902637} \\
-Quality-only & 22.60 (66/292) & 13.33 (40/300) & 16 & 28 & 297 & 0.887386 \\
-Cap-only & 24.07 (71/295) & 12.67 (38/300) & 14 & 25 & 298 & 0.933563 \\
+Base & 2.00 (6/300) & 0.33 (1/300) & 0 & 0 & 293 & 3.96878 \\
+Curato & \textbf{27.00} (81/300) & \textbf{18.67} (56/300) & 19 & 32 & 293 & 0.940659 \\
+Controllo & 26.42 (79/299) & 17.06 (51/299) & 16 & 24 & 289 & \textbf{0.902637} \\
+Quality-only & 24.00 (72/300) & 13.33 (40/300) & 16 & 28 & 297 & 0.887386 \\
+Cap-only & 24.00 (72/300) & 12.67 (38/300) & 14 & 25 & 298 & 0.933563 \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -2185,24 +2212,25 @@ Cap-only & 24.07 (71/295) & 12.67 (38/300) & 14 & 25 & 298 & 0.933563 \\
 \centering
 \small
 \caption{Intervalli di confidenza al 95\% per le due metriche primarie
-(metodo bootstrap). Per quality-only e cap-only non sono riportati in questa
-tabella perché il report originale non li include per esteso.}
+(bootstrap). Embed: rerun proxy, 10.000 repliche; TF-IDF: run legacy. Per
+quality-only e cap-only non sono riportati i CI TF-IDF perché il report
+originale non li include per esteso.}
 \label{tab:ci}
 \renewcommand{\arraystretch}{1.2}
 \begin{tabular}{@{}lcc@{}}
 \toprule
 \textbf{Modello} & \textbf{Embed} & \textbf{TF-IDF} \\
 \midrule
-Base & 1.68 [0.34, 3.37] & 0.33 [0.00, 1.00] \\
-Curato & 26.94 [21.89, 31.99] & 18.67 [14.33, 23.33] \\
-Controllo & 26.62 [21.50, 31.74] & 17.06 [13.04, 21.40] \\
+Base & 2.00 [0.67, 3.67] & 0.33 [0.00, 1.00] \\
+Curato & 27.00 [22.00, 32.00] & 18.67 [14.33, 23.33] \\
+Controllo & 26.42 [21.40, 31.44] & 17.06 [13.04, 21.40] \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Il salto base--SFT è enorme: da 1.68\% a 26.94\% con il curato. Il test di
-McNemar sui task comuni dà $p=7.33\times10^{-20}$ per il curato e
-$p=2.72\times10^{-19}$ per il controllo. Sull'TF-IDF il salto è da 0.33\% a
+Il salto base--SFT è enorme: da 2.00\% a 27.00\% con il curato. Il test di
+McNemar sui task comuni dà $p=4.0\times10^{-19}$ per il curato e
+$p=1.45\times10^{-18}$ per il controllo. Sull'TF-IDF il salto è da 0.33\% a
 18.67\% e 17.06\%, con $p$ dell'ordine di $10^{-17}$ e $10^{-15}$. Non è
 un'illusione statistica: il SFT cambia radicalmente il comportamento del
 modello.
@@ -2214,14 +2242,14 @@ Il confronto curato--controllo è invece un pareggio:
 \small
 \caption{Test appaiati curato vs controllo. ``Discordanti'' è il numero di
 task in cui i due bracci differiscono; il denominatore è il numero di task
-comuni validi.}
+comuni validi. Curato e Controllo sono i corretti su quel sottoinsieme.}
 \label{tab:paired}
 \renewcommand{\arraystretch}{1.2}
 \begin{tabularx}{\textwidth}{@{}L{3.2cm}rrrcc@{}}
 \toprule
 \textbf{Metrica} & \textbf{Curato} & \textbf{Controllo} & \textbf{Comuni} & \textbf{Discordanti} & \textbf{$p$} \\
 \midrule
-ALFA embed & 80 & 78 & 292 & 30/30 & 1.000 \\
+ALFA embed & 80 & 79 & 299 & 31/30 & 1.000 \\
 ALFA TF-IDF & 55 & 51 & 299 & 22/18 & 0.636 \\
 ALFA exact & 19 & 16 & 300 & 9/6 & 0.607 \\
 ALFA template & 32 & 24 & 300 & 15/7 & 0.134 \\
@@ -2233,12 +2261,13 @@ NL2Bash sintassi & 595 & 592 & 606 & 12/9 & 0.664 \\
 \end{tabularx}
 \end{table}
 
-L'embed è il risultato più pulito: 78 contro 78, con 30 task in cui il
-curato vince e 30 in cui vince il controllo. Non c'è nessuna direzione.
-La TF-IDF è 55 contro 51 sui 299 task comuni: il curato ha 4 task in più,
-ma il test dice $p=0.636$. La differenza grezza 56/300 vs 51/299 include il
-task 185, che il controllo sbaglia per un errore di iCaLFA; il confronto
-appaiato lo esclude. È un esempio di perché i denominatori vanno guardati.
+L'embed è il risultato più pulito: 80 contro 79 sui 299 task comuni, con 31
+task in cui il curato vince e 30 in cui vince il controllo. Non c'è una
+direzione netta. La TF-IDF è 55 contro 51 sui 299 task comuni: il curato ha
+4 task in più, ma il test dice $p=0.636$. La differenza grezza 81/300 vs
+79/299 include il task 185, che il controllo sbaglia per un errore di
+iCaLFA; il confronto appaiato lo esclude. È un esempio di perché i
+denominatori vanno guardati.
 
 Exact e template sono leggermente a favore del curato (19 vs 16 e 32 vs 24),
 ma con pochi discordanti e $p$ rispettivamente 0.607 e 0.134. La sintassi è
@@ -2251,7 +2280,7 @@ come conferma.
 \begin{avviso}
 \textbf{Come leggere il pareggio.} Un $p=1.000$ non significa ``i due bracci
 sono identici''. Significa che i dati non mostrano una differenza
-sistematica. Con 292 task e una differenza osservata di 0, l'intervallo di
+sistematica. Con 299 task e una differenza osservata di 1, l'intervallo di
 confidenza sulla differenza è stretto intorno a zero, ma non possiamo
 escludere un effetto piccolo (pochi punti percentuali). Il progetto non ha
 la potenza per rilevare un effetto di 1--2 punti con 300 task. Questa è una
@@ -2369,18 +2398,19 @@ quattro bracci sono descritti nella Sezione~\ref{sec:dati}. La tabella
 \begin{table}[H]
 \centering
 \footnotesize
-\caption{Risultati completi del fattoriale. Embed e TF-IDF escludono gli
-errori; i denominatori sono tra parentesi.}
+\caption{Risultati completi del fattoriale. Embed è il rerun proxy; le
+altre metriche sono il run legacy. Embed e TF-IDF escludono gli errori; i
+denominatori sono tra parentesi.}
 \label{tab:fattoriale}
 \renewcommand{\arraystretch}{1.2}
 \begin{tabularx}{\textwidth}{@{}L{1.9cm}rrrrrrrr@{}}
 \toprule
 \textbf{Braccio} & \textbf{Dev CE} & \textbf{Embed} & \textbf{TF-IDF} & \textbf{Exact} & \textbf{Template} & \textbf{Sintassi} & \textbf{ALFA CE} \\
 \midrule
-Controllo & 0.95990 & 26.62 (78/293) & 17.06 (51/299) & 16 & 24 & 289 & 0.902637 \\
-Cap-only & 1.03403 & 24.07 (71/295) & 12.67 (38/300) & 14 & 25 & 298 & 0.933563 \\
-Quality-only & 0.95971 & 22.60 (66/292) & 13.33 (40/300) & 16 & 28 & 297 & 0.887386 \\
-Curato & 1.02683 & 26.94 (80/297) & 18.67 (56/300) & 19 & 32 & 293 & 0.940659 \\
+Controllo & 0.95990 & 26.42 (79/299) & 17.06 (51/299) & 16 & 24 & 289 & 0.902637 \\
+Cap-only & 1.03403 & 24.00 (72/300) & 12.67 (38/300) & 14 & 25 & 298 & 0.933563 \\
+Quality-only & 0.95971 & 24.00 (72/300) & 13.33 (40/300) & 16 & 28 & 297 & 0.887386 \\
+Curato & 1.02683 & 27.00 (81/300) & 18.67 (56/300) & 19 & 32 & 293 & 0.940659 \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -2388,19 +2418,20 @@ Curato & 1.02683 & 26.94 (80/297) & 18.67 (56/300) & 19 & 32 & 293 & 0.940659 \\
 \begin{table}[H]
 \centering
 \small
-\caption{Contrasti principali del fattoriale su 289 task ALFA comuni.
-Le differenze embed sono in punti percentuali; la CE in nat/token. Per la
-TF-IDF il $p$ è calcolato sul set appaiato specifico della coppia.}
+\caption{Contrasti principali del fattoriale. Embed: rerun proxy su
+299--300 task comuni; TF-IDF e CE: run legacy. Le differenze embed sono in
+punti percentuali; la CE in nat/token. Per la TF-IDF il $p$ è calcolato sul
+set appaiato specifico della coppia.}
 \label{tab:contrasti}
 \renewcommand{\arraystretch}{1.2}
 \begin{tabularx}{\textwidth}{@{}L{3.7cm}rrrr@{}}
 \toprule
 \textbf{Contrasto} & \textbf{Embed $\Delta$} & \textbf{$p$} & \textbf{TF-IDF $\Delta$} & \textbf{CE $\Delta$ [CI]} \\
 \midrule
-Quality vs control & $-4.15$ & 0.155 & $-3.69$ & $-0.0163$ [$-0.0315$, $-0.0015$] \\
-Curato vs cap & $+2.77$ & 0.396 & $+6.02$ & $+0.0087$ [$-0.0068$, $+0.0238$] \\
-Cap vs control & $-2.77$ & 0.403 & $-4.35$ & $+0.0302$ [$+0.0088$, $+0.0516$] \\
-Curato vs quality & $+4.15$ & 0.155 & $+5.35$ & $+0.0552$ [$+0.0331$, $+0.0779$] \\
+Quality vs control & $-2.68$ & 0.358 & $-3.69$ & $-0.0163$ [$-0.0315$, $-0.0015$] \\
+Curato vs cap & $+3.00$ & 0.336 & $+6.02$ & $+0.0087$ [$-0.0068$, $+0.0238$] \\
+Cap vs control & $-2.34$ & 0.477 & $-4.35$ & $+0.0302$ [$+0.0088$, $+0.0516$] \\
+Curato vs quality & $+3.00$ & 0.306 & $+5.35$ & $+0.0552$ [$+0.0331$, $+0.0779$] \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -2410,14 +2441,16 @@ Curato vs quality & $+4.15$ & 0.155 & $+5.35$ & $+0.0552$ [$+0.0331$, $+0.0779$]
 \includegraphics[width=\textwidth]{../sft/factorial/interaction.png}
 \caption{Interazione qualità $\times$ cap. A sinistra l'accuratezza
 funzionale; al centro la CE mascherata; a destra il meccanismo delle
-utility. Le linee non sono parallele: c'è interazione.}
+utility. Le linee non sono parallele: c'è interazione. Il pannello embed è
+il plot del run legacy; i valori aggiornati col proxy sono nella
+tabella~\ref{tab:contrasti}.}
 \label{fig:interaction}
 \end{figure}
 
 L'interazione è il risultato più interessante:
 
 \begin{itemize}[leftmargin=1.5em]
-  \item embed: $+6.92$ pp [$ -1.04$, $+14.88$] --- l'intervallo include zero;
+  \item embed (proxy): $+5.35$ pp [$ -2.34$, $+13.04$] --- l'intervallo include zero;
   \item TF-IDF: $+9.69$ pp [$+3.11$, $+16.61$] --- positiva e significativa;
   \item CE: $+0.0250$ [$+0.0046$, $+0.0459$] --- positiva e significativa;
   \item exact: $+1.04$ pp [$ -2.08$, $+4.15$] --- incerta;
@@ -2602,9 +2635,10 @@ lavoro perduto, solo una riscrittura di storia. Il contenuto remoto è un
 soprainsieme stretto di quello locale. Dopo un backup, il branch locale è
 stato riallineato a \code{a77cc44}. I quattro commit remoti nuovi sono
 stati letti e verificati; tre sono documentazione o tooling, uno corregge
-un audit. Restano aperti la calibrazione umana senza etichette, il test di
-\code{chat\_infer} su un checkpoint reale e la risoluzione del proxy per
-gli embedding.
+un audit. Restano aperti la calibrazione umana senza etichette e l'upload
+dei checkpoint sullo spazio artefatti; il test di \code{chat\_infer} su un
+checkpoint reale e il rescoring col proxy sono stati completati il 3
+dicembre.
 \end{inbreve}
 
 \subsection{La divergenza}
@@ -2788,27 +2822,22 @@ locali.
 
 \subsection{Cosa resta aperto}
 
-L'audit del remote è concluso, ma restano tre questioni che non sono
-state risolte dal riallineamento:
+L'audit del remote è concluso. Dopo i run del 3 dicembre restano due
+questioni:
 
 \begin{enumerate}[leftmargin=1.7em]
   \item \textbf{Calibrazione umana.} Lo strumento è pronto, la rubrica è
         congelata, ma non c'è nessuna etichetta reale. Fino a quando non
         ci saranno etichette, l'accordo giudice--umano è sconosciuto.
-  \item \textbf{\code{chat\_infer} su checkpoint reale.} I test coprono la
-        logica, ma non l'integrazione con un checkpoint SFT e con CUDA. Un
-        smoke test su un modello vero è necessario prima di usarlo in demo.
-  \item \textbf{Proxy degli embedding.} I run dei modelli hanno usato
-        l'endpoint Ollama legacy senza proxy; la calibrazione del giudice è
-        stata fatta su macOS/arm64 con un proxy. Le due cose non sono
-        perfettamente comparabili. La via corretta è rifare gli embedding
-        dei soli errori attraverso il proxy e poi ricalibrare il campione,
-        perché cambiano gli strati.
+  \item \textbf{Upload dei checkpoint.} Gli SHA256 sono calcolati e
+        l'archivio delle valutazioni è pronto; manca il caricamento dei
+        quattro \file{best\_dev.pt} sullo spazio artefatti del corso. I
+        checkpoint non vanno su Git: sono grandi e il repository li ignora.
 \end{enumerate}
 
-Nessuna di queste tre questioni invalida i risultati principali, ma
-nessuna può essere dichiarata risolta. Il report le trata come lavoro
-futuro nella Sezione~\ref{sec:futuro}.
+Nessuna delle due questioni invalida i risultati principali. Il
+\code{chat\_infer} su checkpoint reale e il rescoring col proxy, che erano
+aperti nel report precedente, sono stati completati.
 
 % ============================================================================
 % VERIFICHE
@@ -2989,31 +3018,32 @@ PyTorch & 2.8.0+cu128, CUDA 12.8 \\
 Backend training & SDPA + CE chunked; niente FlashAttention/Liger nei run principali \\
 Backend eval & FlashAttention + Liger, CUDA graph, BF16 \\
 Docker & 29.10.1 \\
-Ollama & 0.40.18, endpoint legacy, \code{mxbai-embed-large} digest \code{468836162de7f81e}, 1024 dim \\
+Ollama & 0.40.18, \code{mxbai-embed-large} digest \code{468836162de7f81e}, 1024 dim \\
+Proxy embedding & troncante, \code{127.0.0.1:11434} $\to$ \code{11435}; 2.657 richieste, 39 troncamenti, 0 errori upstream \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\subsection{Cosa non è verificato}
+\subsection{Stato delle verifiche}
 
 \begin{table}[H]
 \centering
 \small
-\caption{Verifiche mancanti e impatto.}
+\caption{Verifiche: stato e impatto.}
 \label{tab:non-verificato}
 \renewcommand{\arraystretch}{1.15}
 \begin{tabularx}{\textwidth}{@{}L{4.9cm}L{1.6cm}X@{}}
 \toprule
 \textbf{Voce} & \textbf{Stato} & \textbf{Impatto} \\
 \midrule
-\code{chat\_infer} su checkpoint reale & \KO & Non sappiamo se il CLI funziona end-to-end su CUDA con un modello SFT. La logica è testata, l'integrazione no. \\
+\code{chat\_infer} su checkpoint reale & \OK & Eseguito su \file{best\_dev.pt} del curato, 300 richieste ALFA in 9,3 s; 221/300 vs report a cache fredda, 300/300 vs \code{generate\_predictions} a cache calda. \\
 Etichette umane & \KO & L'accordo giudice--umano è sconosciuto. La calibrazione è solo oracle sanity. \\
-Proxy embedding & \WARN & I run dei modelli non usano il proxy; la calibrazione sì. Confronto non perfetto. \\
-Stesso host per giudice e modelli & \WARN & macOS/arm64 vs Linux/x86\_64. Il codice iCaLFA è lo stesso, le immagini base no. \\
+Proxy embedding & \OK & Rerun completo dei cinque bracci e validazione del giudice con lo stesso proxy; 0 errori upstream, 39 troncamenti. \\
+Stesso host per giudice e modelli & \OK & Validazione e modelli su Linux/x86\_64, stesse immagini Docker. \\
 Multi-seed & \KO & Un solo seed. Non sappiamo quanto sia stabile il pareggio. \\
 Leakage semantico & \WARN & La decontaminazione è lessicale; parafrasi semantiche possibili. \\
 Contaminazione del base & \KO & Non sappiamo se il 50B ha visto ALFA o NL2Bash. \\
-Packaging dei run & \WARN & I run non sono in un artefatto unico; i file sono sparsi. \\
+Packaging dei run & \OK & \file{eval\_for\_simone.tgz} (1,3 MB, senza checkpoint) + SHA256; i checkpoint vanno sullo spazio artefatti. \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -3164,13 +3194,14 @@ esclude zero; per l'embed l'intervallo include zero.
 \subsection{Riproducibilità}
 
 \paragraph{Run gitignorati.} I run sono in \code{runs/}, ignorato da Git.
-I checkpoint sono su Releases o su disco. Un revisore che clona il
-repository non può riaddestrare senza scaricare i checkpoint e ricostruire
-i dati.
+I quattro checkpoint finali sono su disco e vanno caricati sullo spazio
+artefatti del corso; l'archivio delle valutazioni è in
+\file{eval\_for\_simone.tgz}. Un revisore che clona il repository non può
+riaddestrare senza scaricare i checkpoint e ricostruire i dati.
 
-\paragraph{Differenze di host.} Il giudice è stato validato su macOS/arm64;
-i modelli sono stati valutati su Linux/x86\_64. Il codice iCaLFA è lo
-stesso, ma le immagini Docker e la versione di Bash possono differire.
+\paragraph{Differenze di host.} La validazione del 3 dicembre è stata
+eseguita sullo stesso host Linux/x86\_64 dei modelli, con lo stesso proxy;
+il run macOS/arm64 precedente resta come controllo storico.
 
 \paragraph{Immagini Docker non pinnate.} Le immagini iCaLFA non sono
 pinnate per digest. Una rebuild può cambiare il comportamento.
@@ -3226,12 +3257,12 @@ Run gitignorati & Release opzionali & packaging incompleto \\
 \label{sec:futuro}
 
 \begin{inbreve}
-Prima della sottomissione servono cinque cose: etichette umane, rescoring
-degli embedding attraverso il proxy, validazione del giudice sullo stesso
-host, smoke test di \code{chat\_infer} su un checkpoint reale e
-correzione dei metadati incoerenti. Poi, con più budget, si possono
-aggiungere seed, ablazioni dei componenti e una decontaminazione semantica.
-Le stime di sforzo sono stime, non misure.
+Prima della sottomissione servono tre cose: etichette umane, upload dei
+checkpoint sullo spazio artefatti e correzione dei metadati incoerenti.
+Rescoring col proxy, validazione del giudice sullo stesso host e smoke test
+di \code{chat\_infer} sono stati completati il 3 dicembre. Poi, con più
+budget, si possono aggiungere seed, ablazioni dei componenti e una
+decontaminazione semantica. Le stime di sforzo sono stime, non misure.
 \end{inbreve}
 
 \subsection{Priorità alta: prima della sottomissione}
@@ -3242,16 +3273,11 @@ Le stime di sforzo sono stime, non misure.
         annotatori ciechi, fare adjudication e lanciare \code{analyze}.
         Senza questo, l'accordo giudice--umano resta sconosciuto. È il
         buco più grave del report.
-  \item \textbf{Rescoring con proxy.} Rifare gli embedding dei soli
-        errori attraverso il proxy, poi ricalibrare il campione perché
-        cambiano gli strati. I run dei modelli hanno usato l'endpoint
-        legacy senza proxy; la calibrazione no.
-  \item \textbf{Validazione stesso host.} Ripetere la validazione oracle
-        su Linux/x86\_64 con le stesse immagini Docker dei run. Il
-        risultato macOS/arm64 è un proxy, non una prova.
-  \item \textbf{Smoke test di \code{chat\_infer}.} Provare il CLI su un
-        checkpoint SFT reale, prima su CPU e poi su CUDA, con un comando
-        noto. I test unitari non coprono l'integrazione.
+  \item \textbf{Upload dei checkpoint.} Caricare i quattro
+        \file{best\_dev.pt} (SHA256 nella Tabella~\ref{tab:run-dettagli})
+        sullo spazio artefatti del corso e registrare il link. Non vanno
+        su Git: \file{*.pt} è ignorato e l'archivio delle valutazioni è
+        volutamente senza pesi.
   \item \textbf{Correzioni di metadati.} Il campo
         \code{provenance} di \code{result\_curated.json} e
         \code{result\_control.json} dice ``100\% NL2SH-ALFA train'', ma i
@@ -3260,6 +3286,12 @@ Le stime di sforzo sono stime, non misure.
         trainer 575.5 s. Sono errori di documentazione, non di calcolo, ma
         vanno corretti.
 \end{enumerate}
+
+Completati il 3 dicembre: rerun \code{embed} dei cinque bracci col proxy
+(errori 0/0/1/0/0), validazione oracle su Linux (gold 299/300, alt embed
+255/300, rotated 10/300) e \code{chat\_infer} su \file{best\_dev.pt} (300
+richieste, 221/300 contro il report a cache fredda, 300/300 contro
+\code{generate\_predictions} a cache calda).
 
 \subsection{Priorità media: con più budget}
 
@@ -3591,10 +3623,11 @@ un solo seed. La metrica primaria è un giudice automatico non calibrato su
 umani. Quindi: affidabili come misure, prudenti come conclusioni.
 
 \paragraph{Cosa manca per la sottomissione?}
-Cinque cose: etichette umane, rescoring con proxy, validazione sullo stesso
-host, smoke test di \code{chat\_infer} su checkpoint reale, correzione dei
-metadati. Nessuna richiede GPU significativa tranne il rescoring e lo smoke
-test. Sono elencate nella Sezione~\ref{sec:futuro}.
+Tre cose: etichette umane, upload dei checkpoint sullo spazio artefatti e
+correzione dei metadati. Rescoring col proxy, validazione sullo stesso host
+e smoke test di \code{chat\_infer} sono stati completati il 3 dicembre.
+Nessuna delle tre richiede GPU. Sono elencate nella
+Sezione~\ref{sec:futuro}.
 
 \paragraph{Perché il target CE 3.008 non è raggiunto?}
 Perché è un riferimento di pretraining, non un obiettivo del SFT. La CE
