@@ -260,3 +260,21 @@ This ledger cites some pre-rewrite hashes. The old→new map is in
 
 **Not done:** real sampling and labelling. The SFT `predictions.jsonl` and `icalfa` score
 files are on the training host and have not been received yet.
+
+## 2026-12-04: Linux results received; calibration sample drawn; main-arm curves
+
+The data/SFT owner pushed `eval_for_simone.tgz` (sha256 `7bb22942…3cee`) and
+`docs/report/status_report.{tex,pdf}`. The archive was unpacked outside the repository
+(`~/Documents/miniple-nl2bash-data/linux_runs_2026-12-03/`).
+
+| # | What | Result |
+|---|---|---|
+| 63 | Independent recomputation of the Linux proxy `embed` scores (`icalfa_proxy`) | Agrees with the owner's summary: base 6/300, curated 81/300, control 79/299 (task 185 icalfa bug), quality-only 72/300, cap-only 72/300. `judge_backend = ollama-truncate-proxy/1` in every preflight and summary; the predictions match their `.meta.json` hashes |
+| 64 | Curated vs control, proxy `embed` | 80 vs 79 on 299 shared tasks, discordant 31/30, exact McNemar p = 1.000 (tie, unchanged) |
+| 65 | Legacy-vs-proxy flips among tasks scored ok in both runs | 11 in total: base #291; control #80, #140, #204; quality-only #176, #177, #185, #186, #199, #204; cap-only #204. The causes are time-relative `find` predicates (`-ctime`, `-mtime`, `-atime`), network (`dig`) and destructive commands on `/system`. This is judge run-to-run noise, about 0.7% of paired scores |
+| 66 | Judge validation on Linux with the proxy (recomputed) | gold 299/300 for both judges; bash2 255/300 (embed) and 197/300 (tfidf); rotated 10/300 and 2/300; 0 benchmark errors |
+| 67 | `chat_infer` reproduction (recomputed from the owner's files) | 221/300 against the report predictions (cold cache); warm-cache `chat_infer` against a fresh `generate_predictions` rerun 300/300, twice. Report against the rerun: **232/300**. Compiled BF16 greedy decoding is not bit-reproducible across kernel-cache states, so reported accuracies are a single draw. Not yet quantified: an icalfa score of the rerun predictions |
+| 68 | `human_calibration.sample` options `--embed-subdir` / `--tfidf-subdir` | Added before any label: embed is read from `icalfa_proxy`, tfidf from `icalfa`. Test added |
+| 69 | **Calibration sample drawn** | `sample --run curated --run control --n 100 --min-per-stratum 15 --seed 1337 --embed-subdir icalfa_proxy`. Population: 565 units (curated 300 rows, control 299; 1 excluded benchmark error). Strata 422 / 4 / 52 / 87 (embed0-tfidf0 / embed0-tfidf1 / embed1-tfidf0 / embed1-tfidf1); allocation 66 / 4 / 15 / 15. The rubric sha256 `43e31297…` matches the committed file |
+| 70 | Commitment of the hidden files | `key.jsonl` sha256 `5affc7622a081651775b78e0ece13a7c0be1ec246259480e39ab23c9e6f6dc51`; `population.jsonl` sha256 `117cdd080fcacb39dea73eea70e97a12172db6014f4865f2a63ec518e94c4775`. Both are kept outside the repo until both annotators finish. The blind `to_label.csv` and `design.json` are in `results/calibration/`. The local file has CRLF line endings (sha256 `08d165d0…137a`); `.gitattributes` stores it with LF (sha256 `8e57e745…e32e`), same content. The committed `design.json` has host paths shortened |
+| 71 | Main-arm curves | `plot_sft_curves.py` writes `docs/sft/figures/main_arms_curves.png` and `.csv`: dev CE and training loss against assistant tokens; curated replay of updates 601-620 shaded. Final dev CE 1.0268 / 0.9599, as in the report's Table IX. Palette validated (CVD ΔE 26.6); orange is below 3:1 contrast, so the lines are direct-labelled and the data ships as CSV |

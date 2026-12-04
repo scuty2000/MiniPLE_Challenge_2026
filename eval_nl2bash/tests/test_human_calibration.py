@@ -30,6 +30,23 @@ def write_run(d: Path, model_seed: int, errors=()):
         (d / name).write_text("".join(json.dumps(r) + "\n" for r in rows))
 
 
+class SubdirTests(unittest.TestCase):
+    def test_embed_scores_from_other_subdir(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            write_run(d / "a", 1, errors=(5,))
+            (d / "a" / "icalfa_proxy").mkdir()
+            rows = [json.loads(l) for l in (d / "a" / "icalfa" / "scores_embed.jsonl").read_text().splitlines()]
+            for r in rows:  # proxy run: no errors, every embed score 1
+                r.update(status="ok", score=1)
+            (d / "a" / "icalfa_proxy" / "scores_embed.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+            got, info = hc.load_runs({"a": d / "a"}, {"embed": "icalfa_proxy"})
+            self.assertEqual(len(got), 300)
+            self.assertTrue(all(r["embed"] == 1 for r in got))
+            self.assertEqual(info["score_subdirs"], {"embed": "icalfa_proxy", "tfidf": "icalfa"})
+            self.assertIn("icalfa_proxy/scores_embed.jsonl", info["files"]["a"])
+
+
 class CalibrationTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

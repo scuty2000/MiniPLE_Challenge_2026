@@ -66,14 +66,19 @@ def norm_ws(text: str) -> str:
 
 # ------------------------------------------------------------------ sampling
 
-def load_runs(runs: dict[str, Path]) -> tuple[list[dict], dict]:
-    """Rows (model, index, ...) scored ok by both judges, plus exclusion counts and file hashes."""
-    rows, info = [], {"excluded_benchmark_errors": {}, "files": {}}
+def load_runs(runs: dict[str, Path], subdirs: dict[str, str] | None = None) -> tuple[list[dict], dict]:
+    """Rows (model, index, ...) scored ok by both judges, plus exclusion counts and file hashes.
+
+    subdirs maps each judge to the run sub-folder holding its scores (default "icalfa").
+    """
+    subdirs = {j: (subdirs or {}).get(j, "icalfa") for j in JUDGES}
+    rows, info = [], {"excluded_benchmark_errors": {}, "files": {}, "score_subdirs": subdirs}
     for model, d in runs.items():
         preds = {r["index"]: r for r in _jsonl(d / "predictions.jsonl")}
-        scores = {j: {r["index"]: r for r in _jsonl(d / "icalfa" / f"scores_{j}.jsonl")} for j in JUDGES}
-        info["files"][model] = {p.name: _sha256(p) for p in
-                                [d / "predictions.jsonl"] + [d / "icalfa" / f"scores_{j}.jsonl" for j in JUDGES]}
+        paths = {j: d / subdirs[j] / f"scores_{j}.jsonl" for j in JUDGES}
+        scores = {j: {r["index"]: r for r in _jsonl(paths[j])} for j in JUDGES}
+        info["files"][model] = {"predictions.jsonl": _sha256(d / "predictions.jsonl"),
+                                **{f"{subdirs[j]}/scores_{j}.jsonl": _sha256(paths[j]) for j in JUDGES}}
         excluded = 0
         for i, p in sorted(preds.items()):
             s = {j: scores[j].get(i) for j in JUDGES}
@@ -153,7 +158,7 @@ def cmd_sample(args) -> int:
     out = Path(args.out_dir)
     if (out / "key.jsonl").exists() and not args.force:
         raise SystemExit(f"{out}/key.jsonl exists: the sample is frozen (use --force only before labelling)")
-    rows, info = load_runs(runs)
+    rows, info = load_runs(runs, {"embed": args.embed_subdir, "tfidf": args.tfidf_subdir})
     units = build_units(rows)
     chosen, design = draw(units, args.n, args.seed, args.min_per_stratum)
     out.mkdir(parents=True, exist_ok=True)
@@ -432,6 +437,9 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--seed", type=int, default=1337)
     s.add_argument("--out-dir", required=True)
     s.add_argument("--force", action="store_true")
+    s.add_argument("--embed-subdir", default="icalfa",
+                   help="run sub-folder with scores_embed.jsonl (e.g. icalfa_proxy)")
+    s.add_argument("--tfidf-subdir", default="icalfa")
     lab = sub.add_parser("label")
     lab.add_argument("--dir", required=True)
     lab.add_argument("--annotator", required=True)

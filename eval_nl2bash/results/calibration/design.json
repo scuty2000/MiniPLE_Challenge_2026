@@ -1,0 +1,50 @@
+{
+  "created": "2026-12-04T11:36:23+00:00",
+  "seed": 1337,
+  "n_requested": 100,
+  "n_drawn": 100,
+  "min_per_stratum": 15,
+  "runs": {
+    "curated": "linux_runs_2026-12-03/runs/eval_nl2bash/curated",
+    "control": "linux_runs_2026-12-03/runs/eval_nl2bash/control"
+  },
+  "population_units": 565,
+  "population_rows_per_model": {
+    "curated": 300,
+    "control": 299
+  },
+  "units_with_inconsistent_judges": 0,
+  "rubric_sha256": "43e3129703a9b2dd82dc13f6804f0a980ed15e9ac85eec5b79d3e2d7634c8ecb",
+  "strata_sizes": {
+    "embed0_tfidf0": 422,
+    "embed0_tfidf1": 4,
+    "embed1_tfidf0": 52,
+    "embed1_tfidf1": 87
+  },
+  "allocation": {
+    "embed0_tfidf0": 66,
+    "embed0_tfidf1": 4,
+    "embed1_tfidf0": 15,
+    "embed1_tfidf1": 15
+  },
+  "excluded_benchmark_errors": {
+    "curated": 0,
+    "control": 1
+  },
+  "files": {
+    "curated": {
+      "predictions.jsonl": "ec19a8e65c91b19e9065ae38a754e87d192cdcc21c6e876336cd7f2275b218fc",
+      "icalfa_proxy/scores_embed.jsonl": "2aa83c60d3ed91d019acc60b9b750544dacd94d2231a694921d2c24778aa1c7f",
+      "icalfa/scores_tfidf.jsonl": "560e095f683110d5672ae72269f3627b6c3bd0b237ba6630256b7b9e772080c5"
+    },
+    "control": {
+      "predictions.jsonl": "45dd5659daa69df259181daca54b09d88fbe3d6ae1bd5e6d1f5878100a58d2b4",
+      "icalfa_proxy/scores_embed.jsonl": "7c06ce7d542137a4377e30075a2d55ce02267aefd2feaf21d9f297942b12e9b7",
+      "icalfa/scores_tfidf.jsonl": "bc036418d9a94c0f7db5c6342e8fdad256952d0d3c77df48e6c68842840d9224"
+    }
+  },
+  "score_subdirs": {
+    "embed": "icalfa_proxy",
+    "tfidf": "icalfa"
+  }
+}

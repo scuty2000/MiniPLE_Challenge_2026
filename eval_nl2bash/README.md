@@ -239,8 +239,17 @@ python -m eval_nl2bash.human_calibration analyze --dir runs/eval_nl2bash/calibra
 **Order.** Re-score the `embed` benchmark errors through the proxy **before** running
 `sample`: the strata and the exclusions depend on the final scores.
 
-**Status.** The tool and the rubric are ready. No real label exists yet, because the SFT
-prediction and score files are still on the training host.
+**Status (2026-12-04).** The sample is drawn: 100 units from curated and control, with
+embed scores from the proxy run. The blind file is `results/calibration/to_label.csv`.
+`key.jsonl` and `population.jsonl` are kept outside the repo until both annotators finish;
+their SHA256 values are in `LEDGER.md`, entry 70.
+
+**To label.** Each annotator runs, independently and without pushing their labels until both
+are done:
+
+```bash
+python -m eval_nl2bash.human_calibration label --dir eval_nl2bash/results/calibration --annotator <name>
+```
 
 ## Phase 5: classic metrics
 
