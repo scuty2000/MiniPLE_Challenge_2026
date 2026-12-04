@@ -278,3 +278,14 @@ The data/SFT owner pushed `eval_for_simone.tgz` (sha256 `7bb22942…3cee`) and
 | 69 | **Calibration sample drawn** | `sample --run curated --run control --n 100 --min-per-stratum 15 --seed 1337 --embed-subdir icalfa_proxy`. Population: 565 units (curated 300 rows, control 299; 1 excluded benchmark error). Strata 422 / 4 / 52 / 87 (embed0-tfidf0 / embed0-tfidf1 / embed1-tfidf0 / embed1-tfidf1); allocation 66 / 4 / 15 / 15. The rubric sha256 `43e31297…` matches the committed file |
 | 70 | Commitment of the hidden files | `key.jsonl` sha256 `5affc7622a081651775b78e0ece13a7c0be1ec246259480e39ab23c9e6f6dc51`; `population.jsonl` sha256 `117cdd080fcacb39dea73eea70e97a12172db6014f4865f2a63ec518e94c4775`. Both are kept outside the repo until both annotators finish. The blind `to_label.csv` and `design.json` are in `results/calibration/`. The local file has CRLF line endings (sha256 `08d165d0…137a`); `.gitattributes` stores it with LF (sha256 `8e57e745…e32e`), same content. The committed `design.json` has host paths shortened |
 | 71 | Main-arm curves | `plot_sft_curves.py` writes `docs/sft/figures/main_arms_curves.png` and `.csv`: dev CE and training loss against assistant tokens; curated replay of updates 601-620 shaded. Final dev CE 1.0268 / 0.9599, as in the report's Table IX. Palette validated (CVD ΔE 26.6); orange is below 3:1 contrast, so the lines are direct-labelled and the data ships as CSV |
+
+## 2026-12-04: report updated to the proxy re-score
+
+| # | What | Result |
+|---|---|---|
+| 72 | `proxy_rescore_stats.py` | Reads the Linux runs (legacy embed, proxy embed, tfidf) and reuses `scripts/analyze_factorial.py` (exact McNemar, bootstrap seed 1337, 10,000 resamples). It first recomputes the legacy factorial interaction and stops unless it gets +6.92 pp [−1.04, +14.88] on 289 tasks: reproduced. Output `docs/sft/eval/proxy_rescore.json` |
+| 73 | Proxy embed, paired | Curated vs control 80 vs 79 on 299 (p = 1.0); curated vs base 81 vs 6 on 300; control vs base 79 vs 6 on 299 (both p < 1e-17) |
+| 74 | Proxy embed, factorial | 299 common tasks (only control #185 missing). Interaction +5.35 pp [−2.34, +13.04], includes zero; TF-IDF on the same 299 tasks +9.36 pp [+3.01, +16.05] |
+| 75 | `docs/sft/report.md` | Proxy embed is now the primary judge everywhere it was re-scored (abstract, Tables XI, XIII, XV, XVIII, XX, XXII, conclusion); legacy values kept and labelled. New Figure 1 (main-arm curves; factorial figures renumbered 2-3). VII-F: Linux judge validation (Table XIV-b) and a placeholder for the human calibration. New VII-G: proxy, judge noise (11/1474 flips), generation non-reproducibility (232/300). Tables XXIV-XXV, the ensemble section and the `shorter` selector stay on the legacy endpoint and say so |
+
+**Not done:** the human-calibration paragraph in VII-F (and limitation 15) waits for both label files.
