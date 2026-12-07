@@ -251,6 +251,36 @@ are done:
 python -m eval_nl2bash.human_calibration label --dir eval_nl2bash/results/calibration --annotator <name>
 ```
 
+## IFEval (verifiable instruction following, Track E requirement)
+
+`ifeval_eval.py` runs IFEval (`google/IFEval` pinned revision, 541 prompts, 834 instructions)
+with the scoring code of the pinned lm-evaluation-harness. The protocol is in the module
+docstring and in LEDGER entry 87. Extra packages: `langdetect`, `immutabledict`, `nltk`
+(the harness downloads the `punkt_tab` tokenizer on first use).
+
+```bash
+python -m eval_nl2bash.ifeval_eval generate --checkpoint <ckpt> --model-kind <base|sft> --out <dir>/ifeval/responses.jsonl
+python -m eval_nl2bash.ifeval_eval score --responses <dir>/ifeval/responses.jsonl --out <dir>/ifeval/summary.json
+python -m eval_nl2bash.ifeval_eval score --baseline echo --out eval_nl2bash/results/ifeval/baseline_echo.json
+python -m eval_nl2bash.ifeval_eval compare --a <dirA>/ifeval/responses.jsonl --b <dirB>/ifeval/responses.jsonl --out <cmp>.json
+```
+
+Generation needs CUDA (KVGenerator, BF16); `--limit` allows a CPU/MPS smoke test only.
+Read every number against the trivial floors in `results/ifeval/`: an empty answer scores 0,
+an echo of the prompt scores 24.77% prompt-level strict and 35.97% instruction-level strict.
+
+## Seed replication
+
+Curated and control are retrained with seeds 1338-1341 (design and analysis frozen in LEDGER
+entries 85-86) and each checkpoint is evaluated with `run_all.sh`. `seed_summary.py` collects
+the per-checkpoint metrics and gives the curated-minus-control Welch interval over seeds and a
+two-level (task and seed) bootstrap:
+
+```bash
+python -m eval_nl2bash.seed_summary --run curated:1337=<dir> --run curated:1338=<dir> ... \
+    --run control:1337=<dir> ... --out docs/sft/eval/seed_summary.json
+```
+
 ## Phase 5: classic metrics
 
 `classic_metrics.py` computes three metrics:
