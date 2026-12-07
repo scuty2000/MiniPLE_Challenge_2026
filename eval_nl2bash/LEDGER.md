@@ -305,3 +305,12 @@ Python 3.11.4, icalfa 0.3.6.
 | 80 | `docs/sft/report.md` | New Table XIV-c and paragraph in VII-G; one sentence in VII-D (the 80 vs 79 gap is below the 4-task generation spread); limitation 5 updated; command and artifact rows added. The nine `/home/<user>/...` interpreter paths in Appendix B are replaced by `$DATA_PYTHON` / `$PYTHON` |
 
 **Limit:** only the curated arm was regenerated; the other arms' spread is assumed similar, not measured.
+
+## 2026-12-07: both calibration label files in; adjudication pending
+
+| # | What | Result |
+|---|---|---|
+| 81 | Label files frozen before unblinding | `labels_simone.csv` 100 items (item053 corrected by an appended row, mis-key; last row wins), local sha256 `aa7a16e7…2779`, LF `16e3c593…b749`. `labels_luca.csv` 100 items, received by direct message, local sha256 `ffd138ee…c18d`, LF `bb8349d4…2459`. Neither annotator saw the other's labels or any judge score before finishing. 0 unsure labels |
+| 82 | Hidden files checked before use | `key.jsonl` and `population.jsonl` match the sha256 committed in entry 70. (They had been evicted to iCloud; restored with `brctl download` before hashing.) |
+| 83 | `analyze` before adjudication | Raw agreement 89/100; inter-annotator Cohen's kappa **0.675**. 11 disagreements: item013, 014, 022, 028, 030, 040, 042, 052, 053, 072, 099 (8 Luca 1 / Simone 0, 3 the other way). Judge metrics are flagged INCOMPLETE until adjudication and are not reported |
+| 84 | Adjudication sheet | Blind: request, references, prediction, both labels and notes; no model, no judge outcome. Final labels go to `adjudication.csv` with a one-line reason each |

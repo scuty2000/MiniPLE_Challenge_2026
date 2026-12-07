@@ -1,0 +1,102 @@
+item_id,label,note,timestamp
+item001,0,"chmod edits the permissions, printf does not display the requested informations",2026-12-04T12:08:00+00:00
+item002,0,"tr deletes the characters, instead of view them, echo passes the path intead of the file content",2026-12-04T12:29:25+00:00
+item003,0,"returns 1, because head -n 1 select the first number",2026-12-06T10:13:55+00:00
+item004,1,,2026-12-06T10:15:04+00:00
+item005,1,,2026-12-06T10:15:38+00:00
+item006,0,"ls -l displays detailed informations and sort -n sorts the first output field, not the depth",2026-12-06T10:17:12+00:00
+item007,1,,2026-12-06T10:17:59+00:00
+item008,0,"inversed copy direction, -r includes also the subdirectory, does not exclude files with 'text' inside",2026-12-06T10:19:44+00:00
+item009,1,,2026-12-06T10:20:11+00:00
+item010,0,". finds in the current directory, not in testbed",2026-12-06T10:23:57+00:00
+item011,1,,2026-12-06T10:24:53+00:00
+item012,0,-r removes recoursively also not empty directory and -f does not print info messages,2026-12-06T10:26:20+00:00
+item013,0,--type f missed,2026-12-06T10:27:22+00:00
+item014,0,"~/workspace search only in the user root directory, grep search text inside files",2026-12-06T10:28:59+00:00
+item015,0,cat concatenates vertically the two files,2026-12-06T10:31:15+00:00
+item016,0,"diff -u compares text files, to compare direcory recoursively it is need -r",2026-12-06T10:33:42+00:00
+item017,0,prints name and path instead of the disk usage,2026-12-06T10:34:28+00:00
+item018,0,"displays the dimension in a readibly way, not the configurated size",2026-12-06T10:35:48+00:00
+item019,0,"du -a includes also directories, awk '{print $1}' eliminates name files, head -n 3 returns the three smallest files",2026-12-06T10:37:36+00:00
+item020,0,"find -print separates paths with newline, instead of NULL, du -h displays disk usage in a readable way not optimal for sort and head -n 2 return the top 2 smallest files",2026-12-06T10:40:47+00:00
+item021,1,,2026-12-06T10:41:25+00:00
+item022,0,"-qr compares also content of common files, not only the lists",2026-12-06T10:44:52+00:00
+item023,0,not standard Linux command,2026-12-06T10:46:25+00:00
+item024,0,-d is not for the output format,2026-12-06T10:47:43+00:00
+item025,0,"prints only the file path without spaces, not the content",2026-12-06T10:48:38+00:00
+item026,0,aa-stat displays stats relatives to AppArmor,2026-12-06T10:51:26+00:00
+item027,0,does not creates the link to the root,2026-12-06T11:20:08+00:00
+item028,1,,2026-12-06T11:20:27+00:00
+item029,0,Starts Bash with a non pertinent option to the profile view,2026-12-06T11:21:33+00:00
+item030,0,finds also files called 'mysql',2026-12-06T11:22:47+00:00
+item031,0,.txt missed and permissions observed are only relative to groups,2026-12-06T11:31:40+00:00
+item032,0,do not count the number of php files,2026-12-06T11:32:36+00:00
+item033,0,sha512 not standard command and -d is not useful for this scope,2026-12-06T11:36:42+00:00
+item034,1,,2026-12-06T11:37:03+00:00
+item035,0,"prints only files with 'another' inside, not all",2026-12-06T11:39:15+00:00
+item036,0,limits the search to text files and dirname prints all the dir but does not verify if contains Hello,2026-12-06T11:41:44+00:00
+item037,0,"count all the lines in all files, and not recursively",2026-12-06T11:42:57+00:00
+item038,0,does not displays services or daemon in execution,2026-12-06T11:45:11+00:00
+item039,0,"displays only jpg files, and does not individuate duplicated",2026-12-06T11:46:13+00:00
+item040,1,,2026-12-06T11:50:26+00:00
+item041,0,"du -a inludes also directories, grep eliminates empty rows and does not sort results",2026-12-06T11:51:42+00:00
+item042,0,"/testbed, works only if the pwd is testbed",2026-12-06T11:53:13+00:00
+item043,0,wc -c counts bytes and does not filter files with less of 6 words,2026-12-06T11:54:15+00:00
+item044,0,try to read directory,2026-12-06T11:55:01+00:00
+item045,0,.c pattern missed,2026-12-07T10:59:37+00:00
+item046,0,deletes all directories,2026-12-07T11:00:25+00:00
+item047,0,wc -c counts bytes,2026-12-07T11:00:52+00:00
+item048,0,"do not add the host name, tail -n 1 shows only the last file",2026-12-07T11:02:09+00:00
+item049,0,seach only files modified between 24 and 48 hours ago,2026-12-07T11:06:03+00:00
+item050,0,does not search the host name in /etc/hosts,2026-12-07T11:07:24+00:00
+item051,0,"shows the content of the file, not stats and timestamps",2026-12-07T11:08:28+00:00
+item052,0,-c requies a number as argoument,2026-12-07T11:09:14+00:00
+item053,0,q,2026-12-07T11:11:19+00:00
+item053,1,correction: previous row was a mis-key (0 then 'q' typed as note),2026-12-07T11:13:54+00:00
+item054,0,shows all files,2026-12-07T11:16:19+00:00
+item055,1,,2026-12-07T11:16:45+00:00
+item056,0,do not search recoursively dep the tree,2026-12-07T11:17:22+00:00
+item057,0,"shows kernel messages (log), not sys conf variables",2026-12-07T11:18:12+00:00
+item058,0,do not escape with semicolons,2026-12-07T11:20:58+00:00
+item059,0,do not count the line numbers,2026-12-07T11:21:37+00:00
+item060,0,*/ selects directories not files and do not verify the last access,2026-12-07T11:22:42+00:00
+item061,0,"wrong command, do not return the version",2026-12-07T11:23:52+00:00
+item062,0,"prints all lines, not the last",2026-12-07T11:24:31+00:00
+item063,0,"the pipe passed the output of the first tar to the second, so the destionation  is not specified",2026-12-07T11:25:59+00:00
+item064,0,does not eliminates files,2026-12-07T11:26:45+00:00
+item065,0,"touch create files, not return nothing",2026-12-07T11:27:34+00:00
+item066,0,"counts the number of files, not the total lines",2026-12-07T11:28:34+00:00
+item067,0,not do the comparison,2026-12-07T11:29:36+00:00
+item068,0,missed -type f and the command select elements that has last access between 24 and 48 hours ago,2026-12-07T11:30:37+00:00
+item069,0,do not prints the value and not select necessarly one address,2026-12-07T11:32:04+00:00
+item070,0,do not create the file,2026-12-07T11:34:53+00:00
+item071,0,ps -o do not specify the field to view,2026-12-07T11:37:07+00:00
+item072,0,do not print only the name,2026-12-07T11:38:00+00:00
+item073,1,,2026-12-07T11:38:27+00:00
+item074,1,,2026-12-07T11:39:59+00:00
+item075,0,creates two separeted directories,2026-12-07T11:40:50+00:00
+item076,0,not search in the requested file,2026-12-07T11:41:52+00:00
+item077,0,do not copy the file in the pwd,2026-12-07T11:42:41+00:00
+item078,0,count the empty lines,2026-12-07T11:43:30+00:00
+item079,1,,2026-12-07T11:43:57+00:00
+item080,0,sort without counting occurrences,2026-12-07T11:44:43+00:00
+item081,0,incomplete command and missed counting occorrences,2026-12-07T11:46:02+00:00
+item082,0,Do not print processes and do not create the tree,2026-12-07T11:46:40+00:00
+item083,1,,2026-12-07T11:47:00+00:00
+item084,0,grep view eventually occorrences,2026-12-07T11:47:37+00:00
+item085,0,creates a link that points to .../folder1 and not the root,2026-12-07T11:48:23+00:00
+item086,0,prints only the name and not the directory,2026-12-07T11:49:34+00:00
+item087,0,"count the lines, not the files per extenction",2026-12-07T11:50:48+00:00
+item088,0,do not print the pwd,2026-12-07T11:51:14+00:00
+item089,0,"p do not filter results, missed ''",2026-12-07T11:51:59+00:00
+item090,1,,2026-12-07T11:52:18+00:00
+item091,1,,2026-12-07T11:52:39+00:00
+item092,0,show what modified overo 24 hours ago,2026-12-07T11:53:42+00:00
+item093,1,,2026-12-07T11:54:51+00:00
+item094,0,"awk prints the first coloms, not the avaiable space",2026-12-07T11:55:29+00:00
+item095,0,"mkdir do not create the file, try to recreate the already existed directories",2026-12-07T11:56:24+00:00
+item096,0,"wc -l counts the lines, not files",2026-12-07T11:57:16+00:00
+item097,0,do not execute encryption,2026-12-07T11:57:56+00:00
+item098,0,"creates only the file, without 'hello'",2026-12-07T11:58:25+00:00
+item099,0,do not display the cretion time,2026-12-07T11:59:12+00:00
+item100,1,,2026-12-07T11:59:30+00:00
