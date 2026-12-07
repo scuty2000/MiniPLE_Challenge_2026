@@ -1,0 +1,565 @@
+{"index": 0, "prediction": "find . -type f -print", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 0, "prediction": "ls", "models": ["curated"], "embed": 1, "tfidf": 1}
+{"index": 1, "prediction": "find . -name \".*\" -exec ls -l {} \\;", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 1, "prediction": "find . -type f -name \".*\" -exec ls -l {} \\;", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 2, "prediction": "find . -type f -exec ls -l {} \\;", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 2, "prediction": "ls", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 3, "prediction": "cp /testbed/hello.php /testbed/hello-COPY.php", "models": ["control", "curated"], "embed": 1, "tfidf": 1}
+{"index": 4, "prediction": "touch -f /testbed/test.txt", "models": ["control"], "embed": 1, "tfidf": 1}
+{"index": 4, "prediction": "touch -n  /testbed/test.txt", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 5, "prediction": "mkdir /testbed/test_dir", "models": ["control", "curated"], "embed": 1, "tfidf": 1}
+{"index": 6, "prediction": "rm -f does_not_exist.txt", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 6, "prediction": "rm -r does_not_exist.txt", "models": ["curated"], "embed": 1, "tfidf": 1}
+{"index": 7, "prediction": "echo \"Hello world\" | tee /dev/null", "models": ["curated"], "embed": 1, "tfidf": 0}
+{"index": 7, "prediction": "echo $(echo {a..z} | tr -d ' ' | fold -w 1 | head -n 1)", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 8, "prediction": "pacman -p", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 8, "prediction": "pwd", "models": ["curated"], "embed": 1, "tfidf": 1}
+{"index": 9, "prediction": "date -d \"+%Y-%m-%d-%H-%M-%S\"", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 9, "prediction": "echo $(date +%Y%m%d%H%M%S)", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 10, "prediction": "who", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 10, "prediction": "who | awk '{print $1}'", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 11, "prediction": "rm -r fake_dir", "models": ["curated"], "embed": 1, "tfidf": 0}
+{"index": 11, "prediction": "rm -rf fake_dir", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 12, "prediction": "echo $(shuf -n 1 -e $(echo {1..100}))", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 12, "prediction": "sh", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 13, "prediction": "env | awk '{print $1}'", "models": ["control", "curated"], "embed": 1, "tfidf": 0}
+{"index": 14, "prediction": "echo $(whoami)", "models": ["curated"], "embed": 1, "tfidf": 1}
+{"index": 14, "prediction": "who", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 15, "prediction": "who -p", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 15, "prediction": "who | awk '{print $1}'", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 16, "prediction": "find /usr/local -name \"*.sh\" -exec ls -l {} \\;", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 16, "prediction": "find /usr/share/dict/words -type f -exec cat {} \\;", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 17, "prediction": "head -n 5 $(find /usr/share/dict/words -type f -printf \"%f\\n\" | sort -R | head -n 5)", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 17, "prediction": "tar -xf $(find / -name \"*.sh\" -printf \"%s\\n\" | sort -n | head -n 5)", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 18, "prediction": "tail -n 5 $(find /etc/nl2b_fs_1 -type f -printf \"%f\\n\" | sort -R | head -n 1)", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 18, "prediction": "tar -cvf $(find / -name \"*.sh\" -printf \"%s\\n\" | tail -n 5)", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 19, "prediction": "sudo ls -lh /etc/nl2b_fs_1/etc/nl2b_fs_1.sh | head -n 10", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 19, "prediction": "sudo setup_nl2b_fs_1.sh | head -n 10 | awk '{print $1}'", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 20, "prediction": "echo $(which bash)", "models": ["control"], "embed": 1, "tfidf": 1}
+{"index": 20, "prediction": "which bash", "models": ["curated"], "embed": 1, "tfidf": 1}
+{"index": 21, "prediction": "history", "models": ["control", "curated"], "embed": 1, "tfidf": 1}
+{"index": 22, "prediction": "sudo aa-stat", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 22, "prediction": "sudo aa-stat --system-utilization", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 23, "prediction": "sudo tlp-mon --up", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 23, "prediction": "sudo tlp-stat", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 24, "prediction": "sudo aa-stat --system", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 24, "prediction": "sudo nala --system-list", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 25, "prediction": "ps -ef | grep -oP 'processes'", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 25, "prediction": "ps -o | grep -E '^$' | awk '{print $1}' | xargs -I {} pid", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 26, "prediction": "ps -ef | grep -oP 'processes'", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 26, "prediction": "ps -o | grep -E '^$' | cut -d' ' -f1 | xargs -I {} printf '%p'", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 27, "prediction": "memstat", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 27, "prediction": "memtopnm -l", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 28, "prediction": "sudo dmidecode --system", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 28, "prediction": "sudo f3fix --system", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 29, "prediction": "sudo dmesg | grep -v \"^$\" | awk '{print $1}'", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 29, "prediction": "sudo nixos-ng version", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 30, "prediction": "hostname", "models": ["control", "curated"], "embed": 1, "tfidf": 1}
+{"index": 31, "prediction": "ip address", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 31, "prediction": "ipcalc -s", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 32, "prediction": "dnsmap -d example.com", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 32, "prediction": "dnsrecon -d example.com", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 33, "prediction": "nmcli network", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 33, "prediction": "sudo nethogs", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 34, "prediction": "ip route show", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 34, "prediction": "sudo nethogs -r", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 35, "prediction": "sudo lastb", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 35, "prediction": "sudo lastb --logged", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 36, "prediction": "who | cut -d' ' -f1 | cut -d' ' -f2- | tail -1", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 36, "prediction": "who | cut -d' ' -f1 | tail -1", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 37, "prediction": "openssl genpub -hash hash_file -out output_file", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 37, "prediction": "openssl opensl", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 38, "prediction": "echo \"hello\" | base64", "models": ["curated"], "embed": 1, "tfidf": 1}
+{"index": 38, "prediction": "echo 'hello' | base64", "models": ["control"], "embed": 1, "tfidf": 1}
+{"index": 39, "prediction": "echo \"aGVsbG8=\" | bcache -d -L -", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 39, "prediction": "echo $(echo {a..z}{A..Z} | tr -d '\\n' | fold -w 32 | head -n 1)", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 40, "prediction": "cat setup_nl2b_fs_1.sh | grep -o \"console\"", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 40, "prediction": "cat setup_nl2b_fs_1.sh | grep console", "models": ["curated"], "embed": 1, "tfidf": 1}
+{"index": 41, "prediction": "cat setup_nl2b_fs_1.sh", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 41, "prediction": "touch setup_nl2b_fs_1.sh", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 42, "prediction": "find /testbed/hello.php -type f -exec gzip -v {} \\;", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 42, "prediction": "gzip -k /testbed/hello.php", "models": ["curated"], "embed": 1, "tfidf": 1}
+{"index": 43, "prediction": "tar -cf /testbed/hello.php /testbed/hello.tar", "models": ["control", "curated"], "embed": 0, "tfidf": 0}
+{"index": 44, "prediction": "apt-get info", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 44, "prediction": "apt-get info -a", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 45, "prediction": "jobs -b", "models": ["control", "curated"], "embed": 0, "tfidf": 0}
+{"index": 46, "prediction": "tty", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 46, "prediction": "type -f", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 47, "prediction": "pstat -p", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 47, "prediction": "pstree -p", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 48, "prediction": "pstree pid", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 48, "prediction": "pwd -p", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 49, "prediction": "echo $(date +%T) | time -n 1", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 49, "prediction": "watch -n 1 -e \"echo 'hello'\"", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 50, "prediction": "groups", "models": ["curated"], "embed": 1, "tfidf": 1}
+{"index": 50, "prediction": "groups | awk '{print $1}'", "models": ["control"], "embed": 1, "tfidf": 1}
+{"index": 51, "prediction": "who | awk '{print $1}'", "models": ["control", "curated"], "embed": 0, "tfidf": 0}
+{"index": 52, "prediction": "crontab -l", "models": ["control", "curated"], "embed": 1, "tfidf": 1}
+{"index": 53, "prediction": "who | awk '{print $1}'", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 53, "prediction": "whoami | awk '{print $1}'", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 54, "prediction": "cpuinfo -c", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 54, "prediction": "cpuinfo -l", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 55, "prediction": "meminfo -c", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 55, "prediction": "memory", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 56, "prediction": "ssh-keygen -v", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 56, "prediction": "ssh-user --list", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 57, "prediction": "bash -P", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 57, "prediction": "bash -P \"$HOME\"", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 58, "prediction": "locale", "models": ["control", "curated"], "embed": 1, "tfidf": 1}
+{"index": 59, "prediction": "sudo blockdev", "models": ["control", "curated"], "embed": 0, "tfidf": 0}
+{"index": 60, "prediction": "find . -size +100M", "models": ["control", "curated"], "embed": 1, "tfidf": 0}
+{"index": 61, "prediction": "ln -s /testbed/hello.php /testbed/link", "models": ["control", "curated"], "embed": 1, "tfidf": 1}
+{"index": 62, "prediction": "sudo chown nobody /testbed/test.txt", "models": ["control", "curated"], "embed": 0, "tfidf": 0}
+{"index": 63, "prediction": "chgrp group nogroup /testbed/test.txt", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 63, "prediction": "chown nogroup /testbed/test.txt", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 64, "prediction": "sudo chmod 644 /testbed/test.txt", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 64, "prediction": "sudo chmod 777 /testbed/test.txt", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 65, "prediction": "cat setup_nl2b_fs_1.sh | wc -l", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 65, "prediction": "sort setup_nl2b_fs_1.sh | wc -l", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 66, "prediction": "sort -u -k 1 -t 1 -k 2 -k 3 -k 4 -k 5 -k 6 -k 7", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 66, "prediction": "sort setup_nl2b_fs_1.sh | uniq -c", "models": ["curated"], "embed": 1, "tfidf": 1}
+{"index": 67, "prediction": "comm -23 <(sort setup_nl2b_fs_1.sh)", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 67, "prediction": "sort -u <(sort -u setup_nl2b_fs_1.sh) | uniq -u", "models": ["control"], "embed": 1, "tfidf": 1}
+{"index": 68, "prediction": "nmcli network", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 68, "prediction": "sudo nethogs", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 69, "prediction": "ip link", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 69, "prediction": "sudo nethogs", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 70, "prediction": "cal", "models": ["curated"], "embed": 1, "tfidf": 0}
+{"index": 70, "prediction": "cal 3 month", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 71, "prediction": "docker daemon --show", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 71, "prediction": "sudo aa-daemon --pid", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 72, "prediction": "bootstrap", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 72, "prediction": "sudo systemd-bootstrap", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 73, "prediction": "sudo rmswap --current", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 73, "prediction": "swap --current", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 74, "prediction": "sudo dmesg | awk '{print $1}'", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 74, "prediction": "sudo pacman -a", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 75, "prediction": "pacman --list", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 75, "prediction": "pacman -S", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 76, "prediction": "pwsh -l", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 76, "prediction": "pwsh -s", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 77, "prediction": "sudo aa-list", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 77, "prediction": "sudo whoami", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 78, "prediction": "groups", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 78, "prediction": "sudo aa list", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 79, "prediction": "cut -d' ' -f1 /usr/local/bin/my_script.sh", "models": ["control"], "embed": 1, "tfidf": 0}
+{"index": 79, "prediction": "tar -xf - $(ls /usr/local/bin/my_script.sh)", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 80, "prediction": "dig google.com | grep -E '[0-9]{1,3}'", "models": ["control"], "embed": 1, "tfidf": 0}
+{"index": 80, "prediction": "dnsx google.com", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 81, "prediction": "find /usr/local/bin/my_script.sh -type d -exec rm -f {} \\;", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 81, "prediction": "tar -xf - $(dirname /usr/local/bin/my_script.sh)", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 82, "prediction": "sudo echo \"System maintenance in 10 minutes!\" | sudo tee -a", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 82, "prediction": "sudo tailscale up --message 'System maintenance in 10 minutes!'", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 83, "prediction": "file -t setup_nl2b_fs_1.sh", "models": ["curated"], "embed": 1, "tfidf": 1}
+{"index": 83, "prediction": "find /usr/share/dict/words -type f -printf \"%f\\n\"", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 84, "prediction": "cat setup_nl2b_fs_1.sh | grep -E '^[^:]*$' | xargs -I {} echo \"{}\"", "models": ["control"], "embed": 1, "tfidf": 0}
+{"index": 84, "prediction": "cat setup_nl2b_fs_1.sh | tail -c 40", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 85, "prediction": "sudo aa-config", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 85, "prediction": "sudo dmesg | awk '{print $1}'", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 86, "prediction": "pw-processor --processor", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 86, "prediction": "pw-processor count", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 87, "prediction": "ls -l | grep -o \"^$\" | awk '{print $1}'", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 87, "prediction": "sudo fstat -c", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 88, "prediction": "ps -ef | grep -o '^[^:]*$' | awk '{print $1}' | sort -n | head -n1", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 88, "prediction": "sudo pidstat -c", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 89, "prediction": "cpuidmax", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 89, "prediction": "cpuidtopnm -cpumax", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 90, "prediction": "ls -lh", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 90, "prediction": "sudo ls -l", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 91, "prediction": "find . -mindepth 2 -print", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 91, "prediction": "tree -d -t -o path/to/directory", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 92, "prediction": "shuf -i 1-1000 -n 1 | xargs -I {} echo \"echo the\" setup_nl2b_fs_1.sh", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 92, "prediction": "shuf -n 1 <(echo \"the\" <(echo \"/usr/share/dict/words\"))", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 93, "prediction": "find . -type f -print0 | xargs -0 wc -l", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 93, "prediction": "ls -1 | awk '{print $1}'", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 94, "prediction": "head -n 1 $(sort -R <(echo $(echo $(sort -R <(echo $(sort -R <(echo $(sort -R <(echo $(sort -R <(echo $(sort -R <(echo $(sort -R <(echo $(sort -R <(echo $(sort -R <(echo $(sort -R <(echo $(sort -R <(echo $(sort -R <(ech", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 94, "prediction": "sudo setup_nl2b_fs_1.sh | head -n 1", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 95, "prediction": "tail -n 1 setup_nl2b_fs_1.sh", "models": ["control", "curated"], "embed": 1, "tfidf": 1}
+{"index": 96, "prediction": "shuf -i 3-5 -n 1 -e $(find setup_nl2b_fs_1.sh)", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 96, "prediction": "tail -n 3 -n 5 setup_nl2b_fs_1.sh", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 97, "prediction": "shuf -i 1-1000 -n 1 | xargs -I {} echo \"echo {}\" | bash", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 97, "prediction": "sudo sed -i 's/^.*$/' /etc/passwd | awk '{print $1}'", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 98, "prediction": "echo \"$(echo {1..10}\" | nl -w 1 | xargs -I {} echo \"echo {}\" | shuf -n 1", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 98, "prediction": "echo setup_nl2b_fs_1.sh | awk '{print $1}'", "models": ["curated"], "embed": 1, "tfidf": 0}
+{"index": 99, "prediction": "find . -type f -empty", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 99, "prediction": "find . -type f -empty -exec grep -l '^$' {} \\;", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 100, "prediction": "cat setup_nl2b_fs_1.sh | grep -v \"^[^]\"", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 100, "prediction": "tail -n 20 setup_nl2b_fs_1.sh", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 101, "prediction": "cat setup_nl2b_fs_1.sh | grep the", "models": ["curated"], "embed": 1, "tfidf": 1}
+{"index": 101, "prediction": "grep -E 'the' / setup_nl2b_fs_1.sh", "models": ["control"], "embed": 1, "tfidf": 0}
+{"index": 102, "prediction": "cat setup_nl2b_fs_1.sh | grep the 'a'", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 102, "prediction": "grep -E 'thea' / setup_nl2b_fs_1.sh | xargs -I{} grep -E 'a{}' {}", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 103, "prediction": "sha512 -d 1.sha512", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 103, "prediction": "sha512 -d setup_nl2b_fs_1.sh", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 104, "prediction": "out.enc -o path/to/out.enc -p password -o path/to/output_file.enc", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 104, "prediction": "shuf -i 1-256 -n 1 | xargs -I {} touch setup_nl2b_fs_1.sh -o out.enc", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 105, "prediction": "touch world.txt", "models": ["control", "curated"], "embed": 0, "tfidf": 0}
+{"index": 106, "prediction": "ip address", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 106, "prediction": "ipcalc -s", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 107, "prediction": "find /testbed -name \"*.java\" -exec md5sum {} + | awk '{print $1}' | xargs -I {} echo \"{}\" | sh", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 107, "prediction": "find /testbed -name \"*.java\" -exec md5sum {} \\; | awk '{print $1}' | sort -u", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 108, "prediction": "find /testbed/dir2/subdir2 -type f -exec md5sum {} \\; | awk '{print $1}' | sort -n | awk '{print $2}' | sort -n | awk '{print $3}' | sort -n | awk '{print $4}' | sort -n | awk '{print $5}' | sort -n | awk '{print $6}' | sort -n | awk '{print $7}' | sort -n | awk '", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 108, "prediction": "md5sum -a /testbed/dir2/subdir2 | sort -k1,1n | cut -d' ' -f1", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 109, "prediction": "cat $(ls -1 $FILES | sort -R | head -n1)", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 109, "prediction": "cat $FILES | md5sum", "models": ["curated"], "embed": 1, "tfidf": 0}
+{"index": 110, "prediction": "find /testbed/dir1/subdir1 -type f -name \"*.py\" -exec md5sum {} \\; | awk '{print $1}' | sort -u", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 110, "prediction": "md5sum -a $(find /testbed/dir1/subdir1 -name \"*.py\" -print)", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 111, "prediction": "du -h /testbed/*.txt | awk '{print $2}' | tail -n 1", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 111, "prediction": "du -h /testbed/*.txt | awk '{total += $1} END {print total}'", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 112, "prediction": "find /testbed -name \"*.php\" -exec chmod 755 {} \\; | wc -c", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 112, "prediction": "find /testbed -type f -exec chmod 755 {} \\; | awk '{print $1}'", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 113, "prediction": "pstree -f screen", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 113, "prediction": "sudo screen -p", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 114, "prediction": "cat /testbed/dir3/subdir1/subsubdir1/textfile3.txt | grep \"False\"", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 114, "prediction": "echo \"True\" /testbed/dir3/subdir1/subdir1/textfile3.txt\" | sed -e 's/^/false/'", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 115, "prediction": "cat /testbed/*.txt | wc -c", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 115, "prediction": "cat /testbed/*.txt | wc -l", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 116, "prediction": "cat /testbed/*.txt | wc -c", "models": ["control", "curated"], "embed": 0, "tfidf": 0}
+{"index": 117, "prediction": "cp -R /testbed/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 117, "prediction": "cp FooBar/* /testbed/dir3/subdir1/subsubdir1/tmp", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 118, "prediction": "find /testbed -name \"*.txt\" -print0 | xargs -0 grep -H \"another\"", "models": ["control"], "embed": 1, "tfidf": 0}
+{"index": 118, "prediction": "find /testbed -name \"*.txt\" -print0 | xargs -0 grep -l \"another\"", "models": ["curated"], "embed": 1, "tfidf": 0}
+{"index": 119, "prediction": "cat /testbed/textfile7.txt | tr -dc '[:x:]' | xargs -I {} echo \"xargs -I {} echo {}\"", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 119, "prediction": "echo \"/testbed/textfile7.txt\" | od -c 16 | xargs -I{} tr -d '[:xdigit:]' {}", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 120, "prediction": "find /testbed -name \"file.txt\" -exec cp -a FooBar {} \\;", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 120, "prediction": "find /testbed -type f -exec cp -a file.txt FooBar {} \\;", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 121, "prediction": "find /testbed -name \"*FooBar*\" -exec cp -af \"{}\" /testbed/dir3/subdir1/subdir1/tmp \\;", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 121, "prediction": "find /testbed/dir1/subsubdir1/tmp -name \"FooBar\" -exec cp {} /testbed/dir3/subdir1/tmp \\;", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 122, "prediction": "cat /testbed/*.c | wc -l", "models": ["curated"], "embed": 1, "tfidf": 1}
+{"index": 122, "prediction": "find /testbed -name '*.c' -exec wc -l {} \\;", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 123, "prediction": "find . -name '*php*' -exec wc -l {} \\;", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 123, "prediction": "wc -l $(find . -name '*php*' -print)", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 124, "prediction": "cat /testbed/*.php | wc -l", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 124, "prediction": "find /testbed -type f -name \"*.php\" -exec wc -l {} \\;", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 125, "prediction": "`md5sum -a *.py`", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 125, "prediction": "find /testbed -name \"*.py\" -exec md5sum {} \\;", "models": ["control"], "embed": 1, "tfidf": 1}
+{"index": 126, "prediction": "find /testbed -name \"*.html\" -exec grep -Hn \"foo\" {} \\; | wc -l", "models": ["control"], "embed": 1, "tfidf": 1}
+{"index": 126, "prediction": "find /testbed -name \"*.html\" -exec grep foo {} \\;", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 127, "prediction": "find /testbed -name \"*.php\" -exec chmod 755 {} \\;", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 127, "prediction": "find /testbed -name '*.php' -exec chmod 755 {} \\;", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 128, "prediction": "find /testbed -name '*file*' -exec wc -l {} +", "models": ["curated"], "embed": 1, "tfidf": 1}
+{"index": 128, "prediction": "find /testbed -name '*file*' -exec wc -l {} \\;", "models": ["control"], "embed": 1, "tfidf": 1}
+{"index": 129, "prediction": "find ${DIRECTORY} -type f -exec grep -lE '[a-zA-Z]{1,}' {} \\; | wc -l", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 129, "prediction": "find ${DIRECTORY} -type f -name \"*[aeiou]*\" -exec grep -l 'aeiou' {} \\; | wc -l", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 130, "prediction": "find /testbed -name '*.*' -exec wc -l {} + | awk '{print $1}' | sort -u", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 130, "prediction": "find /testbed -type f -name '*.*' | xargs grep -c '^\\.*$' | wc -l", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 131, "prediction": "find /testbed -name \"*.gz\" -exec wc -l {} \\; | wc -l", "models": ["control"], "embed": 1, "tfidf": 1}
+{"index": 131, "prediction": "grep -vE '^\\.*$' /testbed/*.gz | wc -l", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 132, "prediction": "find /testbed -type f -exec wc -l {} \\;", "models": ["control", "curated"], "embed": 0, "tfidf": 0}
+{"index": 133, "prediction": "cat *.php | wc -l", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 133, "prediction": "find /testbed -name \"*.php\" | xargs wc -l", "models": ["control"], "embed": 1, "tfidf": 1}
+{"index": 134, "prediction": "cat /testbed/*.php | wc -l", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 134, "prediction": "find /testbed -name \"*.php\" | xargs wc -l", "models": ["control"], "embed": 1, "tfidf": 1}
+{"index": 135, "prediction": "cat /etc/networks | grep -oE '[0-9]+[0-9]+[0-9]+[0-9]+[0-9]+[0-9]+[0-9]+[0-9]+[0-9]+[0-9]+[0-9]+[0-9]+[0-9]+[0-9]+[0-9]+[0-9]+[0-9]+[0-9]+[0-9]+[", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 135, "prediction": "grep -oE '[0-9]{1,}' /etc/networks | awk '{print $1}' | sort -nr", "models": ["control"], "embed": 0, "tfidf": 1}
+{"index": 136, "prediction": "cat /testbed/*.php | wc -l", "models": ["curated"], "embed": 1, "tfidf": 1}
+{"index": 136, "prediction": "find /testbed -name \"*.php\" -type f -exec wc -l {} \\; | wc -l", "models": ["control"], "embed": 1, "tfidf": 1}
+{"index": 137, "prediction": "cat /testbed/*.php | wc -l", "models": ["control", "curated"], "embed": 0, "tfidf": 0}
+{"index": 138, "prediction": "find testbed -name dir1 -type d -exec mkdir -p \"{}\" \\;", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 138, "prediction": "touch -r dir1/abc.txt", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 139, "prediction": "find /var/log/syslog -type f -daystart -daystart -daystart -daystart -daystart -daystart -daystart -daystart -daystart -daystart -daystart -daystart -daystart -daystart -daystart -daystart -daystart -daystart -daystart -daystart -daystart -daystart -daystart -daystart -daystart -daystart -daystart -daystart -daystart -daystart -daystart -daystart -daystart -daystart -daystart -daystart -daystart -daystart -daystart", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 139, "prediction": "gcloud logging logs create --all --daystart --daystart --daystart --daystart --daystart --daystart --daystart --daystart --daystart --daystart --daystart --daystart --daystart --daystart --daystart --daystart --daystart --daystart --daystart --daystart --daystart --daystart --daystart --daystart --daystart --daystart --daystart --daystart --daystart --daystart --daystart --daystart --daystart --daystart --daystart --daystart --daystart --daystart --daystart --daystart", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 140, "prediction": "find /testbed/dir3/subdir1/subsubdir1/tmp -type f -mtime +2 -exec rm {} \\;", "models": ["control"], "embed": 0, "tfidf": 1}
+{"index": 140, "prediction": "rm -rf /testbed/dir3/subdir1/subsubdir1/tmp", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 141, "prediction": "du -a /testbed/* | sort -n | head -n 5", "models": ["control", "curated"], "embed": 1, "tfidf": 0}
+{"index": 142, "prediction": "du -a /testbed/* | grep -v '^$' | cut -d' ' -f5", "models": ["control"], "embed": 1, "tfidf": 0}
+{"index": 142, "prediction": "du -a /testbed/* | sort -n | cut -d' ' -f5", "models": ["curated"], "embed": 1, "tfidf": 0}
+{"index": 143, "prediction": "du -a /testbed/* | sort -n | cut -d' ' -f5", "models": ["curated"], "embed": 1, "tfidf": 0}
+{"index": 143, "prediction": "du -a /testbed/* | sort -n | tail -n 5", "models": ["control"], "embed": 1, "tfidf": 0}
+{"index": 144, "prediction": "du -a /testbed -n 5", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 144, "prediction": "du -a /testbed/* | sort -n | head -n 5", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 145, "prediction": "find . -name '*.java' -print0 | xargs -0 grep -l 'Hello'", "models": ["curated"], "embed": 1, "tfidf": 0}
+{"index": 145, "prediction": "find testbed -name \"*.java\" -exec grep -l \"Hello\" {} \\; | awk '{print $1}'", "models": ["control"], "embed": 1, "tfidf": 0}
+{"index": 146, "prediction": "find /testbed -iname \"*.txt\" -exec echo \"%s\" {} \\;", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 146, "prediction": "find /testbed -iname '*.jpg' -exec echo '{}' \\;", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 147, "prediction": "diff -u testbed/dir1 testbed/dir2", "models": ["curated"], "embed": 1, "tfidf": 0}
+{"index": 147, "prediction": "find testbed/dir1 -type f -printf \"%f\\n\" | sort -u", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 148, "prediction": "find /testbed -name '*.txt' -print0 | xargs -0 -I {} echo \"\\Hello\"", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 148, "prediction": "find /testbed -type f -name \"*.txt\" -exec dirname {} \\;", "models": ["control"], "embed": 1, "tfidf": 0}
+{"index": 149, "prediction": "cat /testbed/*.java | wc -l", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 149, "prediction": "find /testbed -name \"*.java\" -exec wc -l {} \\;", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 150, "prediction": "find /testbed/dir3/subdir1/subsubdir1/FooBar -type l -exec ln -sf {} /testbed/dir3/subdir1/subsubdir1/FooBar/{} \\;", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 150, "prediction": "ln -s /testbed/dir3/subdir1/subsubdir1/FooBar root", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 151, "prediction": "find /testbed/dir1 -perm 553 -print", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 151, "prediction": "find /testbed/dir1 -type f -perm -553 -exec grep -l \"^/\" {} \\;", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 152, "prediction": "find /testbed -name \"*.php\" -exec grep \"world\" {} \\;", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 152, "prediction": "find /testbed -name \"*.php\" -exec grep -H \"world\" {} \\;", "models": ["control"], "embed": 1, "tfidf": 0}
+{"index": 153, "prediction": "find /system/folder1 -name \"*.cased*\" -print0 | xargs -0 -n1 -I{} echo \"\\{}\" | sort -n | cut -d' ' -f1", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 153, "prediction": "find /system/folder1 -type f -name \"*.cased\" -exec grep -Hn \"Hello\" {} \\;", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 154, "prediction": "find /system -name '*foo*' -print0 | xargs -0 -n1 -I{} -n {} -printf \"%f\\n\" {}", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 154, "prediction": "find /system -type f -exec grep -Hn 'foo' {} \\;", "models": ["control"], "embed": 1, "tfidf": 1}
+{"index": 155, "prediction": "find /system -type d -printf '%f\\n' | sort -r | tail -1", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 155, "prediction": "ls -l /system | xargs -I{} echo {}", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 156, "prediction": "find /system/folder2 -type f -name \".*\" -print0 | xargs -0 -n1 echo", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 156, "prediction": "find /system/folder2 -type f -name '.*' -exec echo '{}' \\;", "models": ["curated"], "embed": 1, "tfidf": 0}
+{"index": 157, "prediction": "find /system -name \"*.out\" -exec echo \"{}\" \\;", "models": ["control", "curated"], "embed": 1, "tfidf": 0}
+{"index": 158, "prediction": "rm -rf /system *.txt", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 158, "prediction": "yes | xargs rm -f /system", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 159, "prediction": "find /system/folder/folder3/temp -type d -empty -exec rmdir {} \\;", "models": ["control"], "embed": 1, "tfidf": 0}
+{"index": 159, "prediction": "rm -rf /system/folder3/temp", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 160, "prediction": "rm -rf /system/folder3/temp", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 160, "prediction": "rmdir /system/folder3/temp/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 161, "prediction": "find /system/folder1 -type f -name \"*txt\" -exec rm -rf {} \\;", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 161, "prediction": "rm -rf /system/folder1/*txt", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 162, "prediction": "rename 's/[^/]*/\\.*/' /system/folder2", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 162, "prediction": "rename -r 's/\\(.*\\)/\\1/' /system/folder2", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 163, "prediction": "find /system -type f -exec grep -Hn 'foo' {} \\; | wc -l", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 163, "prediction": "grep -rl 'foo' /system | tee /home/*/*", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 164, "prediction": "find /system/folder3/ -type f -exec grep -Hn '{}' '{}' \\;", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 164, "prediction": "find /system/folder3/ -type f -exec grep -vE '.*' {} \\;", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 165, "prediction": "zcat /system/folder2.tar.gz | grep \"special\"", "models": ["control"], "embed": 1, "tfidf": 1}
+{"index": 165, "prediction": "zcat /system/folder2.tar.gz | grep special", "models": ["curated"], "embed": 1, "tfidf": 1}
+{"index": 166, "prediction": "sed -e 's/\\r/\\b/' system/folder3/temp/temp1/text1.txt", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 166, "prediction": "sed -e 's/\\r/\\b/g' system/folder3/temp/temp1/text1.txt", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 167, "prediction": "find /system/folder1 -name \"*.doc\" -exec rm {} \\;", "models": ["control", "curated"], "embed": 1, "tfidf": 1}
+{"index": 168, "prediction": "find /system/folder1 -name \"*.log\" -exec rm {} \\;", "models": ["control"], "embed": 1, "tfidf": 1}
+{"index": 168, "prediction": "find /system/folder1 -name '*.log' -exec rm -f {} \\;", "models": ["curated"], "embed": 1, "tfidf": 1}
+{"index": 169, "prediction": "find /system -name \"*.txt\" -prune -o -name \"*.txt\" -print0 | xargs -0 rm", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 169, "prediction": "find /system -name '*.txt' -prune -o -print0 | xargs -0 rm -f", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 170, "prediction": "find /system/folder3/backup_dbg -mtime +25 -exec rm {} \\;", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 170, "prediction": "find /system/folder3/backup_dbg -name \"*.sql\" -mtime +25 -exec rm {} \\;", "models": ["control"], "embed": 1, "tfidf": 1}
+{"index": 171, "prediction": "find /system/folder1 -mmin +5 -exec rm {} \\;", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 171, "prediction": "find /system/folder1 -name \"*.txt\" -mmin +5 -exec rm {} \\;", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 172, "prediction": "find /system/folder1 -name \"keep.txt\" -mmin +5 -exec rm -f {} \\;", "models": ["control"], "embed": 1, "tfidf": 1}
+{"index": 172, "prediction": "rm -rf `find /system/folder1 -type f -name \"*.txt\" -mmin +5`;", "models": ["curated"], "embed": 1, "tfidf": 1}
+{"index": 173, "prediction": "find /system/folder1 -name '*new*' -exec rm -f {} \\;", "models": ["curated"], "embed": 1, "tfidf": 1}
+{"index": 173, "prediction": "find /system/folder1 -name 'new*.sh' -exec rm {} \\;", "models": ["control"], "embed": 1, "tfidf": 1}
+{"index": 174, "prediction": "find /system -name '*.o' -exec rm {} \\;", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 174, "prediction": "find /system -name '*.out' -o -name '*.o' -o -name '*.o' -print0 | xargs -0 rm", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 175, "prediction": "tail -n 5 /system/folder1/data.csv", "models": ["control", "curated"], "embed": 1, "tfidf": 1}
+{"index": 176, "prediction": "find / -type d -name temp -print0 | xargs -0 rm -rf", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 176, "prediction": "find /system -type d -name temp -exec rm -rf {} \\;", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 177, "prediction": "find /system/folder3/temp -empty -exec rm {} \\;", "models": ["curated"], "embed": 1, "tfidf": 1}
+{"index": 177, "prediction": "find /system/folder3/temp -empty -type f -print0 | xargs -0 rm", "models": ["control"], "embed": 1, "tfidf": 1}
+{"index": 178, "prediction": "find /system -mtime -7 -exec rm {} \\;", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 178, "prediction": "find /system -mtime -7 -name '*.o' -exec rm {} \\;", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 179, "prediction": "find /system/folder3/temp -name '.DS_Store' -o -name '._*' -o -name '.TemporaryItems' -o -name '.apdisk'", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 179, "prediction": "find /system/folder3/temp -name '.DS_Store' -o -name '._.DS_Store' -o -name '._*' -o -name '.TemporaryItems' -o -name '.apdisk' -print0 | xargs -0 rm -f", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 180, "prediction": "sed -i 's/[^[:digit:]]/\\n/' 1/2 [3] (2012 19:32:54) word word word word 4/5", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 180, "prediction": "tr -d '[:digit:]' 1/2 [3] (27/03/2012 19:32:54) word word word 4/5", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 181, "prediction": "find /system/folder1 -name \"*.txt\" -type f -exec rm -f \"{}\" \\;", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 181, "prediction": "rm -r /system/folder1 text2 text3 text4", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 182, "prediction": "find /system -size -1k -print0 | xargs -0 rm", "models": ["control"], "embed": 1, "tfidf": 1}
+{"index": 182, "prediction": "rm -rf /system", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 183, "prediction": "find /system -mtime +31 -exec rm {} \\;", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 183, "prediction": "rm -rf /system", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 184, "prediction": "echo \"/system/folder3/temp/temp1/text1.txt\"", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 184, "prediction": "echo \"/system/folder3/temp/temp1/text1.txt\" | tr -d '\\n'", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 185, "prediction": "find /system -type f -print0 | xargs -0 rm", "models": ["curated"], "embed": 1, "tfidf": 1}
+{"index": 186, "prediction": "diff -q /system/folder1 /system/folder2", "models": ["control"], "embed": 1, "tfidf": 1}
+{"index": 186, "prediction": "diff -qr /system/folder1 /system/folder2", "models": ["curated"], "embed": 1, "tfidf": 1}
+{"index": 187, "prediction": "df -M /system | awk '{print $1}'", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 187, "prediction": "df -m /system | awk '{print $1}'", "models": ["control"], "embed": 1, "tfidf": 0}
+{"index": 188, "prediction": "find /system -type d -exec ls -d {} \\; | wc -l", "models": ["control", "curated"], "embed": 1, "tfidf": 1}
+{"index": 189, "prediction": "rsync -a --target=/mytarfile.tgz /system/folder1:/mytarfile.tgz /mytarfile.tgz:0:0", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 189, "prediction": "rsync -av --date=\"2023-01-01 2023-01-01 2023-01-01 2023-01-01 2023-01-01 2023-01-01 2023-01-01 2023-01-01 2023-01-01 2023-01-01 2023-01-01 2023-01-01 2023-01-01 2023-01-01 2023-01-01 2023-01-01 2023-01-01 20", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 190, "prediction": "ln -s /system/folder1 /root", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 190, "prediction": "ln -s /system/folder1 /system/folder2", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 191, "prediction": "echo $(date +%Y%m%d%H%M%S) /system/folder3/temp/empty.txt", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 191, "prediction": "echo $(date +%Y%m%d%H%M%S) | tee /system/folder3/temp/empty.txt", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 192, "prediction": "cat /system | xargs -I {} echo \"/system/folder3/temp/concat.txt\"", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 192, "prediction": "find /system -name \"*.txt\" -exec cat {} /system/folder3/temp/concat.txt \\;", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 193, "prediction": "find /system -mindepth 1 -maxdepth 1 -type f -exec cpio {} \\;", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 193, "prediction": "find /system -type f -exec cpio -pvz {} \\;", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 194, "prediction": "cp -r /system/folder3/backup_dbg/backup/* /system/*", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 194, "prediction": "find /system -type f -not -name '*text*' -exec cp -rf '{}' /system/folder3/backup_dbg/backup \\;", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 195, "prediction": "mv /system/folder3/temp/temp1 /system/folder3/temp/temp1_old", "models": ["control"], "embed": 1, "tfidf": 1}
+{"index": 195, "prediction": "mv /system/folder3/temp/temp1/ /system/folder3/temp/temp1_old", "models": ["curated"], "embed": 1, "tfidf": 1}
+{"index": 196, "prediction": "ascii -c /system/text1.txt", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 196, "prediction": "echo /system/text1.txt | od -c", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 197, "prediction": "tar -czf $(date +%Y-%m-%d) -czf /system/folder1.tar.gz -t 2023-01-01 -g 0", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 197, "prediction": "tar -zcvf - $(date +%T%M%S)compress_folder1.tar.gz -o $(ls -1 | awk '{print $2}')", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 198, "prediction": "curl -L http://example.com/textfile.txt | tee /system", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 198, "prediction": "curl -O /system http://example.com/textfile.txt | tee /system textfile.txt", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 199, "prediction": "find /system -size +10c -exec grep -Hn '{}' \\;", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 199, "prediction": "find /system -size +10c -print", "models": ["control"], "embed": 1, "tfidf": 1}
+{"index": 200, "prediction": "echo \"$(find /system -name \"*.txt\" -print | md5sum | sort -n)\"", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 200, "prediction": "echo \"$(find /system -type f -name \"*.txt\" -printf \"%s\")\" | sort", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 201, "prediction": "echo \"/etc/hosts\" | awk '{print $1}' | head -n 1", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 201, "prediction": "hostname -i /etc/hosts | awk '{print $1}'", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 202, "prediction": "find /workspace -mtime 30", "models": ["control", "curated"], "embed": 0, "tfidf": 0}
+{"index": 203, "prediction": "find /workspace -name \"*.c\" -size +1k", "models": ["curated"], "embed": 1, "tfidf": 1}
+{"index": 203, "prediction": "find /workspace -type f -size +1k -print", "models": ["control"], "embed": 1, "tfidf": 0}
+{"index": 204, "prediction": "find /workspace -ctime +1 -exec ls -l {} \\;", "models": ["control"], "embed": 0, "tfidf": 1}
+{"index": 204, "prediction": "find /workspace -mtime 1", "models": ["curated"], "embed": 0, "tfidf": 1}
+{"index": 205, "prediction": "find /workspace -atime 0 -exec ls -l {} \\;", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 205, "prediction": "find /workspace -atime 1 -exec ls -l {} \\;", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 206, "prediction": "find /workspace -maxdepth 1 -type d -print0 | xargs -0 -n1 -I {} ls -d {}", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 206, "prediction": "ls -d /workspace/* | grep -v '^$' | grep -v '^$' | grep -v '^$' | grep -v '^$'", "models": ["curated"], "embed": 1, "tfidf": 0}
+{"index": 207, "prediction": "find /workspace -size 0c", "models": ["control"], "embed": 1, "tfidf": 1}
+{"index": 207, "prediction": "find /workspace -type f -size 0c -exec ls {} \\;", "models": ["curated"], "embed": 1, "tfidf": 1}
+{"index": 208, "prediction": "find /workspace -type f -print0 | xargs -0 ls -l", "models": ["control"], "embed": 1, "tfidf": 0}
+{"index": 208, "prediction": "find /workspace -type f -size -0 -exec ls -l {} \\;", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 209, "prediction": "find /workspace -size +1K -exec rm {} \\;", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 209, "prediction": "find /workspace -size +1k -exec rm {} \\;", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 210, "prediction": "find /workspace -perm -g=r -exec ls -l {} \\;", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 210, "prediction": "ls -lR /workspace/*", "models": ["curated"], "embed": 1, "tfidf": 0}
+{"index": 211, "prediction": "find /workspace -perm 777 -exec ls -l {} \\;", "models": ["curated"], "embed": 1, "tfidf": 1}
+{"index": 211, "prediction": "find /workspace -perm 777 -print", "models": ["control"], "embed": 1, "tfidf": 0}
+{"index": 212, "prediction": "find /workspace -name \"*.txt\" -exec grep -l \"text\" {} \\;", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 212, "prediction": "ls -l /workspace/*.txt", "models": ["curated"], "embed": 1, "tfidf": 0}
+{"index": 213, "prediction": "find /workspace -type f -exec mv {} /{} \\;", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 213, "prediction": "mv -r /workspace/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 214, "prediction": "mv -n -f -o /workspace/*/ /.", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 214, "prediction": "mv -n /workspace/* /.", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 215, "prediction": "find /workspace/dir1 dir -name 'hello' -print", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 215, "prediction": "find /workspace/dir1 dir1 -iname '*hello*' -print", "models": ["control"], "embed": 1, "tfidf": 0}
+{"index": 216, "prediction": "du -a", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 216, "prediction": "find /workspace -type f -printf \"%f %p\\n\"", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 217, "prediction": "echo \"$(echo /workspace/dir1/long.txt | tr -d ' ')\"", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 217, "prediction": "echo \"$(shuf -i 1-1000 -n 1)\" /workspace/dir1/long.txt", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 218, "prediction": "du -a /workspace | sort -nr | head -n 3", "models": ["curated"], "embed": 1, "tfidf": 1}
+{"index": 218, "prediction": "find /workspace -type d -printf '%d %p\\n' | sort -n | head -n 3", "models": ["control"], "embed": 1, "tfidf": 0}
+{"index": 219, "prediction": "head -n 1 /workspace/dir1/long.txt", "models": ["curated"], "embed": 1, "tfidf": 1}
+{"index": 219, "prediction": "tail -n 1 /workspace/dir1/long.txt", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 220, "prediction": "tail -n +1 /workspace/dir1/a.txt", "models": ["curated"], "embed": 1, "tfidf": 1}
+{"index": 220, "prediction": "tail -n 1 /workspace/dir1/a.txt", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 221, "prediction": "find /workspace -type f -print0 | xargs -0 -0 rm -rf", "models": ["curated"], "embed": 1, "tfidf": 1}
+{"index": 221, "prediction": "find /workspace -type f -print0 | xargs -0 -n1 rm -f", "models": ["control"], "embed": 1, "tfidf": 1}
+{"index": 222, "prediction": "find /workspace -size +1k -size -32k", "models": ["control"], "embed": 1, "tfidf": 0}
+{"index": 222, "prediction": "find /workspace -type f -size +1K -size -32K", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 223, "prediction": "find /workspace -name \"*\" -exec sort -n -r {} \\;", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 223, "prediction": "find /workspace -type f -exec ls -l {} \\; | sort -n", "models": ["control"], "embed": 1, "tfidf": 0}
+{"index": 224, "prediction": "find /workspace -type f -size +1k -exec ls -S {} \\; | awk '{print $1}' | sort -n | head -n1", "models": ["control"], "embed": 1, "tfidf": 0}
+{"index": 224, "prediction": "find /workspace -type f -size +1k -exec ls -l {} \\; | sort -n | head -n1", "models": ["curated"], "embed": 1, "tfidf": 0}
+{"index": 225, "prediction": "find /workspace -type f -exec chmod 755 {} \\;", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 225, "prediction": "find /workspace -type f -not -perm -g=rw", "models": ["control"], "embed": 1, "tfidf": 0}
+{"index": 226, "prediction": "find $(pwd) -name \"mysql\"", "models": ["control"], "embed": 1, "tfidf": 1}
+{"index": 226, "prediction": "find ~/workspace -name \"mysql\" -exec grep -l \"mysql\" {} \\;", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 227, "prediction": "find /workspace -iname '*.jpg' -exec ls -l {} \\;", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 227, "prediction": "find /workspace -type f -iname \"*.jpg\" -exec echo \"%s\" {} \\;", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 228, "prediction": "find /workspace -name old2.txt -exec ls -l {} \\;", "models": ["control", "curated"], "embed": 1, "tfidf": 1}
+{"index": 229, "prediction": "find /workspace -type f -exec grep -Hn \"hello\" {} \\;", "models": ["control"], "embed": 1, "tfidf": 0}
+{"index": 229, "prediction": "find /workspace -type f -exec grep -l \"hello\" {} \\;", "models": ["curated"], "embed": 1, "tfidf": 1}
+{"index": 230, "prediction": "find /workspace -type f -printf '%f\\n' | md5sum", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 230, "prediction": "md5sum -f /workspace/*", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 231, "prediction": "find /workspace -type f -exec md5sum {} +", "models": ["curated"], "embed": 1, "tfidf": 1}
+{"index": 231, "prediction": "find /workspace -type f -exec md5sum {} \\;", "models": ["control"], "embed": 1, "tfidf": 1}
+{"index": 232, "prediction": "find /workspace -name '*.3' -print | sort -u | uniq -c | sort -k1,1nr -k2,2nr -k3,3nr -k4,4nr -k5,5nr -k6,6nr -k7,7nr -k8,8nr -k9,9nr -k10nr -k11nr -k12nr -k13nr -k14nr -k15nr -k16nr -k17nr", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 232, "prediction": "find /workspace -type f -name '*.ext' -print | xargs -n1 grep -c '[a-zA-Z]{3,6}' | sort -u", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 233, "prediction": "sudo cp /workspace/", "models": ["control", "curated"], "embed": 0, "tfidf": 0}
+{"index": 234, "prediction": "find /workspace -type f -printf '%f\\n' | sort -n | tail -1", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 234, "prediction": "ls -l /workspace | tail -n 1", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 235, "prediction": "find /workspace -type d -print | xargs -0 du -h | sort -n | head -n 2", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 235, "prediction": "find /workspace -type d -printf \"%s\\n\" | sort -nr | head -n 2", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 236, "prediction": "find /workspace -name \"*.*\" -print", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 236, "prediction": "find /workspace -type f -exec ls -l {} \\;", "models": ["control"], "embed": 1, "tfidf": 0}
+{"index": 237, "prediction": "find /workspace/files.txt -type f -print0 | xargs -0 -I {} mkdir -p {}", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 237, "prediction": "mkdir -p /workspace/files.txt", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 238, "prediction": "du -b /workspace/files.txt", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 238, "prediction": "du -b /workspace/files.txt | awk '{print $1}'", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 239, "prediction": "find /workspace -type f -name \".*\" -exec rm -f {} \\;", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 239, "prediction": "find /workspace -type f -name \".*\" -exec unshred -f {} \\;", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 240, "prediction": "comm -23 <(sort -R /workspace/dir1/long.txt) <(sort -R /workspace/dir1/terminate.txt)", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 240, "prediction": "diff -rq /workspace/dir1/long.txt /workspace/dir1/terminate.txt", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 241, "prediction": "comm -23 <(sort -u /workspace/dir1/terminate.txt) <(sort -u /workspace/dir1/long.txt) | uniq -c", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 241, "prediction": "diff -u /workspace/dir1/terminate.txt /workspace/dir1/long.txt", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 242, "prediction": "cat /workspace/dir1/a.txt | grep -v '^$' | wc -l", "models": ["curated"], "embed": 1, "tfidf": 1}
+{"index": 242, "prediction": "grep -i '^$' /workspace/dir1/a.txt | wc -l", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 243, "prediction": "find /workspace/results.txt -type f -exec ln -s {} \\;", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 243, "prediction": "ln -s ~/newlinks/*/workspace/results.txt", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 244, "prediction": "find /workspace -type f -name \".*\" -exec rm -f {} \\;", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 244, "prediction": "find /workspace -type f -name \".*\" -exec rm {} \\;", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 245, "prediction": "du -s /workspace/dir1/long.txt", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 245, "prediction": "od -t x1 -d  /workspace/dir1/long.txt", "models": ["curated"], "embed": 1, "tfidf": 0}
+{"index": 246, "prediction": "diff -qr /workspace/dir1 /workspace/dir2", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 246, "prediction": "diff -rq /workspace/dir1 /workspace/dir2", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 247, "prediction": "du -b /workspace/dir1/sum.c", "models": ["control", "curated"], "embed": 0, "tfidf": 0}
+{"index": 248, "prediction": "ls -l /workspace/dir1/file.txt", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 248, "prediction": "tail -n 1 /workspace/dir1/file.txt", "models": ["control"], "embed": 1, "tfidf": 0}
+{"index": 249, "prediction": "find /workspace -name \"*.*\" -printf \"%s\\n\" | sort -nr | tail -n1", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 249, "prediction": "find /workspace -type f -printf \"%s %p\\n\" | sort -nr", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 250, "prediction": "`paste -d /workspace/%s`", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 250, "prediction": "paste -s /workspace", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 251, "prediction": "cat /workspace/dir1/long.txt | sort -r", "models": ["control"], "embed": 1, "tfidf": 1}
+{"index": 251, "prediction": "cat /workspace/dir1/long.txt | sort -r | head -n1", "models": ["curated"], "embed": 1, "tfidf": 0}
+{"index": 252, "prediction": "cpio -i -r -Icon \"Icon\" $(mktemp -u)", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 252, "prediction": "touch -r -x \"\\r\" \"Icon\"", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 253, "prediction": "ln -s /workspace/dir1 /workspace/dir2", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 253, "prediction": "ln -s /workspace/dir1 /workspace/dir2 /workspace/dir3", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 254, "prediction": "find /workspace -perm -u=x -printf \"%P\\n\" | xargs -0 chmod 755", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 254, "prediction": "find /workspace -type f -exec chmod u+x {} \\;", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 255, "prediction": "find /workspace -type f -exec grep -il 'hello' {} \\;", "models": ["control"], "embed": 1, "tfidf": 0}
+{"index": 255, "prediction": "grep -i -i 'hello' /workspace/*", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 256, "prediction": "find /workspace -name *.gz -print0 | xargs -0 -I {} tar -cf {}.gz", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 256, "prediction": "unar -u -t gzip /workspace/*.gz", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 257, "prediction": "gzip -dc /workspace/archive.tar.gz | tar -xvf - /backup", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 257, "prediction": "tar -xzf /workspace/archive.tar.gz | tar -xf /backup", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 258, "prediction": "ln -s /workspace/dir1/terminate.txt /workspace/dir1/terminate.txt", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 258, "prediction": "ln -s /workspace/test /workspace/dir1/terminate.txt", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 259, "prediction": "sudo dmesg | grep -o \"^$\" | wc -l", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 259, "prediction": "sudo nixos-rebuild --build number", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 260, "prediction": "echo \"$(echo {0..9}{A..Z}{A..Z} | tr -d ' ' | fold -w 1 | head -n 1)\"", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 260, "prediction": "echo 127.0.0.1 | grep -oP '[A-Za-z0-9]+[A-Za-z0-9]+[A-Za-z0-9]+[A-Za-z0-9]+[A-Za-z0-9]+[A-Za-z0-9]+[A-Za-z0-9]+[A-Za-z0-9]+[A-Za-z0-9]+[A-Za-z0-9]+[A-Za-z0-9]+", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 261, "prediction": "ls -l | grep -v \"^$\"", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 261, "prediction": "ls -lgrep | grep -v \"grep\" | awk '{print $1}'", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 262, "prediction": "echo \"http://www.google.com\" | cut -d' ' -f1", "models": ["curated"], "embed": 1, "tfidf": 0}
+{"index": 262, "prediction": "echo \"http://www.google.com\" | xargs -I {} echo \"hostname\"", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 263, "prediction": "env | grep -E '\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 263, "prediction": "env | grep -v \"\\\\\\\" | tr -d '\\\\\\'", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 264, "prediction": "pstree -a", "models": ["control", "curated"], "embed": 1, "tfidf": 1}
+{"index": 265, "prediction": "mkdir -p dir subdir", "models": ["control", "curated"], "embed": 1, "tfidf": 1}
+{"index": 266, "prediction": "seq 1 10 | tr ':' ' '", "models": ["curated"], "embed": 1, "tfidf": 1}
+{"index": 266, "prediction": "seq 10 | awk '{print $1}'", "models": ["control"], "embed": 1, "tfidf": 1}
+{"index": 267, "prediction": "readlink -b", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 267, "prediction": "sudo semanage bind -l", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 268, "prediction": "bind -l p", "models": ["control", "curated"], "embed": 1, "tfidf": 0}
+{"index": 269, "prediction": "address=$(dig +short google.com)", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 269, "prediction": "address=$(dig +x google.com)", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 270, "prediction": "echo \" Hello world;876", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 270, "prediction": "echo \"Hello world;876", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 271, "prediction": "echo \" Hello world!", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 271, "prediction": "echo \"Hello world!", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 272, "prediction": "echo \"$(echo {1..100} | tr -cd '[:alnum:]' '[:alnum:]')\" | tr -cd '[:alnum:]' | sed 's/[:alnum:]/\\1/' | sed 's/[:alnum:]/\\1/' | sed 's/[:alnum:]/\\1/' | sed 's/[:alnum:]/\\1/' | sed 's/[:alnum:", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 272, "prediction": "echo \"987654321\" | tr -dc '[:alnum:]' | tr -d '[:alnum:]' | fold -w 3 | head -n 1", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 273, "prediction": "df $(pwd)", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 273, "prediction": "df -h $(pwd)", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 274, "prediction": "env | grep -v \"H\"", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 274, "prediction": "env | grep H", "models": ["curated"], "embed": 1, "tfidf": 0}
+{"index": 275, "prediction": "sudo whoami", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 275, "prediction": "who | cut -d' ' -f1 | sort | uniq -u", "models": ["curated"], "embed": 1, "tfidf": 1}
+{"index": 276, "prediction": "ping -c 192.168.1.1", "models": ["control", "curated"], "embed": 0, "tfidf": 0}
+{"index": 277, "prediction": "sed 's/[0-9]\\{99\\}/&\\1/'", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 277, "prediction": "yes | tr -d '=' | head -c 99 | tr -d '\\n'", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 278, "prediction": "sudo aa-count --user count", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 278, "prediction": "who | cut -d' ' -f1 | wc -l", "models": ["curated"], "embed": 1, "tfidf": 1}
+{"index": 279, "prediction": "cal -d \"$(date +%C)\" \"$(date -d \"$(cal -d \"$(cal -d \"$(cal -d \"$(cal -d \"$(cal -d \"$(cal -d \"$(cal -d \"$(cal -d \"$(cal -d \"$(cal -d \"$(cal -d \"$(cal -d \"$(cal -d \"$(cal -d \"$(cal -d \"$(cal -d \"$(cal -d \"$(cal -d \"$(", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 279, "prediction": "cal 2120 | awk '{print $1}' | sort -n | head -n 1", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 280, "prediction": "cut -d' ' -f1 /etc/group | sort | awk '{print $1}'", "models": ["curated"], "embed": 1, "tfidf": 0}
+{"index": 280, "prediction": "grep -oP '[:group]' /etc/group | sort | uniq -c | sort -nr", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 281, "prediction": "seq 1 10 | awk '{sum += $1} END {print sum}'", "models": ["curated"], "embed": 1, "tfidf": 1}
+{"index": 281, "prediction": "seq 10 | awk '{print $1}' | sort -n | head -n 1", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 282, "prediction": "cppcount path/to/directory", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 282, "prediction": "npm count --testbed", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 283, "prediction": "cat testbed/*.py | wc -l", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 283, "prediction": "find testbed -name \"*.py\" | wc -l", "models": ["control"], "embed": 1, "tfidf": 1}
+{"index": 284, "prediction": "cat textfile1.txt | sort -rn | tee -a", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 284, "prediction": "sort -R <(cat <(cat <(cat <(cat <(cat <(cat <(cat <(cat <(cat <(cat <(cat <(cat <(cat <(cat <(cat <(cat <(cat <(cat <(cat <(cat <(cat <(cat <(cat <(cat <(cat <(cat <(cat <(cat <(cat <(cat <(cat <(cat <(cat <(cat <(cat <(cat <(cat <(cat <(cat <(cat <(cat <", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 285, "prediction": "find . -name \"*Shell*\"", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 285, "prediction": "find . -name '*Shell*' -exec grep -H 'Shell' {} \\;", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 286, "prediction": "find . -type l -exec ls -l {} \\;", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 286, "prediction": "find / -type l -exec ls -l {} \\;", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 287, "prediction": "touch testbed/* | wc -l", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 287, "prediction": "touch total_size.txt", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 288, "prediction": "find /testbed/dir1 -type f -exec du -h {} \\; | sort -h", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 288, "prediction": "ls -lh /testbed/dir1 | sort -h", "models": ["curated"], "embed": 1, "tfidf": 1}
+{"index": 289, "prediction": "cat /testbed/dir2 | wc -l", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 289, "prediction": "find /testbed/dir2 -type f -exec wc -l {} \\; | wc -l", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 290, "prediction": "du -a /testbed/dir3 | awk '{print $1}' | sort -n | head -n 3", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 290, "prediction": "du -a /testbed/dir3 | awk '{print $3}' | sort -n | head -n 3", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 291, "prediction": "find /testbed -mtime -2 -exec tar -cvf archive.tar.gz {} \\;", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 291, "prediction": "find /testbed -mtime 2 -type f -exec tar -cf archive.tar.gz {} \\;", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 292, "prediction": "find /testbed -not -name \"./subdir1\" -type d -print0 | xargs -0 ls -l", "models": ["control"], "embed": 1, "tfidf": 0}
+{"index": 292, "prediction": "find /testbed -type d -not -name \"*\"", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 293, "prediction": "find /testbed -name \"*.txt\" -exec grep -H 'text file' {} \\;", "models": ["control"], "embed": 1, "tfidf": 1}
+{"index": 293, "prediction": "find /testbed -name '*text file'", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 294, "prediction": "find /testbed -type f -exec hash -b '{}' ';' | xargs -I {} hash_file {} hashes.txt", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 294, "prediction": "find /testbed -type f -exec md5sum {} \\; | xargs -I {} hash -c 1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 295, "prediction": "tail -n 10 /testbed/dir3/subdir1/subsubdir1/textfile3.txt", "models": ["control", "curated"], "embed": 1, "tfidf": 1}
+{"index": 296, "prediction": "cat /testbed/dir1/subdir1/jsonfile1.json | grep -v 'value3'", "models": ["curated"], "embed": 1, "tfidf": 0}
+{"index": 296, "prediction": "grep -n 'value3' /testbed/dir1/subdir1/jsonfile1.json", "models": ["control"], "embed": 1, "tfidf": 1}
+{"index": 297, "prediction": "find /testbed -mtime -1 -printf \"%p\\n\"", "models": ["control"], "embed": 0, "tfidf": 0}
+{"index": 297, "prediction": "find /testbed -mtime -1 -type f -print", "models": ["curated"], "embed": 1, "tfidf": 1}
+{"index": 298, "prediction": "find /testbed -name '*.*' | xargs sed -i 's/Hello/Hi/g'", "models": ["control", "curated"], "embed": 1, "tfidf": 1}
+{"index": 299, "prediction": "cat textfile3.txt textfile4.txt | sed -n '/^$/d'", "models": ["curated"], "embed": 0, "tfidf": 0}
+{"index": 299, "prediction": "cat textfile3.txt | sed -n 's/^[^:]*$/\\1/' | xargs -I {} cat {}.txt", "models": ["control"], "embed": 0, "tfidf": 0}

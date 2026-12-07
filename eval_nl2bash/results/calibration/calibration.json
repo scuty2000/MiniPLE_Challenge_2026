@@ -1,0 +1,178 @@
+{
+  "n_key": 100,
+  "n_labelled_decided": 100,
+  "n_unsure": 0,
+  "n_unlabelled": 0,
+  "inter_annotator": {
+    "annotators": [
+      "luca",
+      "simone"
+    ],
+    "n_pairs_both_decided": 100,
+    "raw_agreement": 0.89,
+    "cohen_kappa": 0.6753246753246753,
+    "pending_adjudication": []
+  },
+  "judges": {
+    "embed": {
+      "point": {
+        "agreement": 0.8392276749798874,
+        "sensitivity": 0.7110532745525043,
+        "specificity": 0.8716632167531384,
+        "precision": 0.5836930455635491,
+        "kappa": 0.5388087676776326,
+        "weighted_confusion": {
+          "human1_judge1": 81.13333333333333,
+          "human1_judge0": 32.96969696969697,
+          "human0_judge1": 57.86666666666667,
+          "human0_judge0": 393.03030303030283
+        }
+      },
+      "ci95": {
+        "agreement": [
+          0.7735264145883616,
+          0.8996084741217484
+        ],
+        "sensitivity": [
+          0.5448269911122616,
+          0.9000580308208137
+        ],
+        "specificity": [
+          0.8270312320661114,
+          0.9171772934851725
+        ],
+        "precision": [
+          0.40863309352517985,
+          0.7419664268585131
+        ],
+        "kappa": [
+          0.35286074134781065,
+          0.7083114883736205
+        ],
+        "weighted_confusion.human1_judge1": [
+          56.8,
+          103.13333333333333
+        ],
+        "weighted_confusion.human1_judge0": [
+          8.393939393939394,
+          64.93939393939392
+        ],
+        "weighted_confusion.human0_judge1": [
+          35.866666666666674,
+          82.20000000000002
+        ],
+        "weighted_confusion.human0_judge0": [
+          362.06060606060595,
+          417.60606060606034
+        ]
+      }
+    },
+    "tfidf": {
+      "point": {
+        "agreement": 0.8663663180477339,
+        "sensitivity": 0.5679077920008497,
+        "specificity": 0.9418935992903035,
+        "precision": 0.712087912087912,
+        "kappa": 0.5515054718247813,
+        "weighted_confusion": {
+          "human1_judge1": 64.79999999999998,
+          "human1_judge0": 49.303030303030305,
+          "human0_judge1": 26.2,
+          "human0_judge0": 424.69696969696935
+        }
+      },
+      "ci95": {
+        "agreement": [
+          0.800407615982837,
+          0.9277017967283453
+        ],
+        "sensitivity": [
+          0.4141296769695561,
+          0.7528658125421442
+        ],
+        "specificity": [
+          0.8988189355295539,
+          0.9803054553346173
+        ],
+        "precision": [
+          0.46813186813186813,
+          0.9032967032967033
+        ],
+        "kappa": [
+          0.34569262014197205,
+          0.7482810518719957
+        ],
+        "weighted_confusion.human1_judge1": [
+          42.599999999999994,
+          82.19999999999997
+        ],
+        "weighted_confusion.human1_judge0": [
+          23.187878787878788,
+          81.81212121212121
+        ],
+        "weighted_confusion.human0_judge1": [
+          8.8,
+          48.39999999999999
+        ],
+        "weighted_confusion.human0_judge0": [
+          392.72727272727235,
+          450.81212121212064
+        ]
+      }
+    }
+  },
+  "models": {
+    "embed": {
+      "control": {
+        "rows": 299,
+        "judge_accuracy": 0.26421404682274247,
+        "human_accuracy_estimate": 0.28320664842403975,
+        "labelled_units": 56,
+        "strata_using_all_model_fallback": [],
+        "strata_without_labels": []
+      },
+      "curated": {
+        "rows": 300,
+        "judge_accuracy": 0.27,
+        "human_accuracy_estimate": 0.1913408521303258,
+        "labelled_units": 56,
+        "strata_using_all_model_fallback": [],
+        "strata_without_labels": []
+      }
+    },
+    "tfidf": {
+      "control": {
+        "rows": 299,
+        "judge_accuracy": 0.1705685618729097,
+        "human_accuracy_estimate": 0.28320664842403975,
+        "labelled_units": 56,
+        "strata_using_all_model_fallback": [],
+        "strata_without_labels": []
+      },
+      "curated": {
+        "rows": 300,
+        "judge_accuracy": 0.18666666666666668,
+        "human_accuracy_estimate": 0.1913408521303258,
+        "labelled_units": 56,
+        "strata_using_all_model_fallback": [],
+        "strata_without_labels": []
+      }
+    }
+  },
+  "model_human_ci95": {
+    "human.control": [
+      0.1897416676277246,
+      0.39269788182831655
+    ],
+    "human.curated": [
+      0.11047619047619046,
+      0.27431524547803615
+    ],
+    "diff.control-curated": [
+      0.0002634422433753225,
+      0.19289058068806353
+    ]
+  },
+  "complete": true,
+  "strata_without_decided_labels": []
+}

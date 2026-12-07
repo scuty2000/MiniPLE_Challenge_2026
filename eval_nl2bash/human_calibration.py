@@ -366,6 +366,22 @@ def model_estimates(population: list[dict], labelled: list[dict], judge: str) ->
     return out
 
 
+def human_contrasts(population: list[dict], labelled: list[dict]) -> dict:
+    """Human-estimated accuracy per model and every pairwise difference (first − second, sorted).
+
+    The human estimate does not depend on the judge (strata are embed × tfidf), so it is
+    bootstrapped once. Added after labelling (LEDGER entry 91), as a secondary descriptive CI.
+    """
+    est = {m: v["human_accuracy_estimate"] for m, v in model_estimates(population, labelled, JUDGES[0]).items()}
+    out = {f"human.{m}": v for m, v in est.items()}
+    names = sorted(est)
+    for i, a in enumerate(names):
+        for b in names[i + 1:]:
+            if est[a] is not None and est[b] is not None:
+                out[f"diff.{a}-{b}"] = est[a] - est[b]
+    return out
+
+
 def cmd_analyze(args) -> int:
     d = Path(args.dir)
     key = {u["item_id"]: u for u in _jsonl(d / "key.jsonl")}
@@ -381,6 +397,8 @@ def cmd_analyze(args) -> int:
         ci = bootstrap(labelled, lambda its, j=j: judge_metrics(its, j), args.bootstrap) if labelled else {}
         report["judges"][j] = {"point": point, "ci95": ci}
         report["models"][j] = model_estimates(population, labelled, j) if labelled else None
+    report["model_human_ci95"] = bootstrap(
+        labelled, lambda its: human_contrasts(population, its), args.bootstrap) if labelled else {}
     missing_strata = sorted({u["stratum"] for u in key.values()} - {it["stratum"] for it in labelled})
     report["complete"] = (report["n_unlabelled"] == 0 and not inter["pending_adjudication"]
                           and not missing_strata)
@@ -418,6 +436,12 @@ def cmd_analyze(args) -> int:
                              + f" (rows {v['rows']}, labelled units {v['labelled_units']}"
                              + (f", fallback strata {v['strata_using_all_model_fallback']}" if v["strata_using_all_model_fallback"] else "")
                              + ")")
+    if report["model_human_ci95"]:
+        lines += ["", "Human-estimated accuracy, 95% stratified-bootstrap CIs (secondary, descriptive):", ""]
+        point = human_contrasts(population, labelled)
+        for k, (lo, hi) in sorted(report["model_human_ci95"].items()):
+            pt = point.get(k)
+            lines.append(f"- {k}: " + ("n/a" if pt is None else f"{pt:+.3f}") + f" [{lo:+.3f}, {hi:+.3f}]")
     if inter["pending_adjudication"]:
         lines += ["", "Items awaiting adjudication (write adjudication.csv: item_id,label,note,timestamp):"]
         lines += [f"- {x}" for x in inter["pending_adjudication"]]
