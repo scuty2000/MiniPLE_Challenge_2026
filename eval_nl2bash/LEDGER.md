@@ -289,3 +289,19 @@ The data/SFT owner pushed `eval_for_simone.tgz` (sha256 `7bb22942…3cee`) and
 | 75 | `docs/sft/report.md` | Proxy embed is now the primary judge everywhere it was re-scored (abstract, Tables XI, XIII, XV, XVIII, XX, XXII, conclusion); legacy values kept and labelled. New Figure 1 (main-arm curves; factorial figures renumbered 2-3). VII-F: Linux judge validation (Table XIV-b) and a placeholder for the human calibration. New VII-G: proxy, judge noise (11/1474 flips), generation non-reproducibility (232/300). Tables XXIV-XXV, the ensemble section and the `shorter` selector stay on the legacy endpoint and say so |
 
 **Not done:** the human-calibration paragraph in VII-F (and limitation 15) waits for both label files.
+
+## 2026-12-07: generation spread of the curated checkpoint; host paths removed from the report
+
+Host: macOS/arm64, Docker Desktop with the arm64 icalfa images, Ollama 0.40.18
+(`mxbai-embed-large` 468836162de7) on :11435 behind `ollama_truncate_proxy.py` on :11434,
+Python 3.11.4, icalfa 0.3.6.
+
+| # | What | Result |
+|---|---|---|
+| 76 | Three curated generations from `eval_for_simone.tgz` | report `predictions.jsonl`; `env/generate_predictions_rerun.jsonl`; `curated/chat_infer_check.jsonl` (cold cache, no `index` field: aligned by row, every `nl` checked equal). Pairwise identical predictions 232 / 221 / 260, as in entry 67 |
+| 77 | Scored with `icalfa_scorer`, `embed` (proxy) and `tfidf`, one uninterrupted pass each | 0 benchmark errors in all six passes. `embed` 82 / 86 / 86 of 300; `tfidf` 55 / 56 / 54. Spread 1.33 pp and 0.67 pp. Exact McNemar, `embed`: 1/5 (p = 0.219), 2/6 (p = 0.289), 3/3 (p = 1.0). No score change on an identical prediction. The proxy truncated 11 of 1,103 embed requests, 0 upstream errors |
+| 78 | Cross-host check | The report predictions score 82/300 here and 81/300 on Linux (`embed`, proxy); only task #111 differs |
+| 79 | `generation_variability.py` | Writes `docs/sft/eval/generation_variability.json`; reuses the factorial's McNemar |
+| 80 | `docs/sft/report.md` | New Table XIV-c and paragraph in VII-G; one sentence in VII-D (the 80 vs 79 gap is below the 4-task generation spread); limitation 5 updated; command and artifact rows added. The nine `/home/<user>/...` interpreter paths in Appendix B are replaced by `$DATA_PYTHON` / `$PYTHON` |
+
+**Limit:** only the curated arm was regenerated; the other arms' spread is assumed similar, not measured.

@@ -1,0 +1,164 @@
+{
+  "runs": [
+    "report",
+    "rerun",
+    "cold"
+  ],
+  "identical_predictions": {
+    "report|rerun": 232,
+    "report|cold": 221,
+    "rerun|cold": 260
+  },
+  "judges": {
+    "embed": {
+      "common_n": 300,
+      "per_run": {
+        "report": {
+          "excluding_errors": {
+            "n": 300,
+            "correct": 82,
+            "accuracy": 0.2733333333333333,
+            "ci95": [
+              0.22333333333333333,
+              0.3233333333333333
+            ]
+          },
+          "benchmark_errors": [],
+          "correct_on_common": 82
+        },
+        "rerun": {
+          "excluding_errors": {
+            "n": 300,
+            "correct": 86,
+            "accuracy": 0.2866666666666667,
+            "ci95": [
+              0.23666666666666666,
+              0.33666666666666667
+            ]
+          },
+          "benchmark_errors": [],
+          "correct_on_common": 86
+        },
+        "cold": {
+          "excluding_errors": {
+            "n": 300,
+            "correct": 86,
+            "accuracy": 0.2866666666666667,
+            "ci95": [
+              0.23666666666666666,
+              0.33666666666666667
+            ]
+          },
+          "benchmark_errors": [],
+          "correct_on_common": 86
+        }
+      },
+      "pairwise": {
+        "report|rerun": {
+          "discordant_a_only": 1,
+          "discordant_b_only": 5,
+          "p": 0.21875,
+          "changed_predictions_on_common": 68,
+          "score_flips_among_changed": 6,
+          "score_flips_among_identical": 0
+        },
+        "report|cold": {
+          "discordant_a_only": 2,
+          "discordant_b_only": 6,
+          "p": 0.2890625,
+          "changed_predictions_on_common": 79,
+          "score_flips_among_changed": 8,
+          "score_flips_among_identical": 0
+        },
+        "rerun|cold": {
+          "discordant_a_only": 3,
+          "discordant_b_only": 3,
+          "p": 1.0,
+          "changed_predictions_on_common": 40,
+          "score_flips_among_changed": 6,
+          "score_flips_among_identical": 0
+        }
+      },
+      "range_on_common": [
+        82,
+        86
+      ],
+      "range_pp_on_common": 1.3333333333333333
+    },
+    "tfidf": {
+      "common_n": 300,
+      "per_run": {
+        "report": {
+          "excluding_errors": {
+            "n": 300,
+            "correct": 55,
+            "accuracy": 0.18333333333333332,
+            "ci95": [
+              0.14,
+              0.23
+            ]
+          },
+          "benchmark_errors": [],
+          "correct_on_common": 55
+        },
+        "rerun": {
+          "excluding_errors": {
+            "n": 300,
+            "correct": 56,
+            "accuracy": 0.18666666666666668,
+            "ci95": [
+              0.14333333333333334,
+              0.23333333333333334
+            ]
+          },
+          "benchmark_errors": [],
+          "correct_on_common": 56
+        },
+        "cold": {
+          "excluding_errors": {
+            "n": 300,
+            "correct": 54,
+            "accuracy": 0.18,
+            "ci95": [
+              0.13666666666666666,
+              0.22333333333333333
+            ]
+          },
+          "benchmark_errors": [],
+          "correct_on_common": 54
+        }
+      },
+      "pairwise": {
+        "report|rerun": {
+          "discordant_a_only": 1,
+          "discordant_b_only": 2,
+          "p": 1.0,
+          "changed_predictions_on_common": 68,
+          "score_flips_among_changed": 3,
+          "score_flips_among_identical": 0
+        },
+        "report|cold": {
+          "discordant_a_only": 1,
+          "discordant_b_only": 0,
+          "p": 1.0,
+          "changed_predictions_on_common": 79,
+          "score_flips_among_changed": 1,
+          "score_flips_among_identical": 0
+        },
+        "rerun|cold": {
+          "discordant_a_only": 2,
+          "discordant_b_only": 0,
+          "p": 0.5,
+          "changed_predictions_on_common": 40,
+          "score_flips_among_changed": 2,
+          "score_flips_among_identical": 0
+        }
+      },
+      "range_on_common": [
+        54,
+        56
+      ],
+      "range_pp_on_common": 0.6666666666666666
+    }
+  }
+}

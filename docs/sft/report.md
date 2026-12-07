@@ -401,7 +401,7 @@ The two benchmarks disagree on the winner: curated is better on ALFA exact/templ
 
 ### D. Functional comparison and statistical test
 
-The primary functional comparison is the `embed` judge (proxy re-score). On the 299 ALFA tasks scored `ok` by both SFT runs, curated solves 80 and control 79. 49 tasks are solved by both, 31 only by curated, 30 only by control, and 189 by neither. The exact two-sided McNemar test gives **p = 1.0**. The legacy-endpoint run gave the same answer: 78 vs 78 on 292 shared tasks, 30/30 discordant, p = 1.0. This is a genuine tie, not an unresolved measurement.
+The primary functional comparison is the `embed` judge (proxy re-score). On the 299 ALFA tasks scored `ok` by both SFT runs, curated solves 80 and control 79. 49 tasks are solved by both, 31 only by curated, 30 only by control, and 189 by neither. The exact two-sided McNemar test gives **p = 1.0**. The legacy-endpoint run gave the same answer: 78 vs 78 on 292 shared tasks, 30/30 discordant, p = 1.0. This is a genuine tie, not an unresolved measurement. The one-task gap is also smaller than the spread of the curated checkpoint alone across three greedy generations (82–86/300, Section VII-G).
 
 The secondary TF-IDF judge scores 55 vs 51 on the 299 shared tasks, with 22 curated-only and 18 control-only successes; **p = 0.636**. After removing the 12 ALFA tasks near-duplicated by either arm, the TF-IDF comparison leaves 287 paired tasks, curated 52 vs control 49, with 21 vs 18 discordant pairs and **p = 0.749**. These data are consistent with no difference; they do not establish that curated is better, nor that it is worse.
 
@@ -479,7 +479,19 @@ The two `icalfa` judges were validated without human labels using three oracle p
 
 **Judge run-to-run noise.** 1,474 task scores were `ok` in both the legacy and the proxy run, and 11 of them changed (0.75%): base #291; control #80, #140, #204; quality-only #176, #177, #185, #186, #199, #204; cap-only #204. These tasks involve time-relative `find` predicates (`-ctime`, `-mtime`, `-atime`), a network lookup (`dig`), or destructive commands on `/system`, whose outputs depend on when and in what container state they run. Differences of a few tasks between models are within this noise.
 
-**Generation run-to-run noise.** On the same curated checkpoint, prompts and batch size, a fresh `generate_predictions` run reproduces only 232/300 of the predictions scored in this report. Two warm-cache runs of `eval_nl2bash/chat_infer.py` match that fresh run 300/300, so the inference CLI is faithful to the evaluation generator. Compiled BF16 greedy decoding, however, is not bit-reproducible across kernel-autotuning cache states. The reported accuracies are therefore one draw of the generation process. Their spread across generations has not been measured; that would take scoring the regenerated predictions with `icalfa`.
+**Generation run-to-run noise.** On the same curated checkpoint, prompts and batch size, a fresh `generate_predictions` run reproduces only 232/300 of the predictions scored in this report. Two warm-cache runs of `eval_nl2bash/chat_infer.py` match that fresh run 300/300, so the inference CLI is faithful to the evaluation generator. Compiled BF16 greedy decoding, however, is not bit-reproducible across kernel-autotuning cache states. The reported accuracies are therefore one draw of the generation process.
+
+**Measured generation spread (curated).** Three generations of the same curated checkpoint were scored with the same judges on the same host (macOS/arm64, proxy, 7 December 2026; `eval_nl2bash/generation_variability.py`, output `docs/sft/eval/generation_variability.json`): the predictions scored in this report, the fresh `generate_predictions` rerun, and the cold-cache `chat_infer` run. They share 232, 221 and 260 of 300 predictions pairwise. All 900 task scores per judge were `ok`.
+
+**Table XIV-c. ALFA accuracy of three generations of the curated checkpoint (same host and judge).**
+
+| Generation | `embed` (proxy) | `tfidf` |
+|---|---:|---:|
+| Report predictions | 82/300 = 27.33% | 55/300 = 18.33% |
+| Fresh `generate_predictions` rerun | 86/300 = 28.67% | 56/300 = 18.67% |
+| Cold-cache `chat_infer` | 86/300 = 28.67% | 54/300 = 18.00% |
+
+The spread is 4 tasks (1.33 pp) for `embed` and 2 tasks (0.67 pp) for `tfidf`. No pairwise difference is significant (exact McNemar: `embed` 1/5 discordant, p = 0.219; 2/6, p = 0.289; 3/3, p = 1.0). Every score change comes from a changed prediction; no identical prediction changed score within this run. On this host the report predictions score 82/300 with `embed`, against 81/300 on the Linux host (one task, #111, differs). Only the curated arm was regenerated, so the spread is an estimate for one checkpoint, not for every arm. Differences between arms of a few tasks are within this generation noise.
 
 ## VIII. Ablations and Controls
 
@@ -693,7 +705,7 @@ The `embed` and base evaluations are complete, and the post-hoc factorial now co
 2. **One domain, single turn.** The task is English NL→Bash, one user turn, no system role, no conversation history. The results do not establish general instruction following, multi-turn behaviour, or Italian ability.
 3. **Functional judges have benchmark errors and backend limits.** All 300 tasks were attempted per model. With the proxy, valid `embed` denominators are 300 for every model except control (299, task 185). With the legacy endpoint they were 297 (curated), 297 (base), 293 (control), 292 (quality-only) and 295 (cap-only). The primary two-arm comparison uses the 299 tasks valid for both main SFT arms, and the factorial embed contrasts use the 299 tasks valid for all four arms. The evaluation is complete.
 4. **`embed` 512-token/Ollama errors and the proxy.** On the legacy endpoint the 512-token limit caused three errors for curated (77, 216, 231), three for base (77, 231, 236), six for control (0, 77, 91, 99, 231, 236), eight for quality-only and five for cap-only. The truncating proxy removes all of them: inputs that fit are passed through byte-identically, and only over-long inputs are truncated to the model context. Truncation is a change to the judge's environment, not to its scoring code, and the original `icalfa` setup is not documented on this point. Control task 185 remains an `icalfa` `list index out of range` bug.
-5. **Generation non-determinism.** BF16 generation is not bitwise stable: 44/300 ALFA predictions changed between two runs of the same curated checkpoint and prompts, and a later fresh run reproduced only 232/300 of the scored predictions (Section VII-G). The accuracy spread across generations was not measured. Exact/TF-IDF counts therefore carry generation noise even when the weights and prompts are fixed. All offline metrics and the combined per-arm reports are complete; the complete records are `docs/sft/eval/result_curated.json` and `docs/sft/eval/result_control.json`.
+5. **Generation non-determinism.** BF16 generation is not bitwise stable: 44/300 ALFA predictions changed between two runs of the same curated checkpoint and prompts, and a later fresh run reproduced only 232/300 of the scored predictions (Section VII-G). Across three generations of the curated checkpoint, scored on one host, ALFA accuracy spans 82–86/300 (`embed`) and 54–56/300 (`tfidf`); only the curated arm was measured (Table XIV-c). Exact/TF-IDF counts therefore carry generation noise even when the weights and prompts are fixed. All offline metrics and the combined per-arm reports are complete; the complete records are `docs/sft/eval/result_curated.json` and `docs/sft/eval/result_control.json`.
 6. **Dev is not a clean test.** It is used for model selection and contains near duplicates; audit-clean CE changes the absolute values (curated 1.0267 → 1.0909 on items touched by neither arm). The dev ranking is informative but not a generalization estimate.
 7. **Lexical decontamination only.** The pipeline's matcher and the independent audit are lexical; semantic paraphrases and transformed copies can survive. The control's higher near-duplicate counts are a measured confound, not a solved one.
 8. **Test overlap.** ALFA and NL2Bash tests are not independent; 8 NL2Bash rows touch ALFA. The two accuracies are separate measurements, not independent samples.
@@ -731,23 +743,23 @@ The `embed` and base evaluations are complete, and the post-hoc factorial now co
 
 ### B. Commands
 
-Data preparation (from `docs/data/nl2bash/provenance.md`):
+Data preparation (from `docs/data/nl2bash/provenance.md`; `DATA_PYTHON` is the Python of the `fds-competition` conda environment):
 
 ```bash
-/home/scutigliani/miniforge3/envs/fds-competition/bin/python \
+"$DATA_PYTHON" \
   prepare_nl2bash_data.py download --raw-dir data/nl2bash/raw
-/home/scutigliani/miniforge3/envs/fds-competition/bin/python \
+"$DATA_PYTHON" \
   prepare_nl2bash_data.py build --raw-dir data/nl2bash/raw \
   --out-dir data/nl2bash/processed --reports-dir docs/data/nl2bash
-/home/scutigliani/miniforge3/envs/fds-competition/bin/python \
+"$DATA_PYTHON" \
   prepare_nl2bash_data.py analyze
 ```
 
-The run directories do not contain a `train.log`, and the exact shell history was not preserved. The following launcher-equivalent commands reproduce the recorded `run_config.json` arguments; `PYTHON` is set to `/home/scutigliani/.venvs/sft-cuda/bin/python`, the environment that produced the checkpoints (Python 3.13.17 for the first curated segment, 3.13.18 for the resume/control).
+The run directories do not contain a `train.log`, and the exact shell history was not preserved. The following launcher-equivalent commands reproduce the recorded `run_config.json` arguments; `PYTHON` is set to the Python of the `sft-cuda` virtual environment, the environment that produced the checkpoints (Python 3.13.17 for the first curated segment, 3.13.18 for the resume/control).
 
 ```bash
 # Curated arm (one epoch, 872 unique updates; 892 executed with replay)
-export PYTHON=/home/scutigliani/.venvs/sft-cuda/bin/python
+export PYTHON=/path/to/sft-cuda/bin/python
 GPU_ID=0 OUT_DIR=runs/sft_curated_full \
   BASE_CHECKPOINT=baselines/50b/final_l3_mix.pt \
   DATA_DIR=data/nl2bash/processed \
@@ -760,7 +772,7 @@ GPU_ID=0 OUT_DIR=runs/sft_curated_full \
   bash scripts/train_sft.sh
 
 # Control arm (one epoch, 775 updates)
-export PYTHON=/home/scutigliani/.venvs/sft-cuda/bin/python
+export PYTHON=/path/to/sft-cuda/bin/python
 GPU_ID=0 OUT_DIR=runs/sft_control_full \
   BASE_CHECKPOINT=baselines/50b/final_l3_mix.pt \
   DATA_DIR=data/nl2bash/processed \
@@ -785,17 +797,17 @@ GPU_ID=0 OUT_DIR=runs/sft_curated_full \
 
 The launcher only forwards `--resume`; it does not forward arbitrary `train.py` flags. `train_sft.py` was invoked with the arguments recorded in `run_config.json`; the command above is the launcher form of those arguments, not a verbatim shell log.
 
-Evaluation (SFT arms):
+Evaluation (SFT arms; `PYTHON` as above):
 
 ```bash
-PATH=/home/scutigliani/.venvs/sft-cuda/bin:$PATH PYTHONPATH="$PWD" \
+PATH="$(dirname "$PYTHON"):$PATH" PYTHONPATH="$PWD" \
 MINIPLE_NL2BASH_DATA="$PWD/data/nl2bash/processed" \
 NL2BASH_ROOT="$PWD/../nl2bash_ext" \
 bash eval_nl2bash/run_all.sh sft \
   runs/sft_curated_full/best_dev.pt runs/eval_nl2bash/curated \
   "$PWD/../nl2bash_ext" "$PWD/data/nl2bash/processed"
 
-PATH=/home/scutigliani/.venvs/sft-cuda/bin:$PATH PYTHONPATH="$PWD" \
+PATH="$(dirname "$PYTHON"):$PATH" PYTHONPATH="$PWD" \
 MINIPLE_NL2BASH_DATA="$PWD/data/nl2bash/processed" \
 NL2BASH_ROOT="$PWD/../nl2bash_ext" \
 bash eval_nl2bash/run_all.sh sft \
@@ -806,7 +818,7 @@ bash eval_nl2bash/run_all.sh sft \
 Base evaluation (completed, 1,271 s):
 
 ```bash
-PATH=/home/scutigliani/.venvs/sft-cuda/bin:$PATH PYTHONPATH="$PWD" \
+PATH="$(dirname "$PYTHON"):$PATH" PYTHONPATH="$PWD" \
 MINIPLE_NL2BASH_DATA="$PWD/data/nl2bash/processed" \
 NL2BASH_ROOT="$PWD/../nl2bash_ext" \
 bash eval_nl2bash/run_all.sh base \
@@ -835,6 +847,17 @@ done
 python -m eval_nl2bash.validate_benchmark score --out-dir runs/eval_nl2bash/phase1/judge_validation_linux --modes tfidf embed
 python -m eval_nl2bash.proxy_rescore_stats --root . --audit-dir eval_nl2bash/results/data_audit \
   --out docs/sft/eval/proxy_rescore.json
+```
+
+Generation spread (macOS host, same Ollama and proxy setup; each `<gen>` directory holds a `predictions.jsonl` of the curated checkpoint):
+
+```bash
+for G in report rerun cold; do for MODE in embed tfidf; do
+  python -m eval_nl2bash.icalfa_scorer --predictions <gen_$G>/predictions.jsonl \
+    --mode $MODE --out-dir <gen_$G>/icalfa_$MODE
+done; done
+python -m eval_nl2bash.generation_variability --run report=<gen_report> --run rerun=<gen_rerun> \
+  --run cold=<gen_cold> --out docs/sft/eval/generation_variability.json
 ```
 
 The combined per-arm reports were generated with:
@@ -883,6 +906,7 @@ The commands above omit `--audit-dir` because, at the time of the run, the packa
 | Complete curated record | `docs/sft/eval/result_curated.json` | `ad2ec651350117ac2176b8f37349ab5fbfaadb3580fbda5ff61f7a31cb054805`; complete template-filled record |
 | Complete control record | `docs/sft/eval/result_control.json` | `069ce091fe9de2a22444e4d683370501e5c46d19533c46884e795ebb2e3953e9`; complete template-filled record |
 | Proxy re-score statistics | `docs/sft/eval/proxy_rescore.json` | computed by `eval_nl2bash/proxy_rescore_stats.py` from the archive `eval_for_simone.tgz` (sha256 `7bb22942…3cee`) |
+| Generation spread (curated) | `docs/sft/eval/generation_variability.json` | three curated generations from the same archive, scored on macOS with `embed` (proxy) and `tfidf`; computed by `eval_nl2bash/generation_variability.py` |
 | Audit-clean record | `docs/sft/eval/audit-clean.json` | `9b9b024b34ca4a12491ea4a22157abba3f993c10b4e22eab160635495cad366f`; internal audit hashes `f4cf9a4c…66e5f6` and `68042371…913445` |
 
 The split hashes are in Table III; the data manifest hashes are `d73713a3…2fc0c` (curated) and `997a2635…4b1e` (control), as stored in `run_config.json` and `dataset_manifest.json`. The combined per-arm evaluation records are `runs/eval_nl2bash/report_curated/result_eval.json` and `runs/eval_nl2bash/report_control/result_eval.json`; their training fields are null by design.
