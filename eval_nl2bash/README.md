@@ -65,8 +65,10 @@ pool against all held-out sets with this branch's stricter matcher (char 3-gram 
 | 5 classic metrics | done | pass, with the real bashlint | **done** by feature/sft on Linux |
 | 6 retention + report | done | pass | **done** by feature/sft; see `docs/sft/report.md` |
 
-All 62 tests pass with the real template, the final splits and the real bashlint; none are
-skipped.
+All 87 tests pass with the real template, the final splits and the real bashlint; none are
+skipped (2026-12-07). The run sets `NL2BASH_ROOT` to the checkout made by `fetch_nl2bash.sh`
+and `MINIPLE_NL2BASH_DATA` to the processed splits. Without these two variables, the 3 tests
+that need them are skipped.
 
 **Open evaluation items:**
 
@@ -239,17 +241,28 @@ python -m eval_nl2bash.human_calibration analyze --dir runs/eval_nl2bash/calibra
 **Order.** Re-score the `embed` benchmark errors through the proxy **before** running
 `sample`: the strata and the exclusions depend on the final scores.
 
-**Status (2026-12-04).** The sample is drawn: 100 units from curated and control, with
-embed scores from the proxy run. The blind file is `results/calibration/to_label.csv`.
-`key.jsonl` and `population.jsonl` are kept outside the repo until both annotators finish;
-their SHA256 values are in `LEDGER.md`, entry 70.
+**Status (2026-12-07): complete.** 100 units from curated and control, with `embed` scores from
+the proxy run. Both annotators labelled independently, raw agreement 89/100 and Cohen's
+kappa 0.675. The 11 disagreements were adjudicated blind in `adjudication.csv`.
+`results/calibration/` holds everything:
 
-**To label.** Each annotator runs, independently and without pushing their labels until both
-are done:
+- the blind `to_label.csv` and `design.json`;
+- `labels_luca.csv` and `labels_simone.csv`;
+- `adjudication.csv`;
+- `key.jsonl` and `population.jsonl`. These stayed outside the repo until labelling ended, and
+  their SHA256 values match `LEDGER.md` entry 70;
+- the analysis, `calibration.{json,md}`.
+
+The results are in report Section VII-F (Tables XIV-d, XIV-e) and in LEDGER entries 90–93. To
+reproduce the analysis byte for byte:
 
 ```bash
-python -m eval_nl2bash.human_calibration label --dir eval_nl2bash/results/calibration --annotator <name>
+python -m eval_nl2bash.human_calibration analyze --dir eval_nl2bash/results/calibration
 ```
+
+`analyze` also writes a stratified-bootstrap CI for each model's human estimate and for their
+difference. This output was added after the labels were in (LEDGER entry 91), so it is a
+descriptive, post-hoc output.
 
 ## IFEval (verifiable instruction following, Track E requirement)
 

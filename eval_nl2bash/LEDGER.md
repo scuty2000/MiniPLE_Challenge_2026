@@ -337,3 +337,10 @@ Decided by the team on 2026-12-07: run both. Written before any new checkpoint i
 | 93 | Hidden files released | Both annotators finished, so `key.jsonl`, `population.jsonl`, `adjudication.csv` and `calibration.{json,md}` are now in `results/calibration/`; key and population sha256 equal entry 70. Re-running `analyze` on the repo folder gives byte-identical `calibration.{json,md}` |
 | 94 | `docs/sft/report.md` | VII-F: placeholder replaced by the calibration method, Table XIV-d (judges vs humans) and Table XIV-e (per-model human estimate), with the post-hoc caveats of entries 91-92. One sentence each in the abstract and the conclusion; limitation 15 rewritten; command and artifact rows added |
 | 95 | Tests | `python -m unittest discover -s eval_nl2bash/tests -t .`: 87 run, OK, 3 skipped |
+
+## 2026-12-07: stale statements fixed
+
+| # | What | Result |
+|---|---|---|
+| 96 | Full test suite with no skips | `NL2BASH_ROOT=<fetch_nl2bash.sh checkout at d6b9f5bd…> MINIPLE_NL2BASH_DATA=<processed_final> python -m unittest discover -s eval_nl2bash/tests -t .`: 87 run, OK, 0 skipped. Report limitation 12 and the README status line said 62; now 87 |
+| 97 | README calibration status | Was "sample drawn, key outside the repo" (2026-12-04); now "complete", with the file list, the reproduce command and the post-hoc note of entry 91 |
