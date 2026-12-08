@@ -308,7 +308,7 @@
     </nav>
 
     <div class="sidebar-foot">
-      <div>Aggiornata al <strong>7 dicembre 2026</strong><br>HEAD remoto <code>bda2465</code></div>
+      <div>Aggiornata all’<strong>8 dicembre 2026</strong><br>HEAD dei risultati <code>da19298</code></div>
       <div class="side-actions">
         <button class="btn" type="button" data-theme-toggle>◐ Tema</button>
         <a class="btn" href="status_report.pdf">PDF completo</a>
@@ -326,13 +326,13 @@
         <span class="chip">146.496.016 parametri</span>
         <span class="chip">50 miliardi di token di pretraining</span>
         <span class="chip">489.884 token di risposta supervisionati</span>
-        <span class="chip">2.6 GPU-hour</span>
+        <span class="chip">≈4.2 GPU-hour (stima)</span>
       </div>
       <div class="hero-grid">
-        <div class="metric"><b>2.0% → 27.0%</b><span>ALFA, accuratezza funzionale: base → curato</span></div>
-        <div class="metric"><b>80 vs 79</b><span>curato vs controllo, p = 1.000</span></div>
-        <div class="metric"><b>+33%</b><span>peggioramento della CE L2 (forgetting)</span></div>
-        <div class="metric"><b>7</b><span>commit nuovi nel remote, HEAD bda2465</span></div>
+        <div class="metric"><b>2.0% → 27.0%</b><span>ALFA, seed 1337; media 5 seed 25.2%</span></div>
+        <div class="metric"><b>+1.25 pp</b><span>curato − controllo, 5 seed; IC [−1.82, +4.32]</span></div>
+        <div class="metric"><b>+34%</b><span>peggioramento della CE L2 (forgetting)</span></div>
+        <div class="metric"><b>5</b><span>seed per braccio; 11 checkpoint su IFEval</span></div>
       </div>
     </section>
 
@@ -349,35 +349,35 @@
         <div class="card">
           <span class="badge ok">Funziona</span>
           <h3>Il modello impara davvero il compito</h3>
-          <p>Sul benchmark ALFA, il modello base risolve circa <strong>6 task su 300</strong>. Dopo il SFT, il modello curato ne risolve <strong>81 su 300</strong>: dal 2.0% al 27.0%. Il salto è enorme e statisticamente solido.</p>
+          <p>Sul benchmark ALFA, il modello base risolve circa <strong>6 task su 300</strong>. Al seed 1337 il modello curato ne risolve <strong>81 su 300</strong> (27.0%); la media dei cinque seed è <strong>25.2%</strong>. Il salto è enorme e statisticamente solido.</p>
           <p class="small muted">La differenza è così grande che non è rumore: il modello passa dall’essere quasi incapace a saper produrre comandi plausibili e spesso funzionanti.</p>
         </div>
 
         <div class="card">
           <span class="badge warn">Non dimostrato</span>
           <h3>La “curatela” non batte il controllo</h3>
-          <p>Abbiamo confrontato due ricette di dati a parità di token di risposta. Il curato fa <strong>80</strong> task giusti, il controllo <strong>79</strong>, sugli stessi 299 task validi. Il test appaiato dà <strong>p = 1.000</strong>: nessuna differenza dimostrabile.</p>
-          <p class="small muted">Non significa “i due dataset sono identici”. Significa che, con 300 task, non possiamo difendere un vantaggio della curatela.</p>
+          <p>Nel run iniziale il curato fa <strong>80</strong> task giusti e il controllo <strong>79</strong> sugli stessi 299 task validi (p = 1.000). La replica pre-registrata a <strong>cinque seed per braccio</strong> dà <strong>25.20% vs 23.95%</strong>: differenza <strong>+1.25 pp</strong>, IC 95% <strong>[−1.82, +4.32]</strong>. L’intervallo include zero.</p>
+          <p class="small muted">Non significa “i due dataset sono identici”. Significa che, con questa numerosità, non possiamo difendere un vantaggio della curatela: sia un vantaggio grande sia un danno grande sono esclusi dall’intervallo.</p>
         </div>
 
         <div class="card">
           <span class="badge no">Costo</span>
           <h3>Il modello dimentica</h3>
-          <p>Dopo il SFT, la cross-entropy sulla validation congelata peggiora del <strong>29–33%</strong>. I benchmark di cultura generale calano di alcuni punti. Il modello è più bravo a fare comandi, ma meno bravo a fare “tutto il resto”.</p>
+          <p>Dopo il SFT, la cross-entropy sulla validation congelata peggiora del <strong>30–34%</strong>. I benchmark di cultura generale calano di alcuni punti. Il modello è più bravo a fare comandi, ma meno bravo a fare “tutto il resto”.</p>
           <p class="small muted">È il classico <em>catastrophic forgetting</em>: specializzarsi ha un prezzo.</p>
         </div>
 
         <div class="card">
           <span class="badge ok">Allineato</span>
           <h3>Il remote è a posto</h3>
-          <p>Il repository locale era 24 commit avanti e 28 indietro, ma i 24 commit locali avevano <strong>alberi identici</strong> ai remoti: era una riscrittura di storia, non lavoro perduto. Dopo un backup, il branch è stato riallineato.</p>
-          <p class="small muted">Oggi HEAD è <code>bda2465</code>, con 7 commit nuovi rispetto all’audit iniziale.</p>
+          <p>Il repository locale era 24 commit avanti e 28 indietro, ma i 24 commit locali avevano <strong>alberi identici</strong> ai remoti: era una riscrittura di storia, non lavoro perduto. Dopo un backup, il branch è stato riallineato e i risultati sono stati pushati.</p>
+          <p class="small muted">Oggi l’HEAD dei risultati è <code>da19298</code>; l’archivio <code>seeds_ifeval.tgz</code> e la guida HTML sono nel repository. Il remote è allineato.</p>
         </div>
       </div>
 
       <div class="callout">
         <span class="label">La frase da ricordare</span>
-        <p><strong>Il SFT è un successo; la curatela, a questo budget, non è dimostrata.</strong> Il modello impara il compito, ma non abbiamo prove che scegliere “meglio” i dati batta un campione casuale dello stesso pool pulito. Questa è la conclusione onesta, e vale più di un numero gonfiato.</p>
+        <p><strong>Il SFT è un successo; la curatela, a questo budget, non è dimostrata.</strong> Il modello impara il compito, ma non abbiamo prove che scegliere “meglio” i dati batta un campione casuale dello stesso pool pulito. E il prezzo è doppio: dimentica parte di ciò che sapeva e non diventa un instruction follower generale. Questa è la conclusione onesta, e vale più di un numero gonfiato.</p>
       </div>
 
       <div class="callout warn">
@@ -428,7 +428,7 @@
 
         <details class="gloss">
           <summary>Overfitting e forgetting</summary>
-          <div class="body"><p><strong>Overfitting</strong>: il modello impara a memoria i dati di addestramento e va male su quelli nuovi. <strong>Forgetting</strong>: il modello si specializza e dimentica capacità generali. Nel nostro caso il forgetting è misurato: la CE sulla validation peggiora del 29–33%.</p></div>
+          <div class="body"><p><strong>Overfitting</strong>: il modello impara a memoria i dati di addestramento e va male su quelli nuovi. <strong>Forgetting</strong>: il modello si specializza e dimentica capacità generali. Nel nostro caso il forgetting è misurato: la CE sulla validation peggiora del 30–34%.</p></div>
         </details>
 
         <details class="gloss">
@@ -448,7 +448,7 @@
 
         <details class="gloss">
           <summary>Seed</summary>
-          <div class="body"><p>Un numero che rende “casuali” ma ripetibili le scelte: ordine dei dati, inizializzazione, campionamento. Noi usiamo <strong>1337</strong>. Con un solo seed non sappiamo quanto i risultati dipendano dalla fortuna di quella specifica estrazione.</p></div>
+          <div class="body"><p>Un numero che rende “casuali” ma ripetibili le scelte: ordine dei dati, inizializzazione, campionamento. Il run principale usa <strong>1337</strong>; la replica pre-registrata usa <strong>1338–1341</strong>, per cinque seed totali per braccio. Più seed permettono di distinguere un effetto reale dalla fortuna di una singola estrazione.</p></div>
         </details>
 
         <details class="gloss">
@@ -464,6 +464,11 @@
         <details class="gloss">
           <summary>iCaLFA</summary>
           <div class="body"><p>Il giudice funzionale: esegue il comando in un container Docker e confronta l’output con quello atteso. È il test più vicino a “funziona davvero?”. Ha due modalità: <strong>embed</strong> (similarità semantica dell’output) e <strong>TF-IDF</strong> (similarità lessicale).</p></div>
+        </details>
+
+        <details class="gloss">
+          <summary>IFEval</summary>
+          <div class="body"><p>Un benchmark di <strong>instruction following verificabile</strong>: 541 prompt con 834 vincoli oggettivi (lunghezza, formato, parole vietate, lingua, ecc.). Non misura se il comando Bash funziona; misura se il modello segue istruzioni generali. Riportiamo accuratezza <em>strict</em> e <em>loose</em>, a livello di prompt e di istruzione. Il <strong>floor echo</strong> è il punteggio di chi si limita a ripetere il prompt: serve a capire quanto sia facile barare.</p></div>
         </details>
 
         <details class="gloss">
@@ -498,7 +503,7 @@
 
         <details class="gloss">
           <summary>GPU-hour</summary>
-          <div class="body"><p>Unità di costo: una GPU usata per un’ora. Il progetto ha usato circa <strong>2.6 GPU-hour</strong> per training e valutazioni principali. È poco perché il modello è piccolo e il SFT è breve, non perché la GPU sia stata magica.</p></div>
+          <div class="body"><p>Unità di costo: una GPU usata per un’ora. Il progetto ha usato circa <strong>4.2 GPU-hour</strong> tra training e valutazioni principali, inclusi la replica a cinque seed e IFEval; la valutazione completa degli 8 nuovi checkpoint non è registrata. È poco perché il modello è piccolo e il SFT è breve, non perché la GPU sia stata magica.</p></div>
         </details>
 
         <details class="gloss">
@@ -715,7 +720,8 @@ du -ah . | sort -hr | head -n 20</code></pre>
         <div class="tl"><time>29 novembre 2026</time><b>Proposal, chat_infer, calibrazione</b><p>Proposal retroattivo; CLI di inferenza; rubrica e strumento per la calibrazione umana.</p></div>
         <div class="tl"><time>3 dicembre 2026</time><b>Proxy e verifica</b><p>Rerun embed dei cinque bracci col proxy; validazione dei giudici su Linux; prova di chat_infer su checkpoint reale; archivio delle valutazioni.</p></div>
         <div class="tl"><time>4 dicembre 2026</time><b>Campione di calibrazione</b><p>100 unità cieche; curve dei due bracci principali; ledger 63–71.</p></div>
-        <div class="tl"><time>7 dicembre 2026</time><b>Questo allineamento</b><p>Riesecuzione delle suite; aggiornamento del report e di questa guida con gli ultimi commit.</p></div>
+        <div class="tl"><time>7 dicembre 2026</time><b>Calibrazione completa</b><p>Due annotatori indipendenti, adjudicazione dei disaccordi, analisi giudice–umano; riesecuzione delle suite (88/88).</p></div>
+        <div class="tl"><time>8 dicembre 2026</time><b>Seed e IFEval</b><p>Otto nuovi checkpoint (seed 1338–1341 × curato/controllo), valutazione completa, IFEval su 11 checkpoint, archivio <code>seeds_ifeval.tgz</code>, report aggiornato e guida HTML.</p></div>
       </div>
     </section>
 
@@ -818,7 +824,7 @@ du -ah . | sort -hr | head -n 20</code></pre>
         <button class="copy" type="button">copia</button>
         <pre><code>&lt;|bos|&gt;&lt;|user_start|&gt;Write a bash command for: {NL}&lt;|user_end|&gt;&lt;|assistant_start|&gt;{BASH}&lt;|assistant_end|&gt;</code></pre>
       </div>
-      <p>I token speciali dicono al modello dove inizia la richiesta, dove finisce, dove inizia la risposta e dove finisce. Sono comme le etichette “Domanda” e “Risposta” su un foglio: senza, il modello non sa cosa deve produrre.</p>
+      <p>I token speciali dicono al modello dove inizia la richiesta, dove finisce, dove inizia la risposta e dove finisce. Sono come le etichette “Domanda” e “Risposta” su un foglio: senza, il modello non sa cosa deve produrre.</p>
 
       <h3>La maschera: correggere solo la risposta</h3>
       <p>Se calcolassimo l’errore su tutta la sequenza, il modello verrebbe penalizzato anche per aver “sbagliato” a prevedere la domanda, che gli abbiamo dato noi. Noi vogliamo che impari a produrre la risposta. Quindi la loss è attiva solo sui token del comando e sul token di fine assistente.</p>
@@ -944,7 +950,7 @@ du -ah . | sort -hr | head -n 20</code></pre>
 
       <div class="callout warn">
         <span class="label">Il giudice non è un umano</span>
-        <p>La validazione oracle mostra che il giudice distingue gold, alternative valide e comandi ruotati. Ma non dice quanto sia d’accordo con una persona. Per questo è stata costruita una calibrazione umana: 100 unità, due annotatori ciechi, adjudication. Al 7 dicembre l’etichettatura è in corso e non esiste ancora un set completo.</p>
+        <p>La validazione oracle mostra che il giudice distingue gold, alternative valide e comandi ruotati. Non dice però quanto sia d’accordo con una persona. La calibrazione umana è ora completa: 100 unità, due annotatori ciechi, adjudicazione. L’accordo è moderato (κ 0.54 embed, 0.55 TF-IDF) e la precisione di embed è 58%. Le metriche del giudice vanno quindi lette come stime, non come verità funzionale.</p>
       </div>
 
       <h3>La validazione oracle</h3>
@@ -979,10 +985,10 @@ du -ah . | sort -hr | head -n 20</code></pre>
       </div>
 
       <div class="kpis">
-        <div class="kpi"><b>2.00% → 27.00%</b><span>ALFA embed: base → curato</span></div>
-        <div class="kpi"><b>80 vs 79</b><span>curato vs controllo, 299 task comuni</span></div>
-        <div class="kpi"><b>p = 1.000</b><span>McNemar appaiato: nessuna differenza</span></div>
-        <div class="kpi"><b>+33.4%</b><span>CE L2: il prezzo del forgetting</span></div>
+        <div class="kpi"><b>2.00% → 27.00%</b><span>ALFA embed, seed 1337: base → curato</span></div>
+        <div class="kpi"><b>25.20% vs 23.95%</b><span>media di 5 seed, curato vs controllo</span></div>
+        <div class="kpi"><b>+1.25 pp</b><span>differenza; IC 95% [−1.82, +4.32]</span></div>
+        <div class="kpi"><b>+34.0%</b><span>CE L2 del curato (media 5 seed)</span></div>
       </div>
 
       <h3>ALFA: il risultato principale</h3>
@@ -996,7 +1002,7 @@ du -ah . | sort -hr | head -n 20</code></pre>
           <div class="bar-row"><span class="name">Cap-only</span><div class="track"><div class="fill alt" style="width:80%"></div></div><span class="val">24.00%</span></div>
         </div>
         <div class="legend"><span><i style="background:linear-gradient(90deg,#0b3a6b,#0f6b78)"></i>bracci principali</span><span><i style="background:linear-gradient(90deg,#b26a00,#e0a33a)"></i>bracci fattoriali</span></div>
-        <p class="small muted" style="margin-bottom:0">Scala 0–30%. I denominatori sono 300 per base, curato, quality e cap; 299 per il controllo (task 185 escluso per un errore noto di iCaLFA).</p>
+        <p class="small muted" style="margin-bottom:0">Valori del seed 1337, scala 0–30%. I denominatori sono 300 per base, curato, quality e cap; 299 per il controllo (task 185 escluso per un errore noto di iCaLFA). La media dei cinque seed è nella tabella seguente.</p>
       </div>
 
       <div class="table-wrap">
@@ -1031,9 +1037,37 @@ du -ah . | sort -hr | head -n 20</code></pre>
       </div>
       <p class="table-note">Test di McNemar esatto a due code, non aggiustato per confronti multipli. “Discordanti” = casi in cui i due bracci differiscono (curato/controllo).</p>
 
+      <h3>Cinque seed: la replica pre-registrata</h3>
+      <p>Il run iniziale usava un solo seed. Per capire se il pareggio fosse stabile, il disegno è stato congelato nel ledger <em>prima</em> di addestrare altri checkpoint: stessi split, stessi iperparametri, stessa pipeline, seed <strong>1338–1341</strong>. Ogni checkpoint è stato valutato con la pipeline completa e il proxy. Un solo run (controllo, seed 1338) è stato interrotto a circa step 90 e rifatto da zero, senza <code>--resume</code>.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Seed</th><th class="n">Curato embed</th><th class="n">Controllo embed</th><th class="n">Curato TF-IDF</th><th class="n">Controllo TF-IDF</th><th class="n">Dev CE curato</th><th class="n">Dev CE controllo</th></tr></thead>
+          <tbody>
+            <tr><td>1337 (run iniziale)</td><td class="n">27.00%</td><td class="n">26.42%</td><td class="n">18.67%</td><td class="n">17.06%</td><td class="n">1.0267</td><td class="n">0.9600</td></tr>
+            <tr><td>1338</td><td class="n">26.00%</td><td class="n">20.00%</td><td class="n">16.00%</td><td class="n">12.67%</td><td class="n">1.0424</td><td class="n">0.9543</td></tr>
+            <tr><td>1339</td><td class="n">23.67%</td><td class="n">23.67%</td><td class="n">13.33%</td><td class="n">12.67%</td><td class="n">1.0357</td><td class="n">0.9530</td></tr>
+            <tr><td>1340</td><td class="n">24.67%</td><td class="n">24.00%</td><td class="n">15.33%</td><td class="n">16.33%</td><td class="n">1.0316</td><td class="n">0.9658</td></tr>
+            <tr><td>1341</td><td class="n">24.67%</td><td class="n">25.67%</td><td class="n">14.00%</td><td class="n">17.00%</td><td class="n">1.0354</td><td class="n">0.9614</td></tr>
+            <tr><td><strong>Media (SD)</strong></td><td class="n"><strong>25.20% (1.30)</strong></td><td class="n"><strong>23.95% (2.49)</strong></td><td class="n"><strong>15.47% (2.08)</strong></td><td class="n"><strong>15.14% (2.28)</strong></td><td class="n"><strong>1.0344 (0.0058)</strong></td><td class="n"><strong>0.9589 (0.0052)</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-note">ALFA, accuratezza funzionale; TF-IDF e dev CE sono medie per seed. La media usa i cinque seed. Il run 1337 era il migliore o il secondo migliore in entrambi i bracci: le accuratezze a seed singolo sono quindi circa 1–2.5 pp sopra la media.</p>
+
+      <div class="callout bad">
+        <span class="label">Deviazione da dichiarare: kernel di training</span>
+        <p>Il piano chiedeva lo stesso ambiente, ma non è stato possibile rispettarlo fino in fondo. I quattro nuovi seed hanno risolto automaticamente <strong>FlashAttention 2.8.3 + Liger</strong>; il seed 1337 aveva usato <strong>SDPA + chunked CE</strong>. La loss è la stessa, i kernel no. Curato e controllo sono cambiati insieme, quindi il confronto tra bracci resta valido, ma seed 1337 e backend sono confusi. Come controllo di sensibilità <em>non pre-registrato</em>, i soli quattro seed nuovi danno <strong>+1.42 pp [−2.18, +5.01]</strong>; dev CE <strong>+0.0777 [+0.0683, +0.0870]</strong> e HellaSwag <strong>−0.53 pp [−0.78, −0.27]</strong>. La conclusione non cambia.</p>
+      </div>
+
+      <div class="callout warn">
+        <span class="label">Come leggere +1.25 pp</span>
+        <p>La differenza media curato − controllo è <strong>+1.25 pp</strong> con IC 95% <strong>[−1.82, +4.32]</strong> (Welch, seed come unità; p = 0.36). Il bootstrap a due livelli, che ricampiona anche i task, dà <strong>+1.07 pp [−3.01, +5.15]</strong>. Entrambi gli intervalli includono zero: <strong>i due bracci non sono distinguibili</strong>. Non è una prova di equivalenza: l’intervallo esclude un vantaggio del curato maggiore di ~4.3 pp e un vantaggio del controllo maggiore di ~1.8 pp.</p>
+      </div>
+
       <div class="callout warn">
         <span class="label">Come leggere p = 1.000</span>
-        <p>Non significa “i due modelli sono identici”. Significa che i dati non mostrano una differenza sistematica. Con 299 task e una differenza osservata di 1, l’intervallo sulla differenza è stretto intorno a zero, ma non possiamo escludere un effetto piccolo di 1–2 punti. <strong>Non è una prova di equivalenza forte.</strong></p>
+        <p>Il p = 1.000 del run iniziale non significa “i due modelli sono identici”. Significa che quei 299 task non mostrano una differenza sistematica. La replica a cinque seed è la risposta più solida: il pareggio è stabile, ma resta un’assenza di evidenza, non un’equivalenza dimostrata.</p>
       </div>
 
       <h3>NL2Bash: il controllo è leggermente meglio</h3>
@@ -1089,14 +1123,69 @@ du -ah . | sort -hr | head -n 20</code></pre>
           <thead><tr><th>Modello</th><th class="n">HellaSwag</th><th class="n">PIQA</th><th class="n">ARC-Easy</th><th class="n">ARC-Challenge</th><th class="n">L2 CE</th></tr></thead>
           <tbody>
             <tr><td>Base</td><td class="n">39.07</td><td class="n">67.52</td><td class="n">58.38</td><td class="n">27.90</td><td class="n">2.7996</td></tr>
-            <tr><td>Curato</td><td class="n">35.69</td><td class="n">63.44</td><td class="n">49.37</td><td class="n">26.54</td><td class="n">3.7344</td></tr>
-            <tr><td>Controllo</td><td class="n">35.94</td><td class="n">63.77</td><td class="n">51.43</td><td class="n">27.90</td><td class="n">3.6199</td></tr>
-            <tr><td>Quality-only</td><td class="n">35.98</td><td class="n">64.25</td><td class="n">52.23</td><td class="n"><strong>28.41</strong></td><td class="n">3.7005</td></tr>
-            <tr><td>Cap-only</td><td class="n">35.62</td><td class="n">63.93</td><td class="n">50.55</td><td class="n">25.94</td><td class="n">3.6946</td></tr>
+            <tr><td>Curato (media 5 seed)</td><td class="n">35.70</td><td class="n">63.62</td><td class="n">50.00</td><td class="n">27.12</td><td class="n">3.7514</td></tr>
+            <tr><td>Controllo (media 5 seed)</td><td class="n">36.17</td><td class="n">63.72</td><td class="n">50.35</td><td class="n">27.25</td><td class="n">3.6313</td></tr>
+            <tr><td>Quality-only (seed 1337)</td><td class="n">35.98</td><td class="n">64.25</td><td class="n">52.23</td><td class="n"><strong>28.41</strong></td><td class="n">3.7005</td></tr>
+            <tr><td>Cap-only (seed 1337)</td><td class="n">35.62</td><td class="n">63.93</td><td class="n">50.55</td><td class="n">25.94</td><td class="n">3.6946</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="table-note">Più alti è meglio per i benchmark; più bassa è meglio per L2 CE. Il SFT perde in tutti i bracci. Il curato perde 3.38 / 4.08 / 9.01 / 1.37 punti e alza la L2 CE del 33.39%; il controllo perde 3.13 / 3.75 / 6.94 / 0.00 e la alza del 29.30%.</p>
+      <p class="table-note">Più alti è meglio per i benchmark; più bassa è meglio per L2 CE. Curato e controllo sono medie sui cinque seed; quality-only e cap-only restano al seed 1337. Il SFT perde in tutti i bracci: il curato perde 3.37 / 3.90 / 8.38 / 0.78 punti e alza la L2 CE del 34.0%; il controllo perde 2.90 / 3.80 / 8.03 / 0.65 e la alza del 29.7%. Attenzione: su cinque seed solo le differenze HellaSwag e L2 CE hanno IC che escludono zero; PIQA e ARC hanno intervalli che includono zero.</p>
+
+      <h3>IFEval: il modello non segue istruzioni generali</h3>
+      <p>ALFA misura se il comando funziona. <strong>IFEval</strong> misura una cosa diversa: se il modello segue istruzioni verificabili in generale (lunghezza, formato, lingua, parole vietate). Sono 541 prompt e 834 istruzioni, con decoding greedy. Il prompt del modello SFT è lo stesso chat template del training; il base riceve il prompt grezzo dopo <code>&lt;|bos|&gt;</code>. Abbiamo valutato <strong>undici checkpoint</strong>: base, curato e controllo a tutti e cinque i seed.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Modello</th><th class="n">Prompt strict</th><th class="n">Istruzioni strict</th><th class="n">Prompt loose</th><th class="n">Istruzioni loose</th></tr></thead>
+          <tbody>
+            <tr><td>Floor: risposta vuota</td><td class="n">0.00%</td><td class="n">0.00%</td><td class="n">0.00%</td><td class="n">0.00%</td></tr>
+            <tr><td>Floor: echo del prompt</td><td class="n"><strong>24.95%</strong> (135/541)</td><td class="n"><strong>36.09%</strong> (301/834)</td><td class="n">29.76% (161/541)</td><td class="n">41.01% (342/834)</td></tr>
+            <tr><td>Base (prompt grezzo)</td><td class="n">13.49% (73/541)</td><td class="n">23.74% (198/834)</td><td class="n">14.05% (76/541)</td><td class="n">24.22% (202/834)</td></tr>
+            <tr><td>Curato, 5 seed</td><td class="n">13.01% (SD 1.71)</td><td class="n">24.56% (SD 1.62)</td><td class="n">13.01% (SD 1.71)</td><td class="n">24.56% (SD 1.57)</td></tr>
+            <tr><td>Controllo, 5 seed</td><td class="n">13.31% (SD 0.43)</td><td class="n">24.48% (SD 0.26)</td><td class="n">13.31% (SD 0.43)</td><td class="n">24.51% (SD 0.29)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-note">IFEval, 541 prompt / 834 istruzioni. Le righe SFT sono medie su cinque seed; il base è un singolo checkpoint. Il floor “echo” ripete il prompt e non usa il modello: è il riferimento che rende onesto il numero.</p>
+
+      <div class="grid-2">
+        <div class="card">
+          <span class="badge no">Non è instruction following</span>
+          <h3 style="margin-top:10px">Tutti sotto il floor echo</h3>
+          <p>Base <strong>13.49%</strong>, curato <strong>13.01%</strong>, controllo <strong>13.31%</strong> a livello di prompt strict. Il floor echo è <strong>24.95%</strong>: ripetere il prompt batte tutti i modelli. I tre modelli sono quindi 11–12 punti sotto un comportamento banale.</p>
+          <p class="small muted">Il base quasi non si ferma: 481/541 generazioni esauriscono i 1.280 token. Ogni checkpoint SFT risponde con una sola riga in 540–541 casi su 541, perché è l’unico comportamento che ha visto.</p>
+        </div>
+        <div class="card">
+          <span class="badge info">Perché</span>
+          <h3 style="margin-top:10px">Il SFT ha trasformato tutto in Bash</h3>
+          <p>“Scrivi un riassunto di 300 parole” diventa un comando <code>curl</code>/<code>tr</code>; “scrivi un’email al capo” diventa <code>mail</code>. Il modello ha imparato la mappatura NL→Bash, non a seguire istruzioni generali. Le istruzioni che passa sono soprattutto quelle che un comando breve soddisfa per caso: niente virgole, limiti di lunghezza superiore, parole vietate.</p>
+        </div>
+      </div>
+
+      <div class="callout warn">
+        <span class="label">Il dato pre-registrato</span>
+        <p>A seed 1337, curato vs base è 58 vs 73 prompt corretti (McNemar p = 0.16); controllo vs base è 76 vs 73 (p = 0.84). Su cinque seed, curato − controllo è <strong>−0.30 pp [−2.39, +1.80]</strong> (p = 0.72) a livello prompt e <strong>+0.07 pp [−1.92, +2.07]</strong> (p = 0.93) a livello istruzione: nessuna differenza. Il 58 vs 76 del solo seed 1337 (p = 0.011) non era pre-registrato e sparisce sulla media: è l’esempio perfetto di perché servono più seed.</p>
+      </div>
+
+      <h3>Calibrazione umana: i giudici sono utili, non verità</h3>
+      <p>I giudici automatici possono sbagliare. Per misurarlo, 100 unità cieche sono state estratte in modo stratificato dalle predizioni ALFA di curato e controllo; due annotatori indipendenti le hanno etichettate senza vedere modello o punteggio; gli 11 disaccordi sono stati risolti in cieco. Le stime sono pesate per riportare il campione alla popolazione delle predizioni, non per trasformarlo in un censimento.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Giudice</th><th class="n">Accordo</th><th class="n">Sensibilità</th><th class="n">Specificità</th><th class="n">Precisione</th><th class="n">Cohen’s κ</th></tr></thead>
+          <tbody>
+            <tr><td>Embed</td><td class="n">0.839</td><td class="n">0.711</td><td class="n">0.872</td><td class="n">0.584</td><td class="n">0.539</td></tr>
+            <tr><td>TF-IDF</td><td class="n">0.866</td><td class="n">0.568</td><td class="n">0.942</td><td class="n">0.712</td><td class="n">0.552</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-note">Stime pesate sulla popolazione, IC bootstrap stratificato al 95%. Accordo grezzo tra annotatori: 89/100; κ tra annotatori 0.675. Un κ di 0.54–0.55 è “moderato”, non “quasi perfetto”.</p>
+
+      <div class="callout bad">
+        <span class="label">La conseguenza</span>
+        <p>Le accuratezze embed/TF-IDF sono <strong>punteggi di un giudice</strong>, non accuratezza funzionale umana. La stima umana è <strong>19.1% [11.0, 27.4]</strong> per il curato e <strong>28.3% [19.0, 39.3]</strong> per il controllo: il giudice embed sovrastima il curato (27.0% vs 19.1%). La differenza umana controllo − curato è <strong>+9.2 pp [0.0, +19.3]</strong>, ma è stata calcolata <em>dopo</em> aver visto le etichette e non è robusta alla scelta dell’annotatore: con le etichette di Luca o Simone separatamente diventa +5.3 o +2.7 pp, entrambi con IC che include zero. Non è una vittoria del controllo; è l’ennesima assenza di evidenza per la curatela.</p>
+      </div>
 
       <h3>Ensemble: complementarità senza selettore</h3>
       <div class="split">
@@ -1117,12 +1206,14 @@ du -ah . | sort -hr | head -n 20</code></pre>
           <tbody>
             <tr><td>Il SFT migliora ALFA rispetto al base</td><td><span class="badge ok">forte</span></td><td>+25 pp, p ≈ 4×10<sup>−19</sup>; include il cambio di formato del prompt.</td></tr>
             <tr><td>Il SFT migliora NL2Bash</td><td><span class="badge ok">forte</span></td><td>Exact e template da 0 a 29–43; base 0.</td></tr>
-            <tr><td>La curatela batte il controllo su ALFA</td><td><span class="badge no">non supportata</span></td><td>80 vs 79, p = 1.000.</td></tr>
-            <tr><td>La curatela migliora la likelihood</td><td><span class="badge no">no</span></td><td>Controllo 0.9599 vs curato 1.0268.</td></tr>
+            <tr><td>La curatela batte il controllo su ALFA</td><td><span class="badge no">non supportata</span></td><td>80 vs 79 (p = 1.000); media 5 seed +1.25 pp [−1.82, +4.32].</td></tr>
+            <tr><td>La replica a cinque seed conferma il pareggio</td><td><span class="badge ok">supportata</span></td><td>Curato 25.20% vs controllo 23.95%; l’IC include zero.</td></tr>
+            <tr><td>La curatela migliora la likelihood</td><td><span class="badge no">no</span></td><td>Controllo 0.9589 vs curato 1.0344 (media 5 seed).</td></tr>
             <tr><td>I filtri di qualità migliorano la likelihood</td><td><span class="badge warn">debole</span></td><td>0.9597 vs 0.9599: differenza trascurabile.</td></tr>
             <tr><td>Nessun braccio è globalmente migliore</td><td><span class="badge ok">supportata</span></td><td>Dissociazione embed / CE / NL2Bash.</td></tr>
-            <tr><td>Il SFT causa forgetting</td><td><span class="badge ok">forte</span></td><td>L2 CE +29–33%, benchmark in calo.</td></tr>
-            <tr><td>Il giudice è calibrato sull’umano</td><td><span class="badge no">non dimostrata</span></td><td>Nessun set completo di etichette.</td></tr>
+            <tr><td>Il SFT causa forgetting</td><td><span class="badge ok">forte</span></td><td>L2 CE +30–34%, benchmark in calo.</td></tr>
+            <tr><td>Il SFT segue istruzioni generali (IFEval)</td><td><span class="badge no">no</span></td><td>13.0–13.5% prompt strict, sotto il floor echo 24.95%.</td></tr>
+            <tr><td>Il giudice è d’accordo con l’umano</td><td><span class="badge warn">moderato</span></td><td>κ 0.54 embed / 0.55 TF-IDF; precisione embed 58%.</td></tr>
           </tbody>
         </table>
       </div>
@@ -1137,29 +1228,29 @@ du -ah . | sort -hr | head -n 20</code></pre>
         </div>
       </div>
 
-      <div class="quote">Il SFT è un successo. La curatela, a questo budget, non è dimostrata. Il modello impara il compito, ma dimentica parte di quello che sapeva.</div>
+      <div class="quote">Il SFT è un successo. La curatela, a questo budget, non è dimostrata. Il modello impara il compito, dimentica parte di quello che sapeva e non diventa un instruction follower generale.</div>
 
       <div class="grid-2">
         <div class="card">
           <span class="badge ok">Solido</span>
           <h3 style="margin-top:10px">Cosa possiamo difendere</h3>
           <ul class="checklist">
-            <li>Il SFT cambia radicalmente il comportamento: da 2% a 27% su ALFA.</li>
-            <li>Il miglioramento è enorme rispetto al rumore, anche con un solo seed.</li>
+            <li>Il SFT cambia radicalmente il comportamento: da 2% a 27% su ALFA al seed 1337, 25.2% di media sui cinque seed.</li>
+            <li>Il miglioramento è enorme rispetto al rumore ed è stabile su cinque seed.</li>
             <li>Il controllo è una baseline forte: non è un avversario debole.</li>
             <li>Il forgetting è reale e misurabile.</li>
-            <li>Il remote è allineato e il lavoro non è andato perso.</li>
+            <li>Il remote è allineato, l’archivio è pushato e il lavoro non è andato perso.</li>
           </ul>
         </div>
         <div class="card">
           <span class="badge warn">Fragile</span>
           <h3 style="margin-top:10px">Cosa non possiamo difendere</h3>
           <ul class="crosslist">
-            <li>“La curatela è meglio” — non c’è evidenza.</li>
+            <li>“La curatela è meglio” — non c’è evidenza; la replica a 5 seed dà +1.25 pp con IC che include zero.</li>
             <li>“La curatela fa male” — non c’è nemmeno questa evidenza.</li>
-            <li>“Il giudice è calibrato sull’uomo” — mancano le etichette.</li>
+            <li>“Il giudice è una verità umana” — l’accordo è solo moderato (κ 0.54–0.55) e il giudice sovrastima il curato.</li>
+            <li>“Il modello segue istruzioni generali” — IFEval è sotto il floor echo.</li>
             <li>“Il risultato vale per altri domini” — un solo dominio, un solo turno.</li>
-            <li>“È stabile su altri seed” — un solo seed.</li>
           </ul>
         </div>
       </div>
@@ -1184,19 +1275,20 @@ du -ah . | sort -hr | head -n 20</code></pre>
         <table>
           <thead><tr><th>Se succede questo</th><th>Allora</th></tr></thead>
           <tbody>
-            <tr><td>Le etichette umane danno al curato +5 pp con CI che esclude zero</td><td>La curatela ha un vantaggio reale che i giudici automatici non vedono.</td></tr>
-            <tr><td>Le etichette danno al controllo +5 pp</td><td>Il pareggio è un artefatto dei giudici; il controllo è migliore.</td></tr>
-            <tr><td>I seed 1338/1339 confermano 80 vs 79</td><td>Il pareggio è stabile, ma resta non equivalenza.</td></tr>
-            <tr><td>I seed danno al curato +6 pp</td><td>Il risultato principale era rumore.</td></tr>
+            <tr><td>Una calibrazione umana più grande dà al curato +5 pp con CI che esclude zero</td><td>La curatela ha un vantaggio reale che i giudici automatici non vedono.</td></tr>
+            <tr><td>La replica a 5 seed desse al curato +6 pp</td><td>Il risultato principale era rumore; oggi l’IC esclude un vantaggio oltre ~4.3 pp.</td></tr>
+            <tr><td>Più seed sulle braccia fattoriali confermano l’interazione</td><td>Il meccanismo qualità × cap è stabile, non solo un artefatto del seed 1337.</td></tr>
             <tr><td>L’ablazione mostra che un solo filtro spiega tutto</td><td>La curatela è un effetto di un componente, non un bundle.</td></tr>
             <tr><td>La decontaminazione semantica trova leakage</td><td>Le stime sono ottimistiche e vanno corrette.</td></tr>
+            <tr><td>Un selettore appreso recupera parte dell’oracle union</td><td>La complementarità diventa un metodo deployabile, non solo un tetto teorico.</td></tr>
+            <tr><td>IFEval sale sopra il floor echo</td><td>Il modello ha imparato anche a seguire istruzioni generali, non solo a produrre Bash.</td></tr>
           </tbody>
         </table>
       </div>
 
       <div class="callout good">
         <span class="label">La frase per un revisore</span>
-        <p>“A parità di 489.884 token di risposta, il SFT porta l’accuratezza funzionale ALFA dal 2.0% al 27.0%. La curatela non batte un campione casuale dello stesso pool pulito (80 vs 79, p = 1.000). Il costo è un forgetting misurabile (L2 CE +33%). Il risultato è negativo per l’ipotesi della curatela, ma solido per il SFT.”</p>
+        <p>“A parità di 489.884 token di risposta, il SFT porta l’accuratezza funzionale ALFA dal 2.0% al 27.0% al seed 1337 e a una media del 25.2% su cinque seed. La curatela non batte un campione casuale dello stesso pool pulito: 80 vs 79 (p = 1.000) e +1.25 pp [−1.82, +4.32] sulla replica a cinque seed. Il costo è un forgetting misurabile (L2 CE +30–34%). IFEval mostra che il modello resta uno specialista NL→Bash, non un instruction follower generale. Il risultato è negativo per l’ipotesi della curatela, ma solido per il SFT.”</p>
       </div>
     </section>
 
@@ -1233,7 +1325,7 @@ du -ah . | sort -hr | head -n 20</code></pre>
         <div class="tl"><time>La verifica</time><b>Confrontare gli alberi, non i messaggi</b><p>I 24 commit locali corrispondevano 1:1 a 24 commit remoti con alberi identici. La storia era stata riscritta, non cancellata. Il remoto era un soprainsieme stretto del locale.</p></div>
         <div class="tl"><time>La causa</time><b>Un trailer rimosso</b><p>Il 27 novembre 2026 un trailer di attribuzione è stato rimosso da un messaggio. Poiché il messaggio fa parte dell’hash, sono cambiati 25 hash a valle. I file no.</p></div>
         <div class="tl"><time>La sicurezza</time><b>Backup prima di toccare</b><p>Creato il branch <code>backup/local-main-2026-12-02</code> su <code>d0cb1b6</code>, poi <code>git reset --hard origin/main</code>. Nessun <code>git clean</code>, nessuna perdita.</p></div>
-        <div class="tl"><time>Oggi</time><b>HEAD remoto bda2465</b><p>Dopo l’audit sono arrivati 7 commit: archivio, report aggiornato, campione di calibrazione, curve. Il branch locale contiene i due commit di aggiornamento (report e guida), non ancora pushati.</p></div>
+        <div class="tl"><time>Oggi</time><b>HEAD dei risultati da19298</b><p>Dopo l’audit sono arrivati il report proxy, la calibrazione completa, la replica a cinque seed, IFEval e l’archivio <code>seeds_ifeval.tgz</code>. Il branch locale è allineato e l’archivio e la guida HTML sono stati pushati; il report include i risultati dei seed e di IFEval.</p></div>
       </div>
 
       <div class="callout warn">
@@ -1241,21 +1333,21 @@ du -ah . | sort -hr | head -n 20</code></pre>
         <p>Un merge avrebbe creato un commit con due genitori e avrebbe mescolato due storie parallele. Qui non c’era contenuto da mescolare: il remoto aveva già tutto, con hash diversi. Riallineare il branch era la scelta corretta. Non lo sarebbe stata se il remoto avesse cancellato file locali.</p>
       </div>
 
-      <h3>I 7 commit nuovi</h3>
+      <h3>Le tappe recenti</h3>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Hash</th><th>Data</th><th>Cosa aggiunge</th></tr></thead>
+          <thead><tr><th>Periodo</th><th>Cosa è arrivato</th><th>Perché conta</th></tr></thead>
           <tbody>
-            <tr><td><code>0e98b65</code></td><td>27 nov</td><td>Audit di decontaminazione sugli split finali; provenienza few-shot.</td></tr>
-            <tr><td><code>5aaa250</code></td><td>29 nov</td><td><code>chat_infer.py</code> e 5 test; <code>max_new_tokens=None</code>.</td></tr>
-            <tr><td><code>353bcfd</code></td><td>29 nov</td><td>Proposal retroattivo e mappa vecchi→nuovi hash.</td></tr>
-            <tr><td><code>a77cc44</code></td><td>29 nov</td><td>Rubrica e strumento di calibrazione umana; 73/73 test.</td></tr>
-            <tr><td><code>d09f99f</code></td><td>3 dic</td><td>Archivio <code>eval_for_simone.tgz</code> e report pre-proxy.</td></tr>
-            <tr><td><code>25f45b4</code></td><td>3 dic</td><td>Report aggiornato coi risultati proxy e la validazione Linux.</td></tr>
-            <tr><td><code>bda2465</code></td><td>4 dic</td><td>Campione di calibrazione, curve dei due bracci, ledger 63–71.</td></tr>
+            <tr><td>27 nov</td><td>Audit di decontaminazione sugli split finali; provenienza few-shot.</td><td>Rende difendibile il confine train/test.</td></tr>
+            <tr><td>29 nov</td><td><code>chat_infer.py</code>, proposal retroattivo, rubrica e strumento di calibrazione umana.</td><td>Riproducibilità dell’inferenza e base per la valutazione umana.</td></tr>
+            <tr><td>3 dic</td><td>Archivio proxy, report aggiornato, validazione Linux del giudice e curve.</td><td>Il giudice embed diventa primario e verificato.</td></tr>
+            <tr><td>4 dic</td><td>Campione di calibrazione stratificato e curve dei due bracci.</td><td>Il campione è congelato prima delle etichette.</td></tr>
+            <tr><td>7 dic</td><td>Calibrazione completa: due annotatori, adjudicazione, analisi; test 88/88.</td><td>I giudici sono misurati contro l’umano, non solo contro il gold.</td></tr>
+            <tr><td>8 dic</td><td>Replica a cinque seed, IFEval, archivio <code>seeds_ifeval.tgz</code>, guida HTML; report con scoring IFEval deterministico; read-through che documenta la deviazione dei kernel di training.</td><td>La conclusione sul pareggio diventa robusta e il limite “instruction following” è misurato.</td></tr>
           </tbody>
         </table>
       </div>
+      <p class="table-note">HEAD dei risultati: <code>da19298</code>. L’archivio <code>seeds_ifeval.tgz</code> (SHA256 <code>6a5c4514…13d9</code>, 3.8 MB, nessun <code>.pt</code>) è nel repository; la guida HTML è in questo file.</p>
 
       <h3>Cosa ho verificato</h3>
       <div class="grid-2">
@@ -1272,7 +1364,8 @@ du -ah . | sort -hr | head -n 20</code></pre>
             <li>I riferimenti congelati (tokenizer, validation, manifest) sono presenti e verificati.</li>
             <li>Il checkpoint 50B è presente e con hash corretto; il 3B è assente ma opzionale.</li>
             <li><code>check_starter.py</code> e <code>verify_artifacts.py</code> passano.</li>
-            <li>Le suite: 74/74 e 113/113, con gli skip dichiarati.</li>
+            <li>Suite eval: 88/88 test OK, 0 skip con <code>NL2BASH_ROOT</code> e <code>MINIPLE_NL2BASH_DATA</code>; test dati 25/25; test SFT 40 con 1 skip.</li>
+            <li><code>seeds_ifeval.tgz</code>: 3.8 MB, nessun <code>.pt</code>, SHA256 <code>6a5c4514…13d9</code>; il blob remoto ha lo stesso hash.</li>
           </ul>
         </div>
       </div>
@@ -1291,14 +1384,17 @@ du -ah . | sort -hr | head -n 20</code></pre>
         <table>
           <thead><tr><th>Voce</th><th>Stato</th><th>Perché conta</th></tr></thead>
           <tbody>
-            <tr><td>Etichette umane</td><td><span class="badge warn">in corso</span></td><td>100 unità cieche estratte; manca il set completo. Senza, non sappiamo quanto i giudici siano d’accordo con una persona.</td></tr>
-            <tr><td>Upload dei checkpoint</td><td><span class="badge no">aperto</span></td><td>I quattro <code>best_dev.pt</code> vanno sullo spazio artefatti del corso; non su Git.</td></tr>
+            <tr><td>Calibrazione umana</td><td><span class="badge ok">fatta</span></td><td>100 unità cieche, due annotatori, adjudicazione. Accordo moderato: κ 0.54 embed, 0.55 TF-IDF. Il giudice non è una verità umana, ma ora sappiamo quanto lo è.</td></tr>
+            <tr><td>Upload dei checkpoint</td><td><span class="badge no">aperto</span></td><td>I <code>best_dev.pt</code> (inclusi gli 8 della replica) vanno sullo spazio artefatti del corso; non su Git.</td></tr>
             <tr><td>Metadati incoerenti</td><td><span class="badge no">aperto</span></td><td>“100% NL2SH-ALFA train” è sbagliato; best step 800 vs 801; wall cap 595.01 vs 575.5. Sono errori di documentazione.</td></tr>
-            <tr><td>Seed 1338/1339</td><td><span class="badge warn">futuro</span></td><td>Un solo seed. Non sappiamo quanto il pareggio sia stabile.</td></tr>
+            <tr><td>Replica a cinque seed</td><td><span class="badge ok">fatta</span></td><td>Curato 25.20% vs controllo 23.95%; +1.25 pp [−1.82, +4.32]. Il pareggio è stabile, ma resta non equivalenza.</td></tr>
+            <tr><td>Kernel della replica</td><td><span class="badge warn">deviazione</span></td><td>I seed 1338–1341 hanno usato FlashAttention + Liger; il 1337 SDPA + chunked CE. La sensibilità sui quattro seed nuovi dà +1.42 pp [−2.18, +5.01]; la conclusione non cambia.</td></tr>
+            <tr><td>Seed sulle braccia fattoriali</td><td><span class="badge warn">futuro</span></td><td>Il fattoriale resta a un seed; l’interazione è interessante ma non replicata.</td></tr>
             <tr><td>Ablazione dei filtri</td><td><span class="badge warn">futuro</span></td><td>Il curato cambia quattro cose insieme; non sappiamo quale conta.</td></tr>
             <tr><td>Decontaminazione semantica</td><td><span class="badge warn">futuro</span></td><td>La nostra è lessicale; parafrasi semantiche possono sfuggire.</td></tr>
             <tr><td>Contaminazione del base</td><td><span class="badge no">ignoto</span></td><td>Non sappiamo se il 50B ha visto ALFA o NL2Bash nel pretraining.</td></tr>
             <tr><td>Non-determinismo BF16</td><td><span class="badge warn">noto</span></td><td>44/300 predizioni cambiano tra run identici; le metriche aggregate restano stabili.</td></tr>
+            <tr><td>Instruction following generale</td><td><span class="badge no">limite misurato</span></td><td>IFEval: 13.0–13.5% prompt strict, sotto il floor echo 24.95%. Non è un bug della pipeline: è ciò che il SFT ha insegnato.</td></tr>
           </tbody>
         </table>
       </div>
@@ -1321,7 +1417,8 @@ du -ah . | sort -hr | head -n 20</code></pre>
             <li>Presentare il pareggio come “equivalenza dimostrata”.</li>
             <li>Presentare l’oracle union come un metodo.</li>
             <li>Nascondere il forgetting.</li>
-            <li>Dire che il giudice è calibrato sull’uomo.</li>
+            <li>Dire che il giudice è una verità umana: l’accordo è solo moderato.</li>
+            <li>Dire che il modello segue istruzioni generali: IFEval è sotto il floor echo.</li>
             <li>Cambiare la metrica primaria dopo aver visto i risultati.</li>
           </ul>
         </div>
@@ -1329,7 +1426,7 @@ du -ah . | sort -hr | head -n 20</code></pre>
 
       <div class="callout good">
         <span class="label">La priorità vera</span>
-        <p>Prima della sottomissione: <strong>etichette umane</strong>, <strong>upload dei checkpoint</strong>, <strong>correzione dei metadati</strong>. Le tre cose non richiedono GPU. Il resto è ricerca futura, non un blocco.</p>
+        <p>Prima della sottomissione: <strong>upload dei checkpoint</strong> e <strong>correzione dei metadati</strong>. La calibrazione umana e la replica a cinque seed sono fatte; IFEval è misurato e dichiarato come limite. Il resto è ricerca futura, non un blocco.</p>
       </div>
     </section>
 
@@ -1353,7 +1450,9 @@ python scripts/prepare_nl2bash_data.py build \
 python scripts/verify_nl2bash_splits.py \
   --dir data/nl2bash/processed
 
-# Test
+# Test (servono checkout NL2Bash e split finali)
+MINIPLE_NL2BASH_DATA="$PWD/data/nl2bash/processed" \
+NL2BASH_ROOT="$PWD/../nl2bash_ext" \
 python3 -m unittest discover -s eval_nl2bash/tests -v
 python3 -m unittest discover -s tests -v
 python3 scripts/check_starter.py
@@ -1378,20 +1477,54 @@ python3 scripts/verify_artifacts.py --checkpoints none</code></pre>
   --seed 1337</code></pre>
       </div>
 
+      <h3>Replica a cinque seed</h3>
+      <div class="code">
+        <button class="copy" type="button">copia</button>
+        <pre><code># Un'epoca, stesso split e stessi iperparametri del 1337; MAX_STEPS=0 = un'epoca
+for SEED in 1338 1339 1340 1341; do
+  for ARM in curated control; do
+    if [ "$ARM" = curated ]; then SPLIT=train_curated; else SPLIT=train_control_matched; fi
+    GPU_ID=0 OUT_DIR=runs/sft_${ARM}_s${SEED} \
+      TRAIN_SPLIT=$SPLIT EVAL_SPLIT=dev SEED=$SEED MAX_STEPS=0 \
+      bash scripts/train_sft.sh
+  done
+done
+
+sha256sum runs/sft_*_s13*/best_dev.pt | tee runs/seed_checkpoints_sha256.txt</code></pre>
+      </div>
+
       <h3>Valutazione</h3>
       <div class="code">
         <button class="copy" type="button">copia</button>
-        <pre><code>bash eval_nl2bash/run_all.sh \
+        <pre><code># Il proxy troncante deve essere attivo su localhost:11434
+MINIPLE_NL2BASH_DATA="$PWD/data/nl2bash/processed" \
+NL2BASH_ROOT="$PWD/../nl2bash_ext" \
+bash eval_nl2bash/run_all.sh \
   sft runs/sft_curated/best_dev.pt \
   runs/eval_nl2bash/curated \
-  data/nl2bash/raw \
-  data/nl2bash/processed</code></pre>
+  "$PWD/../nl2bash_ext" \
+  "$PWD/data/nl2bash/processed"</code></pre>
       </div>
+
+      <h3>IFEval</h3>
+      <div class="code">
+        <button class="copy" type="button">copia</button>
+        <pre><code>python -m eval_nl2bash.ifeval_eval generate \
+  --checkpoint runs/sft_curated/best_dev.pt \
+  --model-kind sft \
+  --out runs/eval_nl2bash/curated/ifeval/responses.jsonl
+
+python -m eval_nl2bash.ifeval_eval score \
+  --responses runs/eval_nl2bash/curated/ifeval/responses.jsonl \
+  --out runs/eval_nl2bash/curated/ifeval/summary.json</code></pre>
+      </div>
+      <p class="table-note">Per il modello base usare <code>--model-kind base</code> e il checkpoint 50B. Per la replica, ripetere su tutti e otto i checkpoint; il report usa il re-score deterministico di <code>score_rows</code>.</p>
 
       <h3>Calibrazione umana</h3>
       <div class="code">
         <button class="copy" type="button">copia</button>
-        <pre><code># Il campione è già estratto; --force solo se vuoi rifarlo
+        <pre><code># Campione, etichette e adjudicazione sono già in eval_nl2bash/results/calibration;
+# questi comandi mostrano come sono stati prodotti.
 python -m eval_nl2bash.human_calibration sample \
   --run curated=runs/eval_nl2bash/curated \
   --run control=runs/eval_nl2bash/control \
@@ -1441,19 +1574,29 @@ pdflatex -interaction=nonstopmode -halt-on-error status_report.tex</code></pre>
         </details>
         <details class="gloss">
           <summary>Il modello ha imparato o ha memorizzato?</summary>
-          <div class="body"><p>Ha imparato un comportamento: il salto da 2% a 27% è troppo grande per essere solo memoria, e la decontaminazione rimuove le corrispondenze esatte e vicine. Però la decontaminazione è lessicale, non semantica, e non sappiamo se il 50B ha visto questi benchmark nel pretraining. Quindi: “ha imparato” è la spiegazione più plausibile, non una certezza assoluta.</p></div>
+          <div class="body"><p>Ha imparato un comportamento: il salto da 2% a una media del 25.2% su cinque seed è troppo grande per essere solo memoria, e la decontaminazione rimuove le corrispondenze esatte e vicine. Però la decontaminazione è lessicale, non semantica, e non sappiamo se il 50B ha visto questi benchmark nel pretraining. Quindi: “ha imparato” è la spiegazione più plausibile, non una certezza assoluta.</p></div>
         </details>
         <details class="gloss">
-          <summary>Perché non possiamo dire che il giudice è calibrato sull’uomo?</summary>
-          <div class="body"><p>Perché la calibrazione oracle misura solo se il giudice distingue gold, alternative valide e comandi ruotati. Non misura l’accordo con una persona. Il campione di 100 unità è pronto, ma le etichette non sono complete. Fino ad allora, l’accordo giudice–umano è sconosciuto.</p></div>
+          <summary>Perché non possiamo dire che il giudice è “calibrato sull’uomo”?</summary>
+          <div class="body"><p>Perché ora lo abbiamo misurato, e l’accordo è solo moderato: κ 0.54 per embed, 0.55 per TF-IDF su 100 unità cieche. La precisione di embed è 58%: quando dice “giusto”, spesso è ottimista. La stima umana dà 19.1% al curato e 28.3% al controllo, mentre il giudice embed dà 27.0% e 26.4%: il giudice sovrastima il curato. Le accuratezze embed/TF-IDF sono punteggi del giudice, non verità funzionale umana.</p></div>
+        </details>
+
+        <details class="gloss">
+          <summary>Perché cinque seed?</summary>
+          <div class="body"><p>Perché un solo seed non distingue un effetto reale dalla fortuna di quella specifica estrazione. La replica è stata pre-registrata prima di addestrare i nuovi checkpoint: stessi split, stessi iperparametri, seed 1338–1341. Il risultato è +1.25 pp [−1.82, +4.32]: il pareggio è stabile, ma non è una prova di equivalenza.</p></div>
+        </details>
+
+        <details class="gloss">
+          <summary>IFEval: il modello ha imparato a seguire istruzioni generali?</summary>
+          <div class="body"><p>No. Su 541 prompt IFEval, il curato sta al 13.01% e il controllo al 13.31% prompt strict, il base al 13.49%. Il floor echo — ripetere il prompt — è al 24.95%. Gli SFT rispondono quasi sempre con una sola riga di comando Bash, perché è l’unico comportamento che hanno visto. Sono specialisti NL→Bash, non instruction follower generali.</p></div>
         </details>
         <details class="gloss">
           <summary>Cosa significa p = 1.000?</summary>
           <div class="body"><p>Che i dati non mostrano una differenza sistematica tra curato e controllo. Non significa che i due metodi siano identici: con 300 task non possiamo escludere un effetto piccolo. È un’assenza di evidenza, non una prova di equivalenza.</p></div>
         </details>
         <details class="gloss">
-          <summary>Perché 2.6 GPU-hour sembrano poche?</summary>
-          <div class="body"><p>Perché il modello è piccolo (146M parametri), il SFT è breve (circa 489.884 token di risposta) e la GPU è una 3090. Il numero non include il rerun proxy del 3 dicembre né le attese di Docker/Ollama. Non è un benchmark di velocità: è un ordine di grandezza.</p></div>
+          <summary>Perché ≈4.2 GPU-hour sembrano poche?</summary>
+          <div class="body"><p>Perché il modello è piccolo (146M parametri), il SFT è breve (circa 489.884 token di risposta) e la GPU è una 3090. Il numero somma il progetto principale e la replica a cinque seed/IFEval (0.782 h di training + 0.782 h di generazione IFEval), ma non include la valutazione completa degli 8 nuovi checkpoint, che non è stata registrata. Non è un benchmark di velocità: è un ordine di grandezza.</p></div>
         </details>
         <details class="gloss">
           <summary>Perché il target CE 3.008 non è raggiunto?</summary>
@@ -1461,21 +1604,22 @@ pdflatex -interaction=nonstopmode -halt-on-error status_report.tex</code></pre>
         </details>
         <details class="gloss">
           <summary>Il remote è a posto?</summary>
-          <div class="body"><p>Sì. I 24 commit locali avevano alberi identici ai remoti; il backup esiste; il branch è riallineato; HEAD è <code>bda2465</code>. Restano aperti l’upload dei checkpoint e le etichette umane, non la sincronizzazione del codice.</p></div>
+          <div class="body"><p>Sì. I 24 commit locali avevano alberi identici ai remoti; il backup esiste; il branch è riallineato; l’HEAD dei risultati è <code>da19298</code>. L’archivio <code>seeds_ifeval.tgz</code> e la guida HTML sono pushati; il report include seed e IFEval. Restano aperti l’upload dei checkpoint e la correzione dei metadati, non la sincronizzazione del codice.</p></div>
         </details>
       </div>
     </section>
 
     <footer class="footer">
       <div class="footer-links">
-        <a href="status_report.pdf">Report completo (PDF, 67 pagine)</a>
+        <a href="status_report.pdf">Report di stato (PDF, versione precedente)</a>
         <a href="../sft/report.md">Report scientifico IEEE</a>
         <a href="../sft/experiment-ledger.md">Ledger esperimenti</a>
         <a href="../sft/factorial/README.md">Fattoriale</a>
+        <a href="../../seeds_ifeval.tgz">Archivio seed + IFEval</a>
         <a href="../../eval_nl2bash/README.md">Pipeline di valutazione</a>
         <a href="../../eval_nl2bash/LEDGER.md">Ledger eval</a>
       </div>
-      <p><strong>MiniPLE Challenge 2026 — Track E.</strong> Guida divulgativa aggiornata al 7 dicembre 2026, HEAD remoto <code>bda2465</code>. I numeri sono misurati e registrati; le stime sono etichettate come tali. Il documento non sostituisce il report scientifico: lo accompagna.</p>
+      <p><strong>MiniPLE Challenge 2026 — Track E.</strong> Guida divulgativa aggiornata all’8 dicembre 2026, HEAD dei risultati <code>da19298</code>. I numeri sono misurati e registrati; le stime sono etichettate come tali. Il documento non sostituisce il report scientifico: lo accompagna.</p>
       <p class="small">Realizzata come pagina HTML statica, senza dipendenze esterne, font remoti o tracker. Può essere aperta offline, stampata o salvata come PDF dal browser.</p>
     </footer>
   </main>
