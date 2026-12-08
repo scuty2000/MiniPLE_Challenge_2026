@@ -303,8 +303,10 @@ python -m eval_nl2bash.seed_summary --run curated:1337=<dir> --run curated:1338=
 
 **Results (2026-12-08).** On `embed`, curated is 25.20% and control is 23.95% (means of five seeds).
 The difference is +1.25 pp, Welch 95% CI [−1.82, +4.32], so the arms are not distinguishable.
-The raw outputs are in `seeds_ifeval.tgz` at the repository root. See report Section VII-H and
-LEDGER entries 98–104.
+The four new seeds trained with FlashAttention + Liger, while seed 1337 used SDPA + chunked CE. This
+is a deviation from the frozen plan; the result is the same on the four new seeds alone (LEDGER
+entry 105). The raw outputs are in `seeds_ifeval.tgz` at the repository root. See report Section VII-H and
+LEDGER entries 98–105.
 
 ## Phase 5: classic metrics
 
