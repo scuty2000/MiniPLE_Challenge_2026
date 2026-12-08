@@ -1,0 +1,32 @@
+{
+  "a": "eval_nl2bash/curated/ifeval/responses.jsonl",
+  "b": "eval_nl2bash/base/ifeval/responses.jsonl",
+  "prompt_level_strict": {
+    "a_correct": 58,
+    "b_correct": 73,
+    "a_only": 42,
+    "b_only": 57,
+    "p": 0.15906965188123784
+  },
+  "inst_level_strict_diff": {
+    "estimate": -0.014388489208633094,
+    "ci95": [
+      -0.05143540669856459,
+      0.023170731707317073
+    ]
+  },
+  "prompt_level_loose": {
+    "a_correct": 58,
+    "b_correct": 76,
+    "a_only": 39,
+    "b_only": 57,
+    "p": 0.08219306855694322
+  },
+  "inst_level_loose_diff": {
+    "estimate": -0.017985611510791366,
+    "ci95": [
+      -0.054878048780487805,
+      0.018979833926453145
+    ]
+  }
+}

@@ -101,10 +101,23 @@ def generate_responses(docs: list[dict], kind: str, tok, tmpl, generate: Callabl
 # ------------------------------------------------------------------ scoring
 
 def score_rows(docs: list[dict], responses: dict[int, str]) -> list[dict]:
+    """Score with the harness's process_results, made deterministic.
+
+    The harness is not deterministic on its own. `langdetect`, used by the language and case
+    instructions, is random unless DetectorFactory.seed is set. Some instruction builders also
+    draw a random parameter when the document's value is invalid; letter_frequency does this
+    for a non-ASCII letter. Both RNGs are therefore seeded: langdetect once, and Python's
+    `random` per document from its key. The checking rules are unchanged (LEDGER entry 98).
+    """
+    import random
+
+    import langdetect
     from lm_eval.tasks.ifeval import utils as ifeval_utils
 
+    langdetect.DetectorFactory.seed = 0
     out = []
     for d in docs:
+        random.seed(d["key"])
         r = ifeval_utils.process_results(d, [responses[d["key"]]])
         out.append({"key": d["key"], "instruction_id_list": d["instruction_id_list"], **r})
     return out

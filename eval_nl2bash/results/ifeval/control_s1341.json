@@ -1,0 +1,82 @@
+{
+  "source": "responses.jsonl",
+  "dataset_revision": "966cd89545d6b6acfd7638bc708b98261ca58e84",
+  "docs_sha256": "447e22cdd16d823363cca1e4a71f86e8ffe173f299a12254b6fcbd32bc7f9b07",
+  "limit": null,
+  "n_prompts": 541,
+  "n_instructions": 834,
+  "prompt_level_strict": {
+    "n": 541,
+    "correct": 70,
+    "accuracy": 0.12939001848428835,
+    "ci95": [
+      0.10166358595194085,
+      0.15711645101663585
+    ]
+  },
+  "inst_level_strict": {
+    "n": 834,
+    "correct": 203,
+    "accuracy": 0.2434052757793765,
+    "ci95": [
+      0.21552723059096177,
+      0.2712456344586729
+    ]
+  },
+  "prompt_level_loose": {
+    "n": 541,
+    "correct": 70,
+    "accuracy": 0.12939001848428835,
+    "ci95": [
+      0.10166358595194085,
+      0.15711645101663585
+    ]
+  },
+  "inst_level_loose": {
+    "n": 834,
+    "correct": 203,
+    "accuracy": 0.2434052757793765,
+    "ci95": [
+      0.21552723059096177,
+      0.2712456344586729
+    ]
+  },
+  "inst_level_strict_by_category": {
+    "change_case": {
+      "n": 89,
+      "correct": 16
+    },
+    "combination": {
+      "n": 65,
+      "correct": 0
+    },
+    "detectable_content": {
+      "n": 53,
+      "correct": 14
+    },
+    "detectable_format": {
+      "n": 157,
+      "correct": 6
+    },
+    "keywords": {
+      "n": 163,
+      "correct": 58
+    },
+    "language": {
+      "n": 31,
+      "correct": 0
+    },
+    "length_constraints": {
+      "n": 143,
+      "correct": 45
+    },
+    "punctuation": {
+      "n": 66,
+      "correct": 57
+    },
+    "startend": {
+      "n": 67,
+      "correct": 7
+    }
+  }
+}

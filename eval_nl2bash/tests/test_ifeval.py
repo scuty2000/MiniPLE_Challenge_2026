@@ -114,6 +114,18 @@ class HarnessScoring(unittest.TestCase):
         empty = ifeval_eval.score_rows(DOCS, {1: "", 2: ""})
         self.assertFalse(any(r["prompt_level_loose_acc"] for r in empty))
 
+    def test_scoring_is_deterministic(self):
+        # langdetect-based instructions vary between calls unless seeded (LEDGER entry 98).
+        docs = [{"key": k, "instruction_id_list": ["change_case:english_lowercase", "language:response_language"],
+                 "kwargs": [{}, {"language": "en"}], "prompt": "p"} for k in range(30)]
+        # Short shell commands whose detected language changes between unseeded calls.
+        texts = ['curl -s https://example.com/ -I "$(shuf -i 1-1000 -n 1)"',
+                 "trip -l 300 -o path/to/file.json",
+                 'read -n 2 -t "$(date +%s) + "$(shuf -i 1-10000 -n 1)"'] * 10
+        resp = {d["key"]: t for d, t in zip(docs, texts)}
+        runs = [ifeval_eval.score_rows(docs, resp) for _ in range(5)]
+        self.assertTrue(all(r == runs[0] for r in runs))
+
 
 @unittest.skipUnless(torch is not None and _template_available(), "torch or template not available")
 class CliTinyModel(unittest.TestCase):

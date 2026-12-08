@@ -65,7 +65,7 @@ pool against all held-out sets with this branch's stricter matcher (char 3-gram 
 | 5 classic metrics | done | pass, with the real bashlint | **done** by feature/sft on Linux |
 | 6 retention + report | done | pass | **done** by feature/sft; see `docs/sft/report.md` |
 
-All 87 tests pass with the real template, the final splits and the real bashlint; none are
+All 88 tests pass with the real template, the final splits and the real bashlint; none are
 skipped (2026-12-07). The run sets `NL2BASH_ROOT` to the checkout made by `fetch_nl2bash.sh`
 and `MINIPLE_NL2BASH_DATA` to the processed splits. Without these two variables, the 3 tests
 that need them are skipped.
@@ -279,8 +279,15 @@ python -m eval_nl2bash.ifeval_eval compare --a <dirA>/ifeval/responses.jsonl --b
 ```
 
 Generation needs CUDA (KVGenerator, BF16); `--limit` allows a CPU/MPS smoke test only.
-Read every number against the trivial floors in `results/ifeval/`: an empty answer scores 0,
-an echo of the prompt scores 24.77% prompt-level strict and 35.97% instruction-level strict.
+Read every number against the trivial floors in `results/ifeval/`. An empty answer scores 0.
+An echo of the prompt scores 24.95% prompt-level strict and 36.09% instruction-level strict.
+
+Scoring is deterministic: `score_rows` seeds `langdetect` and Python's `random` (per document),
+which the harness leaves unseeded (LEDGER entry 98).
+
+**Results (2026-12-08).** Eleven checkpoints were scored, in `results/ifeval/`. Base: 13.49%
+prompt-level strict. Curated: 13.01%, and control: 13.31%, both means of five seeds. All are below
+the echo floor. See report Section VII-I.
 
 ## Seed replication
 
@@ -293,6 +300,11 @@ two-level (task and seed) bootstrap:
 python -m eval_nl2bash.seed_summary --run curated:1337=<dir> --run curated:1338=<dir> ... \
     --run control:1337=<dir> ... --out docs/sft/eval/seed_summary.json
 ```
+
+**Results (2026-12-08).** On `embed`, curated is 25.20% and control is 23.95% (means of five seeds).
+The difference is +1.25 pp, Welch 95% CI [−1.82, +4.32], so the arms are not distinguishable.
+The raw outputs are in `seeds_ifeval.tgz` at the repository root. See report Section VII-H and
+LEDGER entries 98–104.
 
 ## Phase 5: classic metrics
 
