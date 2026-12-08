@@ -1,0 +1,1545 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Guida illustrata al Track E della MiniPLE Challenge: cosa abbiamo fatto, come funziona e perché i risultati sono questi.">
+<title>MiniPLE Track E — Guida illustrata</title>
+<style>
+  :root{
+    --bg:#f4f7fb;
+    --surface:#ffffff;
+    --surface-2:#edf2f8;
+    --ink:#10243a;
+    --muted:#586a7d;
+    --line:#d8e2ee;
+    --brand:#0b3a6b;
+    --brand-2:#0f6b78;
+    --blue:#1f4e79;
+    --green:#1f7a4d;
+    --amber:#a35a00;
+    --red:#a4001d;
+    --code-bg:#0d1728;
+    --code-ink:#e6edf7;
+    --shadow:0 14px 40px rgba(11,37,69,.08);
+    --radius:18px;
+    --max:1040px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth;scroll-padding-top:92px}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.68 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  body.dark{
+    --bg:#080f1b;--surface:#101a2b;--surface-2:#17243a;--ink:#e9eff8;--muted:#a7b6c9;
+    --line:#25364f;--brand:#a9cfff;--brand-2:#7dd3c7;--blue:#8ec5ff;--green:#7ee2a8;
+    --amber:#ffc46b;--red:#ff8fa3;--shadow:0 16px 44px rgba(0,0,0,.35);
+  }
+  ::selection{background:#b9e4ea;color:#0b2545}
+  a{color:var(--brand-2);text-decoration:none}
+  a:hover{text-decoration:underline}
+  h1,h2,h3{font-family:ui-serif,Georgia,"Times New Roman",serif;line-height:1.12;letter-spacing:-.025em}
+  h1{margin:0}
+  h2{font-size:clamp(1.65rem,3.2vw,2.35rem);margin:0 0 .55rem}
+  h3{font-size:1.18rem;margin:1.7rem 0 .45rem}
+  p{margin:.7rem 0}
+  ul,ol{margin:.55rem 0 .95rem;padding-left:1.35rem}
+  li{margin:.32rem 0}
+  strong{font-weight:750}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em;background:var(--surface-2);padding:.12em .36em;border-radius:6px}
+  pre code{background:none;padding:0;font-size:.86rem;line-height:1.55}
+  .skip{position:absolute;left:-999px;top:0;background:var(--surface);color:var(--ink);padding:12px 16px;z-index:999}
+  .skip:focus{left:12px;top:12px}
+  .progress{position:fixed;top:0;left:0;height:4px;width:0;background:linear-gradient(90deg,var(--brand),var(--brand-2));z-index:100;transition:width .1s linear}
+  .layout{display:grid;grid-template-columns:276px minmax(0,1fr);max-width:1420px;margin:0 auto}
+  .sidebar{
+    position:sticky;top:0;height:100vh;overflow:auto;padding:28px 20px 24px;
+    border-right:1px solid var(--line);background:color-mix(in srgb,var(--surface) 88%,transparent);
+    backdrop-filter:blur(10px);
+  }
+  .brand{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+  .brand-mark{
+    width:44px;height:44px;border-radius:13px;display:grid;place-items:center;flex:0 0 auto;
+    background:linear-gradient(135deg,var(--brand),var(--brand-2));color:#fff;font-weight:900;font-size:1.05rem;
+    box-shadow:0 8px 20px rgba(15,107,120,.25);
+  }
+  .brand-title{font-weight:850;font-size:.95rem;line-height:1.15}
+  .brand-sub{font-size:.74rem;color:var(--muted);margin-top:2px}
+  .nav{margin-top:24px;display:grid;gap:3px}
+  .nav a{
+    display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:10px;
+    color:var(--muted);font-size:.87rem;font-weight:650;border:1px solid transparent;
+  }
+  .nav a:hover{background:var(--surface-2);text-decoration:none;color:var(--ink)}
+  .nav a.active{background:var(--surface-2);color:var(--brand);border-color:var(--line)}
+  .nav .n{font-variant-numeric:tabular-nums;font-size:.72rem;opacity:.7;width:20px;text-align:right}
+  .sidebar-foot{margin-top:24px;padding-top:18px;border-top:1px solid var(--line);font-size:.76rem;color:var(--muted)}
+  .side-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .btn{
+    appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);
+    border-radius:10px;padding:8px 12px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;
+  }
+  .btn:hover{background:var(--surface-2)}
+  .btn.primary{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .topbar{display:none}
+  main{padding:0 48px 90px;max-width:calc(var(--max) + 96px);width:100%}
+  section{scroll-margin-top:92px;margin:0 0 58px}
+  .hero{
+    position:relative;overflow:hidden;margin:28px 0 34px;padding:clamp(28px,5vw,60px);
+    border-radius:30px;background:linear-gradient(135deg,#0a2545 0%,#123b63 54%,#0f6b78 100%);
+    color:#fff;box-shadow:0 26px 70px rgba(11,37,69,.28);
+  }
+  .hero:before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:
+      radial-gradient(circle at 12% 18%,rgba(125,211,199,.24),transparent 32%),
+      radial-gradient(circle at 92% 10%,rgba(169,207,255,.18),transparent 30%),
+      radial-gradient(circle at 70% 100%,rgba(255,255,255,.10),transparent 40%);
+  }
+  .hero:after{
+    content:"";position:absolute;right:-60px;bottom:-80px;width:320px;height:320px;border-radius:50%;
+    border:1px solid rgba(255,255,255,.14);box-shadow:0 0 0 38px rgba(255,255,255,.04),0 0 0 78px rgba(255,255,255,.03);
+  }
+  .hero>*{position:relative;z-index:1}
+  .eyebrow{font-size:.75rem;font-weight:850;letter-spacing:.14em;text-transform:uppercase;color:#b9e4ea;margin:0 0 12px}
+  .hero h1{font-size:clamp(2.35rem,5.4vw,4.4rem);max-width:15ch;margin:0 0 14px}
+  .hero .lede{font-size:clamp(1.02rem,1.8vw,1.28rem);line-height:1.55;color:#dcecff;max-width:66ch;margin:0}
+  .hero-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+  .chip{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);color:#eaf4ff;padding:6px 10px;border-radius:999px;font-size:.76rem;font-weight:700}
+  .hero-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:30px}
+  .metric{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.17);border-radius:14px;padding:13px 14px}
+  .metric b{display:block;font-size:1.35rem;line-height:1.1;font-family:ui-serif,Georgia,serif}
+  .metric span{display:block;font-size:.71rem;color:#cfe4ff;margin-top:4px;letter-spacing:.02em}
+  .section-head{display:flex;align-items:flex-start;gap:14px;margin:0 0 8px}
+  .num{
+    flex:0 0 auto;display:inline-grid;place-items:center;width:38px;height:38px;border-radius:12px;
+    background:var(--surface-2);border:1px solid var(--line);color:var(--brand);
+    font-family:ui-monospace,monospace;font-size:.8rem;font-weight:800;margin-top:3px;
+  }
+  .section-head p{margin:0;color:var(--muted);max-width:70ch}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow)}
+  .grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+  .grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .grid-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  .callout{border-left:5px solid var(--blue);background:var(--surface);border-radius:0 14px 14px 0;padding:16px 18px;margin:18px 0;box-shadow:var(--shadow)}
+  .callout.good{border-color:var(--green)}
+  .callout.warn{border-color:var(--amber)}
+  .callout.bad{border-color:var(--red)}
+  .callout p:first-child{margin-top:0}
+  .callout p:last-child{margin-bottom:0}
+  .label{display:block;font-size:.69rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+  .badge{display:inline-flex;align-items:center;gap:.35rem;font-size:.68rem;font-weight:850;letter-spacing:.05em;text-transform:uppercase;padding:.28rem .55rem;border-radius:999px;background:var(--surface-2);color:var(--muted);border:1px solid var(--line);white-space:nowrap}
+  .badge.ok{background:#e6f5eb;color:#175c37;border-color:#b7dfc5}
+  .badge.warn{background:#fff2df;color:#7a4300;border-color:#f0d3a8}
+  .badge.no{background:#fde9ed;color:#850018;border-color:#f2bcc7}
+  .badge.info{background:#e8f2ff;color:#123f6b;border-color:#bcd7f5}
+  body.dark .badge.ok{background:#12301f;color:#a9efc2;border-color:#285c3d}
+  body.dark .badge.warn{background:#35240d;color:#ffd79b;border-color:#60451d}
+  body.dark .badge.no{background:#35131b;color:#ffb3c2;border-color:#672833}
+  body.dark .badge.info{background:#122841;color:#b9dcff;border-color:#2b5178}
+  .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface);margin:14px 0;box-shadow:var(--shadow)}
+  table{width:100%;border-collapse:collapse;font-size:.92rem;min-width:620px}
+  th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{background:var(--surface-2);font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:850}
+  tr:last-child td{border-bottom:0}
+  td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  th,td{overflow-wrap:break-word}
+  table.arch{table-layout:fixed}
+  table.arch td.n{white-space:nowrap}
+  table.arch th:nth-child(1),table.arch td:nth-child(1){width:38%}
+  table.arch th:nth-child(2),table.arch td:nth-child(2){width:16%}
+  table.arch th:nth-child(3),table.arch td:nth-child(3){width:46%}
+  .table-note{font-size:.78rem;color:var(--muted);margin:-4px 0 16px}
+  .bars{display:grid;gap:11px;margin:16px 0 6px}
+  .bar-row{display:grid;grid-template-columns:116px minmax(0,1fr) 66px;align-items:center;gap:12px}
+  .bar-row .name{font-size:.84rem;font-weight:750;color:var(--ink)}
+  .track{height:15px;background:var(--surface-2);border-radius:999px;overflow:hidden;border:1px solid var(--line)}
+  .fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--brand),var(--brand-2));min-width:2px}
+  .fill.base{background:linear-gradient(90deg,#7b8794,#aeb8c4)}
+  .fill.alt{background:linear-gradient(90deg,#b26a00,#e0a33a)}
+  .bar-row .val{font-size:.82rem;font-weight:850;font-variant-numeric:tabular-nums;text-align:right}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.76rem;color:var(--muted);margin-top:8px}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:5px;vertical-align:-1px}
+  .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}
+  .kpi{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:15px;box-shadow:var(--shadow)}
+  .kpi b{display:block;font-family:ui-serif,Georgia,serif;font-size:1.55rem;line-height:1.1}
+  .kpi span{display:block;color:var(--muted);font-size:.75rem;margin-top:4px}
+  .pipeline{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap;margin:18px 0}
+  .pipe-step{flex:1 1 150px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:13px;box-shadow:var(--shadow)}
+  .pipe-step b{display:block;font-size:.83rem;margin-bottom:3px}
+  .pipe-step span{font-size:.74rem;color:var(--muted);line-height:1.4;display:block}
+  .pipe-arrow{display:grid;place-items:center;color:var(--muted);font-weight:900;padding:0 2px}
+  .tokens{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+  .tok{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.78rem;padding:7px 9px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2)}
+  .tok.prompt{opacity:.62;border-style:dashed}
+  .tok.answer{background:#e6f5eb;border-color:#a9d8b9;color:#134f2c;font-weight:750}
+  body.dark .tok.answer{background:#12301f;border-color:#2e6b45;color:#b9f6ca}
+  .maskline{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 14px}
+  .mask{font-family:ui-monospace,monospace;font-size:.68rem;color:var(--muted);width:38px;text-align:center}
+  .mask.on{color:var(--green);font-weight:900}
+  .timeline{position:relative;margin:18px 0;padding-left:26px}
+  .timeline:before{content:"";position:absolute;left:7px;top:4px;bottom:4px;width:2px;background:var(--line)}
+  .tl{position:relative;margin:0 0 18px}
+  .tl:before{content:"";position:absolute;left:-24px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--brand-2);box-shadow:0 0 0 4px var(--surface)}
+  .tl time{display:block;font-size:.72rem;color:var(--muted);font-weight:900;text-transform:uppercase;letter-spacing:.08em;margin-bottom:2px}
+  .tl b{display:block;font-size:.95rem}
+  .tl p{margin:.2rem 0 0;color:var(--muted);font-size:.88rem}
+  details.gloss{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+  details.gloss summary{cursor:pointer;padding:14px 16px;font-weight:800;font-size:.92rem;list-style:none;display:flex;justify-content:space-between;gap:10px;align-items:center}
+  details.gloss summary::-webkit-details-marker{display:none}
+  details.gloss summary:after{content:"+";font-family:ui-monospace,monospace;color:var(--brand-2);font-size:1.1rem;line-height:1}
+  details.gloss[open] summary:after{content:"−"}
+  details.gloss .body{padding:0 16px 15px;color:var(--muted);font-size:.88rem;line-height:1.55}
+  details.gloss .body p{margin:.3rem 0}
+  .code{position:relative;background:var(--code-bg);color:var(--code-ink);border-radius:14px;margin:14px 0;overflow:hidden;box-shadow:0 14px 30px rgba(0,0,0,.15)}
+  .code pre{margin:0;padding:16px;overflow:auto}
+  .code .copy{position:absolute;top:8px;right:8px;background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:5px 9px;font:inherit;font-size:.7rem;font-weight:800;cursor:pointer}
+  .code .copy:hover{background:rgba(255,255,255,.18)}
+  .quote{font-family:ui-serif,Georgia,serif;font-size:1.28rem;line-height:1.4;border-left:4px solid var(--brand-2);padding:6px 0 6px 18px;color:var(--ink);margin:22px 0}
+  .muted{color:var(--muted)}
+  .small{font-size:.84rem}
+  .center{text-align:center}
+  .mt0{margin-top:0}.mb0{margin-bottom:0}
+  .split{display:grid;grid-template-columns:1.15fr .85fr;gap:18px;align-items:start}
+  .sticky-note{position:sticky;top:22px}
+  .checklist{list-style:none;padding-left:0}
+  .checklist li{padding-left:26px;position:relative}
+  .checklist li:before{content:"✓";position:absolute;left:0;top:0;color:var(--green);font-weight:900}
+  .crosslist{list-style:none;padding-left:0}
+  .crosslist li{padding-left:26px;position:relative}
+  .crosslist li:before{content:"×";position:absolute;left:0;top:-1px;color:var(--red);font-weight:900;font-size:1.1rem}
+  #toTop{position:fixed;right:18px;bottom:18px;z-index:50;display:none;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);box-shadow:var(--shadow);cursor:pointer;font-size:1.1rem}
+  #toTop.show{display:block}
+  .footer{border-top:1px solid var(--line);margin-top:40px;padding:24px 0 10px;color:var(--muted);font-size:.82rem}
+  .footer a{font-weight:700}
+  .footer-links{display:flex;gap:14px;flex-wrap:wrap;margin:8px 0 14px}
+  .toc-note{font-size:.8rem;color:var(--muted);margin-top:14px}
+  @media (max-width:1060px){
+    .hero-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .grid-4,.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+  @media (max-width:900px){
+    .layout{display:block}
+    .sidebar{position:fixed;left:0;top:0;bottom:0;width:min(86vw,320px);z-index:80;transform:translateX(-104%);transition:transform .22s ease;height:100dvh;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+    .sidebar.open{transform:none}
+    .topbar{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:70;padding:10px 16px;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+    .topbar .brand-mark{width:34px;height:34px;border-radius:10px;font-size:.85rem}
+    .topbar .brand-title{font-size:.84rem}
+    .topbar .spacer{flex:1}
+    main{padding:0 18px 76px;max-width:100%}
+    .hero{margin:16px 0 26px;border-radius:22px}
+    .grid-2,.grid-3,.split{grid-template-columns:1fr}
+    .sticky-note{position:static}
+    .section-head{gap:10px}
+    .num{width:32px;height:32px;border-radius:10px;font-size:.72rem}
+    .bar-row{grid-template-columns:92px minmax(0,1fr) 58px;gap:8px}
+    .bar-row .name{font-size:.78rem}
+    html{scroll-padding-top:72px}
+  }
+  @media (max-width:560px){
+    .hero-grid,.grid-4,.kpis{grid-template-columns:1fr 1fr}
+    .hero h1{font-size:clamp(2rem,10vw,3rem)}
+    .metric b{font-size:1.15rem}
+    .hero{padding:24px 20px}
+    .card{padding:18px}
+    .table-wrap{border-radius:12px}
+    table{font-size:.84rem}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *{transition:none!important;animation:none!important}
+  }
+  @media print{
+    .sidebar,.topbar,.progress,#toTop,.code .copy{display:none!important}
+    .layout{display:block}
+    main{max-width:none;padding:0}
+    body{background:#fff;color:#000}
+    .hero{box-shadow:none;border-radius:0;background:#fff;color:#000;padding:0 0 18px;border-bottom:2px solid #000}
+    .hero .lede,.eyebrow,.metric span{color:#333}
+    .hero-meta,.hero-grid{display:none}
+    .card,.callout,.table-wrap,details.gloss{box-shadow:none;break-inside:avoid}
+    section{break-inside:avoid-page}
+    a{color:#000;text-decoration:underline}
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#contenuto">Salta al contenuto</a>
+<div class="progress" id="progress" aria-hidden="true"></div>
+
+<header class="topbar">
+  <button class="btn" type="button" id="menuBtn" aria-label="Apri il menu" aria-expanded="false">☰</button>
+  <div class="brand-mark">E</div>
+  <div>
+    <div class="brand-title">MiniPLE Track E</div>
+    <div class="brand-sub">Guida illustrata</div>
+  </div>
+  <div class="spacer"></div>
+  <button class="btn" type="button" data-theme-toggle aria-label="Cambia tema">◐</button>
+</header>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">E</div>
+      <div>
+        <div class="brand-title">MiniPLE Challenge</div>
+        <div class="brand-sub">Track E · guida illustrata</div>
+      </div>
+    </div>
+
+    <nav class="nav" aria-label="Indice della guida">
+      <a href="#tldr"><span class="n">00</span> In 60 secondi</a>
+      <a href="#parole"><span class="n">01</span> Le parole che servono</a>
+      <a href="#problema"><span class="n">02</span> Il problema</a>
+      <a href="#modello"><span class="n">03</span> Il modello</a>
+      <a href="#percorso"><span class="n">04</span> Il percorso</a>
+      <a href="#dati"><span class="n">05</span> I dati</a>
+      <a href="#trainer"><span class="n">06</span> Il trainer</a>
+      <a href="#valutazione"><span class="n">07</span> Come misuriamo</a>
+      <a href="#risultati"><span class="n">08</span> I risultati</a>
+      <a href="#significato"><span class="n">09</span> Cosa significa</a>
+      <a href="#remote"><span class="n">10</span> Il remote</a>
+      <a href="#manca"><span class="n">11</span> Cosa manca</a>
+      <a href="#comandi"><span class="n">12</span> Comandi</a>
+      <a href="#faq"><span class="n">13</span> FAQ</a>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div>Aggiornata al <strong>7 dicembre 2026</strong><br>HEAD remoto <code>bda2465</code></div>
+      <div class="side-actions">
+        <button class="btn" type="button" data-theme-toggle>◐ Tema</button>
+        <a class="btn" href="status_report.pdf">PDF completo</a>
+      </div>
+      <div class="toc-note">Tempo di lettura: ~35 minuti.<br>Nessun numero è inventato: le fonti sono nel PDF e nei ledger.</div>
+    </div>
+  </aside>
+
+  <main id="contenuto">
+    <section class="hero" id="top">
+      <p class="eyebrow">MiniPLE Challenge 2026 · Track E · documento divulgativo</p>
+      <h1>Da una frase a un comando Bash</h1>
+      <p class="lede">Cosa abbiamo costruito, come funziona e perché i risultati sono questi. Una guida per chi parte da zero: niente gergo dato per scontato, ma nemmeno numeri addolciti.</p>
+      <div class="hero-meta">
+        <span class="chip">146.496.016 parametri</span>
+        <span class="chip">50 miliardi di token di pretraining</span>
+        <span class="chip">489.884 token di risposta supervisionati</span>
+        <span class="chip">2.6 GPU-hour</span>
+      </div>
+      <div class="hero-grid">
+        <div class="metric"><b>2.0% → 27.0%</b><span>ALFA, accuratezza funzionale: base → curato</span></div>
+        <div class="metric"><b>80 vs 79</b><span>curato vs controllo, p = 1.000</span></div>
+        <div class="metric"><b>+33%</b><span>peggioramento della CE L2 (forgetting)</span></div>
+        <div class="metric"><b>7</b><span>commit nuovi nel remote, HEAD bda2465</span></div>
+      </div>
+    </section>
+
+    <section id="tldr">
+      <div class="section-head">
+        <span class="num">00</span>
+        <div>
+          <h2>In 60 secondi</h2>
+          <p>Se leggi solo questa sezione, porta a casa queste quattro cose.</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <span class="badge ok">Funziona</span>
+          <h3>Il modello impara davvero il compito</h3>
+          <p>Sul benchmark ALFA, il modello base risolve circa <strong>6 task su 300</strong>. Dopo il SFT, il modello curato ne risolve <strong>81 su 300</strong>: dal 2.0% al 27.0%. Il salto è enorme e statisticamente solido.</p>
+          <p class="small muted">La differenza è così grande che non è rumore: il modello passa dall’essere quasi incapace a saper produrre comandi plausibili e spesso funzionanti.</p>
+        </div>
+
+        <div class="card">
+          <span class="badge warn">Non dimostrato</span>
+          <h3>La “curatela” non batte il controllo</h3>
+          <p>Abbiamo confrontato due ricette di dati a parità di token di risposta. Il curato fa <strong>80</strong> task giusti, il controllo <strong>79</strong>, sugli stessi 299 task validi. Il test appaiato dà <strong>p = 1.000</strong>: nessuna differenza dimostrabile.</p>
+          <p class="small muted">Non significa “i due dataset sono identici”. Significa che, con 300 task, non possiamo difendere un vantaggio della curatela.</p>
+        </div>
+
+        <div class="card">
+          <span class="badge no">Costo</span>
+          <h3>Il modello dimentica</h3>
+          <p>Dopo il SFT, la cross-entropy sulla validation congelata peggiora del <strong>29–33%</strong>. I benchmark di cultura generale calano di alcuni punti. Il modello è più bravo a fare comandi, ma meno bravo a fare “tutto il resto”.</p>
+          <p class="small muted">È il classico <em>catastrophic forgetting</em>: specializzarsi ha un prezzo.</p>
+        </div>
+
+        <div class="card">
+          <span class="badge ok">Allineato</span>
+          <h3>Il remote è a posto</h3>
+          <p>Il repository locale era 24 commit avanti e 28 indietro, ma i 24 commit locali avevano <strong>alberi identici</strong> ai remoti: era una riscrittura di storia, non lavoro perduto. Dopo un backup, il branch è stato riallineato.</p>
+          <p class="small muted">Oggi HEAD è <code>bda2465</code>, con 7 commit nuovi rispetto all’audit iniziale.</p>
+        </div>
+      </div>
+
+      <div class="callout">
+        <span class="label">La frase da ricordare</span>
+        <p><strong>Il SFT è un successo; la curatela, a questo budget, non è dimostrata.</strong> Il modello impara il compito, ma non abbiamo prove che scegliere “meglio” i dati batta un campione casuale dello stesso pool pulito. Questa è la conclusione onesta, e vale più di un numero gonfiato.</p>
+      </div>
+
+      <div class="callout warn">
+        <span class="label">Come leggere questa pagina</span>
+        <p>I riquadri verdi sono risultati <strong>misurati</strong> e registrati. I riquadri ambra sono <strong>cautele</strong>, stime o cose non ancora verificate. I riquadri blu sono <strong>analogie</strong> per capire i concetti. Se un numero non ha una fonte, non è nel documento.</p>
+      </div>
+    </section>
+
+    <section id="parole">
+      <div class="section-head">
+        <span class="num">01</span>
+        <div>
+          <h2>Le parole che servono</h2>
+          <p>Un glossario minimo. Aprilo quando incontri un termine che non conosci: è pensato per chi non ha mai addestrato un modello.</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <details class="gloss" open>
+          <summary>Modello linguistico</summary>
+          <div class="body"><p>Un programma che, dato un pezzo di testo, assegna una probabilità a quello che potrebbe venire dopo. Non “capisce” come una persona: ha imparato regolarità statistiche da moltissimo testo. È come un musicista che ha ascoltato milioni di canzoni e sa quale nota “suona bene” dopo una certa sequenza.</p></div>
+        </details>
+
+        <details class="gloss">
+          <summary>Token</summary>
+          <div class="body"><p>L’unità minima con cui il modello legge il testo: può essere una parola, un pezzo di parola o un simbolo. “bash” può essere un token; “<code>find</code>” può essere un altro. Il modello non vede lettere, vede numeri che rappresentano token.</p></div>
+        </details>
+
+        <details class="gloss">
+          <summary>Parametro</summary>
+          <div class="body"><p>Un numero interno che il modello impara durante l’addestramento. “146 milioni di parametri” significa 146 milioni di manopole regolabili. Più parametri = più capacità, ma anche più costo e più rischio di memorizzare.</p></div>
+        </details>
+
+        <details class="gloss">
+          <summary>Pretraining</summary>
+          <div class="body"><p>La fase in cui il modello legge enormi quantità di testo generico e impara a prevedere il token successivo. Il nostro checkpoint ha visto <strong>49.999.872.000 token</strong>. È la “scuola dell’obbligo” del modello, non l’addestramento al compito.</p></div>
+        </details>
+
+        <details class="gloss">
+          <summary>SFT (supervised fine-tuning)</summary>
+          <div class="body"><p>La fase in cui si mostra al modello una coppia <em>domanda → risposta corretta</em> e si aggiornano i parametri per fargli produrre risposte simili. È come un tirocinio con un tutor che corregge: il modello non parte da zero, ma impara un comportamento specifico.</p></div>
+        </details>
+
+        <details class="gloss">
+          <summary>Loss e cross-entropy (CE)</summary>
+          <div class="body"><p>La <em>loss</em> è il punteggio di errore: più è bassa, meglio è. La cross-entropy misura quanto il modello è “sorpreso” dalla risposta giusta. Se assegna probabilità alta alla risposta corretta, la CE è bassa. È come un esame a crocette: se dai poca probabilità alla risposta giusta, prendi una penalità grande.</p></div>
+        </details>
+
+        <details class="gloss">
+          <summary>Overfitting e forgetting</summary>
+          <div class="body"><p><strong>Overfitting</strong>: il modello impara a memoria i dati di addestramento e va male su quelli nuovi. <strong>Forgetting</strong>: il modello si specializza e dimentica capacità generali. Nel nostro caso il forgetting è misurato: la CE sulla validation peggiora del 29–33%.</p></div>
+        </details>
+
+        <details class="gloss">
+          <summary>Benchmark</summary>
+          <div class="body"><p>Un insieme di prove standardizzate per confrontare modelli. ALFA e NL2Bash sono i nostri due benchmark di comandi Bash; HellaSwag, PIQA, ARC-Easy e ARC-Challenge misurano capacità generali e servono a controllare il forgetting.</p></div>
+        </details>
+
+        <details class="gloss">
+          <summary>Prompt e chat template</summary>
+          <div class="body"><p>Il <em>prompt</em> è il testo che diamo al modello. Il <em>chat template</em> è il formato esatto con cui marchiamo chi parla: token speciali per inizio utente, fine utente, inizio risposta, fine risposta. Se il formato è sbagliato, il modello risponde male anche se “sa” la risposta.</p></div>
+        </details>
+
+        <details class="gloss">
+          <summary>Maschera (mask)</summary>
+          <div class="body"><p>Una regola che dice quali token contano nella loss. Noi mascheriamo il prompt e calcoliamo l’errore solo sui token del comando e sul token di fine risposta. È come correggere solo la risposta, non la domanda.</p></div>
+        </details>
+
+        <details class="gloss">
+          <summary>Seed</summary>
+          <div class="body"><p>Un numero che rende “casuali” ma ripetibili le scelte: ordine dei dati, inizializzazione, campionamento. Noi usiamo <strong>1337</strong>. Con un solo seed non sappiamo quanto i risultati dipendano dalla fortuna di quella specifica estrazione.</p></div>
+        </details>
+
+        <details class="gloss">
+          <summary>Contaminazione e decontaminazione</summary>
+          <div class="body"><p>C’è <strong>contaminazione</strong> quando un esempio di test finisce, anche solo simile, nei dati di addestramento. È come studiare sulle domande dell’esame: il voto non misura più la capacità. La <strong>decontaminazione</strong> rimuove questi esempi. La nostra è lessicale, non semantica: confronta caratteri, non significati.</p></div>
+        </details>
+
+        <details class="gloss">
+          <summary>Exact match, template, sintassi</summary>
+          <div class="body"><p><strong>Exact</strong>: il comando è identico a uno dei gold, ignorando spazi. <strong>Template</strong>: stesso albero sintattico a meno dei valori degli argomenti; premia la struttura. <strong>Sintassi</strong>: il comando è parsabile da Bash; non dice se funziona. Sono tre lenti diverse, non tre verità.</p></div>
+        </details>
+
+        <details class="gloss">
+          <summary>iCaLFA</summary>
+          <div class="body"><p>Il giudice funzionale: esegue il comando in un container Docker e confronta l’output con quello atteso. È il test più vicino a “funziona davvero?”. Ha due modalità: <strong>embed</strong> (similarità semantica dell’output) e <strong>TF-IDF</strong> (similarità lessicale).</p></div>
+        </details>
+
+        <details class="gloss">
+          <summary>Embedding</summary>
+          <div class="body"><p>Una rappresentazione numerica del significato di un testo. Due frasi con lo stesso significato hanno embedding vicini. Il giudice embed calcola la similarità tra output del modello e output atteso; se supera 0,75, il task è considerato risolto.</p></div>
+        </details>
+
+        <details class="gloss">
+          <summary>TF-IDF</summary>
+          <div class="body"><p>Un metodo classico che pesa le parole in base a quanto sono frequenti in un documento e rare nel resto della collezione. È più severo dell’embed: due frasi equivalenti ma con parole diverse possono risultare lontane.</p></div>
+        </details>
+
+        <details class="gloss">
+          <summary>p-value e intervallo di confidenza</summary>
+          <div class="body"><p>Il <strong>p-value</strong> risponde a: “se non ci fosse differenza, quanto sarebbe improbabile vedere un risultato così estremo?”. Non è la probabilità che l’ipotesi sia vera. L’<strong>intervallo di confidenza</strong> dà un intervallo plausibile per l’effetto. Un p alto non dimostra che i due metodi siano identici: dice che i dati non bastano per distinguerli.</p></div>
+        </details>
+
+        <details class="gloss">
+          <summary>McNemar</summary>
+          <div class="body"><p>Un test statistico per confrontare due modelli sugli <em>stessi</em> esempi, quando il risultato è giusto/sbagliato. Guarda solo i casi in cui i due modelli sono in disaccordo. È il test giusto per “curato vs controllo” su 300 task.</p></div>
+        </details>
+
+        <details class="gloss">
+          <summary>Fattoriale 2×2</summary>
+          <div class="body"><p>Un disegno che incrocia due fattori, ognuno presente/assente. Qui: <strong>filtri di qualità</strong> (sì/no) × <strong>cap per utility</strong> (sì/no). Produce quattro bracci e permette di stimare l’effetto di ciascun fattore e la loro interazione.</p></div>
+        </details>
+
+        <details class="gloss">
+          <summary>Ensemble, oracle e selettore</summary>
+          <div class="body"><p>Un <strong>ensemble</strong> combina più modelli. L’<strong>oracle</strong> è un selettore impossibile che sceglie sempre il candidato giusto: serve a misurare il tetto teorico. Un <strong>selettore</strong> reale deve scegliere senza vedere l’etichetta. Se l’oracle va molto meglio del selettore, c’è complementarità ma non sappiamo sfruttarla.</p></div>
+        </details>
+
+        <details class="gloss">
+          <summary>GPU-hour</summary>
+          <div class="body"><p>Unità di costo: una GPU usata per un’ora. Il progetto ha usato circa <strong>2.6 GPU-hour</strong> per training e valutazioni principali. È poco perché il modello è piccolo e il SFT è breve, non perché la GPU sia stata magica.</p></div>
+        </details>
+
+        <details class="gloss">
+          <summary>Commit, hash, branch</summary>
+          <div class="body"><p>Un <strong>commit</strong> è una fotografia del codice con un messaggio. L’<strong>hash</strong> è la sua impronta digitale: cambia se cambia il contenuto, il messaggio o i genitori. Un <strong>branch</strong> è un puntatore a una storia di commit. Se riscrivi la storia, cambiano gli hash anche se i file sono identici.</p></div>
+        </details>
+      </div>
+    </section>
+
+    <section id="problema">
+      <div class="section-head">
+        <span class="num">02</span>
+        <div>
+          <h2>Il problema: da una frase a un comando</h2>
+          <p>Il compito sembra semplice. È qui che si nasconde quasi tutta la difficoltà.</p>
+        </div>
+      </div>
+
+      <div class="split">
+        <div>
+          <p>Diamo al modello una richiesta in linguaggio naturale e gli chiediamo di produrre un comando Bash che la esegua. Per esempio:</p>
+
+          <div class="card">
+            <span class="label">Richiesta</span>
+            <p style="font-size:1.08rem;margin-top:0"><em>“Trova tutti i file più grandi di 10 MB nella cartella corrente.”</em></p>
+            <span class="label" style="margin-top:14px">Un comando corretto</span>
+            <div class="code" style="margin:0">
+              <button class="copy" type="button">copia</button>
+              <pre><code>find . -type f -size +10M</code></pre>
+            </div>
+          </div>
+
+          <p>Ma esistono molte altre risposte corrette. Per esempio:</p>
+          <div class="code">
+            <button class="copy" type="button">copia</button>
+            <pre><code>find . -type f -size +10M -print
+ls -lhR | awk '$5 ~ /M$/ &amp;&amp; $5+0 &gt; 10 {print $9}'
+du -ah . | sort -hr | head -n 20</code></pre>
+          </div>
+          <p>Alcune sono più eleganti, alcune più fragili, alcune funzionano solo in certi casi. <strong>Non esiste “il comando giusto” in assoluto.</strong> Esiste un comando che, eseguito, produce l’effetto richiesto.</p>
+        </div>
+
+        <div class="sticky-note">
+          <div class="callout">
+            <span class="label">L’analogia</span>
+            <p>È come chiedere a un cuoco “fammi una carbonara”. Non c’è una sola sequenza di gesti corretta: conta il risultato. Ma se il cuoco usa la panna, il piatto è sbagliato anche se “sembra” una carbonara.</p>
+          </div>
+          <div class="callout warn">
+            <span class="label">Il rischio</span>
+            <p>Un comando Bash può cancellare file, cambiare permessi o chiamare la rete. Per questo la valutazione esegue i comandi <strong>solo dentro container Docker usa-e-getta</strong>, mai sulla macchina dell’utente.</p>
+          </div>
+        </div>
+      </div>
+
+      <h3>Perché è difficile per un modello</h3>
+      <div class="grid-2">
+        <div class="card">
+          <span class="badge info">Ambiguità</span>
+          <h3 style="margin-top:10px">La stessa frase ammette più comandi</h3>
+          <p>“Elenca i file” può voler dire nomi, dimensioni, percorsi assoluti, ordinamento, ricorsione. Il modello deve scegliere una interpretazione plausibile, non l’unica verità.</p>
+        </div>
+        <div class="card">
+          <span class="badge info">Sintassi</span>
+          <h3 style="margin-top:10px">Bash è pieno di trappole</h3>
+          <p>Pipe, quoting, globbing, exit code, variabili, precedenza degli operatori. Un carattere fuori posto può cambiare completamente il significato o rendere il comando invalido.</p>
+        </div>
+        <div class="card">
+          <span class="badge info">Semantica</span>
+          <h3 style="margin-top:10px">“Sembra giusto” non basta</h3>
+          <p>Un comando può essere sintatticamente perfetto e non fare quello che chiedevamo. La sintassi è una condizione necessaria, non sufficiente.</p>
+        </div>
+        <div class="card">
+          <span class="badge info">Valutazione</span>
+          <h3 style="margin-top:10px">Come dai un voto?</h3>
+          <p>Confrontare stringhe è troppo severo; eseguire tutto è costoso e a volte impossibile. Servono più metriche, ognuna con un limite dichiarato.</p>
+        </div>
+      </div>
+
+      <h3>La domanda di ricerca</h3>
+      <div class="callout good">
+        <span class="label">La domanda, in una frase</span>
+        <p><strong>A parità di token di risposta supervisionati, un insieme di dati “curato” batte un campione casuale dello stesso pool pulito?</strong></p>
+      </div>
+      <p>“A parità di token di risposta” è la parte cruciale. Non stiamo chiedendo “più dati è meglio?”: quello è ovvio. Stiamo chiedendo se la <em>qualità</em> della selezione, a parità di budget, produce un modello migliore. È una domanda da progetto scientifico, non da gara a chi addestra di più.</p>
+
+      <div class="grid-2">
+        <div class="card">
+          <span class="badge ok">Successo</span>
+          <h3 style="margin-top:10px">Cosa avrebbe dimostrato la curatela</h3>
+          <ul class="checklist">
+            <li>Il curato risolve più task ALFA del controllo, oltre il rumore statistico.</li>
+            <li>Il vantaggio non è solo su NL2Bash o solo sulla loss.</li>
+            <li>Il modello non perde troppa capacità generale.</li>
+            <li>Il vantaggio resta anche controllando lunghezza e mix di utility.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <span class="badge no">Falsificatori</span>
+          <h3 style="margin-top:10px">Cosa avrebbe detto “no”</h3>
+          <ul class="crosslist">
+            <li>Nessun guadagno su ALFA.</li>
+            <li>Guadagno solo su una metrica secondaria.</li>
+            <li>Crollo della retention.</li>
+            <li>Guadagno che sparisce controllando lunghezza o utility.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout warn">
+        <span class="label">Onestà intellettuale</span>
+        <p>Il proposal che descrive questa domanda è stato scritto <strong>dopo</strong> i run, il 29 novembre. È dichiarato retroattivo e <strong>non</strong> è una preregistrazione. Questo non rende i risultati falsi, ma indebolisce la pretesa di “avevamo previsto tutto”. Il report lo dice esplicitamente.</p>
+      </div>
+    </section>
+
+    <section id="modello">
+      <div class="section-head">
+        <span class="num">03</span>
+        <div>
+          <h2>Il modello: una macchina che indovina il prossimo token</h2>
+          <p>MiniPLE v2 è un transformer da 146 milioni di parametri. Non è un database di comandi: è un modello linguistico specializzato.</p>
+        </div>
+      </div>
+
+      <p>Un modello linguistico legge una sequenza di token e produce una distribuzione di probabilità sul token successivo. Addestrato su abbastanza testo, questa semplice obiettivo — “indovina cosa viene dopo” — produce capacità sorprendenti: grammatica, codice, ragionamento elementare. Il nostro modello è piccolo rispetto ai grandi modelli commerciali, ma abbastanza grande per imparare un compito ristretto come NL→Bash.</p>
+
+      <div class="pipeline">
+        <div class="pipe-step"><b>Testo</b><span>“elenca i file…”</span></div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-step"><b>Token</b><span>numeri interi</span></div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-step"><b>Embedding</b><span>vettori</span></div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-step"><b>18 blocchi</b><span>attenzione + MLP</span></div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-step"><b>Probabilità</b><span>32.768 token</span></div>
+      </div>
+
+      <h3>L’architettura in breve</h3>
+      <div class="table-wrap">
+        <table class="arch">
+          <thead><tr><th>Componente</th><th class="n">Valore</th><th>A cosa serve</th></tr></thead>
+          <tbody>
+            <tr><td>Parametri</td><td class="n">146.496.016</td><td>Capacità del modello</td></tr>
+            <tr><td>Layer</td><td class="n">18</td><td>Profondità della rete</td></tr>
+            <tr><td>Dimensione nascosta</td><td class="n">640</td><td>Larghezza dei vettori</td></tr>
+            <tr><td>Feed-forward</td><td class="n">3.072</td><td>Capacità per layer</td></tr>
+            <tr><td>Teste di attenzione</td><td class="n">8 query / 2 KV</td><td>Come guarda il contesto</td></tr>
+            <tr><td>Contesto</td><td class="n">2.048 token</td><td>Quanto testo vede insieme</td></tr>
+            <tr><td>Vocabolario</td><td class="n">32.768</td><td>Token possibili</td></tr>
+            <tr><td>PLE</td><td class="n">64 per layer</td><td>Memoria per-layer</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-note">Specifiche dal report e dal config del modello. I parametri sono contati davvero, non stimati.</p>
+
+      <div class="grid-2">
+        <div class="callout">
+          <span class="label">Cos’è il PLE?</span>
+          <p>PLE sta per <em>Per-Layer Embeddings</em>: una piccola memoria dedicata a ciascun layer. Invece di avere un solo embedding all’ingresso, il modello ha rappresentazioni aggiuntive che ogni layer può usare. È un modo per aumentare la capacità senza far esplodere il costo dell’attenzione.</p>
+        </div>
+        <div class="callout warn">
+          <span class="label">Cosa non è</span>
+          <p>Non è un motore di ricerca, non “sa” la documentazione di Bash e non esegue nulla. Produce testo plausibile. La validazione con Docker serve proprio a verificare se quel testo, eseguito, fa la cosa giusta.</p>
+        </div>
+      </div>
+
+      <h3>Attenzione, in due parole</h3>
+      <p>L’attenzione permette a ogni token di “guardare” altri token della sequenza e decidere da chi prendere informazione. Alcuni layer guardano vicino (finestra locale di 256 token), altri guardano l’intera sequenza (layer globali). La combinazione di locale e globale è uno dei dettagli dell’architettura MiniPLE.</p>
+
+      <div class="callout">
+        <span class="label">L’analogia</span>
+        <p>Immagina una riunione: ogni persona (token) ascolta soprattutto i vicini, ma ogni tanto alza la mano e chiede un’informazione a qualcuno dall’altra parte della stanza. L’attenzione decide chi ascolta chi, token per token.</p>
+      </div>
+    </section>
+
+    <section id="percorso">
+      <div class="section-head">
+        <span class="num">04</span>
+        <div>
+          <h2>Il percorso: dal 50B al modello che risponde</h2>
+          <p>Il Track E non parte da zero. Parte da un checkpoint già addestrato su 50 miliardi di token e lo specializza.</p>
+        </div>
+      </div>
+
+      <div class="pipeline">
+        <div class="pipe-step"><b>1 · Pretraining</b><span>49.999.872.000 token<br>già fatto, non nostro</span></div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-step"><b>2 · SFT</b><span>489.884 token di risposta<br>questa è la nostra parte</span></div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-step"><b>3 · Valutazione</b><span>ALFA, NL2Bash, CE,<br>retention</span></div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-step"><b>4 · Analisi</b><span>confronti appaiati,<br>fattoriale, ensemble</span></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <span class="badge info">Track E</span>
+          <h3 style="margin-top:10px">Perché partiamo dal 50B</h3>
+          <p>La challenge ha più track. I track A–D partono da pesi casuali e addestrano da zero; i track E–F partono da un modello già pretrainato e studiano l’adattamento. Il Track E è <strong>assistant-only SFT</strong> su NL2Bash + InterCode-ALFA.</p>
+          <p>Questo è deliberato: non stiamo confrontando “modello piccolo vs modello grande”, ma “come adattare al meglio un modello già competente”.</p>
+        </div>
+        <div class="card">
+          <span class="badge warn">Non è magia</span>
+          <h3 style="margin-top:10px">Cosa aggiunge il SFT</h3>
+          <p>Il SFT non insegna al modello cos’è Bash da zero: gli mostra <em>come rispondere</em> nel formato giusto, con lo stile e la sintassi giusti. È più simile a un tirocinio che a una laurea.</p>
+          <p>Per questo 489.884 token di risposta possono bastare: il grosso della conoscenza era già nel pretraining.</p>
+        </div>
+      </div>
+
+      <h3>Le tappe del progetto</h3>
+      <div class="timeline">
+        <div class="tl"><time>26 novembre 2026</time><b>Dati, split e primi run</b><p>Pipeline NL2Bash/ALFA, decontaminazione, split congelati; pilot SFT; training curato e controllo; valutazione principale.</p></div>
+        <div class="tl"><time>27 novembre 2026</time><b>Fattoriale e audit</b><p>Quality-only e cap-only; audit finale; valutazione dei quattro bracci; riscrittura della storia del repository (con documentazione della mappa hash).</p></div>
+        <div class="tl"><time>29 novembre 2026</time><b>Proposal, chat_infer, calibrazione</b><p>Proposal retroattivo; CLI di inferenza; rubrica e strumento per la calibrazione umana.</p></div>
+        <div class="tl"><time>3 dicembre 2026</time><b>Proxy e verifica</b><p>Rerun embed dei cinque bracci col proxy; validazione dei giudici su Linux; prova di chat_infer su checkpoint reale; archivio delle valutazioni.</p></div>
+        <div class="tl"><time>4 dicembre 2026</time><b>Campione di calibrazione</b><p>100 unità cieche; curve dei due bracci principali; ledger 63–71.</p></div>
+        <div class="tl"><time>7 dicembre 2026</time><b>Questo allineamento</b><p>Riesecuzione delle suite; aggiornamento del report e di questa guida con gli ultimi commit.</p></div>
+      </div>
+    </section>
+
+    <section id="dati">
+      <div class="section-head">
+        <span class="num">05</span>
+        <div>
+          <h2>I dati: la parte che decide tutto</h2>
+          <p>Il modello è lo stesso in tutti i bracci. L’unica cosa che cambia è quali esempi vede. Per questo la pipeline dati è il cuore dell’esperimento.</p>
+        </div>
+      </div>
+
+      <h3>Le due fonti</h3>
+      <div class="grid-2">
+        <div class="card">
+          <span class="badge info">NL2Bash</span>
+          <h3 style="margin-top:10px">Comandi e descrizioni in inglese</h3>
+          <p>8.090 esempi di training, 609 di dev, 606 di test. È il dataset storico per tradurre linguaggio naturale in comandi Bash. Fonte pinnata per revisione e hash.</p>
+        </div>
+        <div class="card">
+          <span class="badge info">InterCode-ALFA</span>
+          <h3 style="margin-top:10px">Task con verifica funzionale</h3>
+          <p>40.639 esempi di training e 300 task di test. ALFA è pensato per essere eseguito in un ambiente: il gold è un comando, non solo una stringa. È il benchmark primario.</p>
+        </div>
+      </div>
+
+      <h3>Dalla materia prima al dataset pulito</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Passo</th><th class="n">Esempi</th><th>Cosa succede</th></tr></thead>
+          <tbody>
+            <tr><td>Pool grezzo</td><td class="n">48.729</td><td>NL2Bash + ALFA, senza filtri</td></tr>
+            <tr><td>Barriera di valutazione</td><td class="n">−6.894</td><td>Rimuove esempi uguali o molto simili a dev/test (Jaccard 3-gram ≥ 0.7)</td></tr>
+            <tr><td>Decontaminazione stretta</td><td class="n">−1.449</td><td>Prompt esatti, prompt vicini, comandi esatti, comandi vicini</td></tr>
+            <tr><td>Deduplica esatta</td><td class="n">−4.725</td><td>Stessa coppia prompt-comando ripetuta</td></tr>
+            <tr><td><strong>Pool pulito</strong></td><td class="n"><strong>35.661</strong></td><td>Base da cui partono curato e controllo</td></tr>
+            <tr><td>Curato</td><td class="n">27.899</td><td>Filtri di qualità + cap per utility</td></tr>
+            <tr><td>Controllo</td><td class="n">24.777</td><td>Campione casuale deterministico, stesso budget di token</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-note">I numeri sono quelli del manifest e del ledger. “−” indica esempi rimossi, non un valore negativo.</p>
+
+      <div class="callout warn">
+        <span class="label">Contaminazione: l’analogia dell’esame</span>
+        <p>Se un esempio del test finisce, anche solo simile, nei dati di addestramento, il modello può “riconoscerlo” invece di imparare. È come studiare sulle domande dell’esame: il voto non misura più la capacità. La nostra decontaminazione è <strong>lessicale</strong>: confronta trigrammi di caratteri. Non cattura parafrasi semantiche. L’audit stima l’esposizione residua: 12 task ALFA, 155 NL2Bash e 108 item di dev toccati, con 0 corrispondenze esatte.</p>
+      </div>
+
+      <h3>I quattro bracci del fattoriale</h3>
+      <p>Il confronto principale è curato vs controllo. Il fattoriale aggiunge due bracci per separare i due ingredienti della curatela: i <strong>filtri di qualità</strong> e il <strong>cap per utility</strong>.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Braccio</th><th>Qualità</th><th>Cap</th><th class="n">Esempi</th><th class="n">Token risposta</th><th>Ruolo</th></tr></thead>
+          <tbody>
+            <tr><td>Controllo</td><td>no</td><td>no</td><td class="n">24.777</td><td class="n">489.875</td><td>Controllo casuale</td></tr>
+            <tr><td>Quality-only</td><td>sì</td><td>no</td><td class="n">25.620</td><td class="n">489.857</td><td>Isola i filtri</td></tr>
+            <tr><td>Cap-only</td><td>no</td><td>sì</td><td class="n">26.877</td><td class="n">489.873</td><td>Isola il cap</td></tr>
+            <tr><td>Curato</td><td>sì</td><td>sì</td><td class="n">27.899</td><td class="n">489.884</td><td>Trattamento completo</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-note">Il target è circa 489.884 token di risposta. Le differenze di pochi token sono residui della costruzione, non un secondo trattamento.</p>
+
+      <div class="split">
+        <div>
+          <h3>Cosa significa “curato”, concretamente</h3>
+          <ul>
+            <li><strong>Sintassi valida:</strong> il comando deve essere parsabile da Bash.</li>
+            <li><strong>Niente placeholder:</strong> evita esempi con “TODO”, “file.txt” o segnaposto simili.</li>
+            <li><strong>Lunghezza:</strong> comando ≤ 121 caratteri, prompt ≤ 211 caratteri.</li>
+            <li><strong>Cap per utility:</strong> al massimo 2.000 esempi per utility, in ordine hash stabile.</li>
+          </ul>
+          <p>Il cap nasce da un problema concreto: ALFA è dominato da <code>find</code>. Senza cap, il modello vede migliaia di esempi simili e può sbilanciarsi. Il cap non “migliora” un esempio: cambia la distribuzione.</p>
+        </div>
+        <div>
+          <div class="callout good">
+            <span class="label">Il controllo non è spazzatura</span>
+            <p>Il controllo è un campione casuale <strong>dello stesso pool pulito</strong>, con lo stesso budget di token. Non è “dati scadenti”: è la baseline onesta. Se la curatela non batte un campione casuale pulito, il vantaggio della curatela non è dimostrato.</p>
+          </div>
+          <div class="callout warn">
+            <span class="label">Cosa non possiamo dire</span>
+            <p>Il curato cambia quattro cose insieme: sintassi, placeholder, lunghezza, cap. Non possiamo attribuire l’effetto a un singolo filtro. Il fattoriale separa qualità e cap, ma non i tre filtri di qualità. Un’ablazione componente per componente è lavoro futuro.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="trainer">
+      <div class="section-head">
+        <span class="num">06</span>
+        <div>
+          <h2>Il trainer: come il modello impara a rispondere</h2>
+          <p>Il SFT è un ciclo di “guarda un esempio, prova a rispondere, misura l’errore, aggiusta i parametri”. La parte delicata è <em>cosa</em> si misura.</p>
+        </div>
+      </div>
+
+      <h3>Il formato della conversazione</h3>
+      <p>Ogni esempio viene trasformato in una sequenza con token speciali. Il formato è lo stesso in training e in valutazione:</p>
+      <div class="code">
+        <button class="copy" type="button">copia</button>
+        <pre><code>&lt;|bos|&gt;&lt;|user_start|&gt;Write a bash command for: {NL}&lt;|user_end|&gt;&lt;|assistant_start|&gt;{BASH}&lt;|assistant_end|&gt;</code></pre>
+      </div>
+      <p>I token speciali dicono al modello dove inizia la richiesta, dove finisce, dove inizia la risposta e dove finisce. Sono comme le etichette “Domanda” e “Risposta” su un foglio: senza, il modello non sa cosa deve produrre.</p>
+
+      <h3>La maschera: correggere solo la risposta</h3>
+      <p>Se calcolassimo l’errore su tutta la sequenza, il modello verrebbe penalizzato anche per aver “sbagliato” a prevedere la domanda, che gli abbiamo dato noi. Noi vogliamo che impari a produrre la risposta. Quindi la loss è attiva solo sui token del comando e sul token di fine assistente.</p>
+
+      <div class="card">
+        <span class="label">Esempio di maschera</span>
+        <div class="tokens">
+          <span class="tok prompt">&lt;|bos|&gt;</span>
+          <span class="tok prompt">&lt;|user_start|&gt;</span>
+          <span class="tok prompt">Write</span>
+          <span class="tok prompt">a</span>
+          <span class="tok prompt">bash</span>
+          <span class="tok prompt">command</span>
+          <span class="tok prompt">...</span>
+          <span class="tok prompt">&lt;|assistant_start|&gt;</span>
+          <span class="tok answer">find</span>
+          <span class="tok answer">.</span>
+          <span class="tok answer">-type</span>
+          <span class="tok answer">f</span>
+          <span class="tok answer">-size</span>
+          <span class="tok answer">+10M</span>
+          <span class="tok answer">&lt;|assistant_end|&gt;</span>
+        </div>
+        <div class="maskline">
+          <span class="mask">0</span><span class="mask">0</span><span class="mask">0</span><span class="mask">0</span><span class="mask">0</span><span class="mask">0</span><span class="mask">0</span><span class="mask">0</span>
+          <span class="mask on">1</span><span class="mask on">1</span><span class="mask on">1</span><span class="mask on">1</span><span class="mask on">1</span><span class="mask on">1</span><span class="mask on">1</span>
+        </div>
+        <p class="small muted mb0">0 = il token non contribuisce alla loss; 1 = contribuisce. Il modello vede tutto, ma viene corretto solo sulla risposta.</p>
+      </div>
+
+      <h3>La loss, spiegata senza formule</h3>
+      <p>Per ogni token di risposta, il modello produce una probabilità per tutti i 32.768 token del vocabolario. La loss premia la probabilità assegnata al token corretto: se il modello dà 99% al token giusto, la penalità è quasi zero; se gli dà 1%, la penalità è grande. La cross-entropy è la media di queste penalità, in <em>nat per token</em>.</p>
+      <p>Un valore di CE più basso significa che il modello è meno “sorpreso” dalla risposta giusta. <strong>Non significa automaticamente che il comando funzioni</strong>: è una misura di likelihood, non di esecuzione. Questa distinzione è uno dei risultati del progetto.</p>
+
+      <h3>Iperparametri e macchina</h3>
+      <div class="grid-2">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Voce</th><th>Valore</th></tr></thead>
+            <tbody>
+              <tr><td>Micro-batch</td><td class="n">8 esempi</td></tr>
+              <tr><td>Accumulo</td><td class="n">4 micro-batch</td></tr>
+              <tr><td>Batch effettivo</td><td class="n">32 esempi</td></tr>
+              <tr><td>Lunghezza massima</td><td class="n">2.048 token</td></tr>
+              <tr><td>LR AdamW</td><td class="n">1e-4</td></tr>
+              <tr><td>LR Muon</td><td class="n">2e-4</td></tr>
+              <tr><td>Warmup</td><td class="n">50 update</td></tr>
+              <tr><td>Grad clip</td><td class="n">1.0</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div>
+          <div class="callout">
+            <span class="label">Muon e AdamW</span>
+            <p>Il modello ha due tipi di parametri. Le matrici nascoste usano <strong>Muon</strong>, un ottimizzatore pensato per matrici; embedding, norm e parametri ausiliari usano <strong>AdamW</strong>. Due gruppi, due learning rate. È una scelta dell’architettura MiniPLE, non un’invenzione del Track E.</p>
+          </div>
+          <div class="callout">
+            <span class="label">Perché l’accumulo</span>
+            <p>La GPU non può contenere 32 esempi lunghi insieme. Si fanno 4 passi da 8 e si sommano i gradienti. La loss è pesata per token, così il risultato è equivalente a un unico batch grande — non una media di medie.</p>
+          </div>
+        </div>
+      </div>
+
+      <h3>I cinque run</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Run</th><th class="n">Update</th><th class="n">Esempi</th><th class="n">Dev CE</th><th class="n">Tempo</th><th>Ruolo</th></tr></thead>
+          <tbody>
+            <tr><td>Pilot</td><td class="n">30</td><td class="n">960</td><td class="n">2.2109</td><td class="n">52,4 s</td><td>Fattibilità</td></tr>
+            <tr><td>Curato</td><td class="n">872</td><td class="n">27.899</td><td class="n">1.0268</td><td class="n">285,3 s</td><td>Trattamento</td></tr>
+            <tr><td>Controllo</td><td class="n">775</td><td class="n">24.777</td><td class="n">0.9599</td><td class="n">221,0 s</td><td>Controllo</td></tr>
+            <tr><td>Quality-only</td><td class="n">801</td><td class="n">25.620</td><td class="n">0.9597</td><td class="n">565,8 s*</td><td>Fattoriale</td></tr>
+            <tr><td>Cap-only</td><td class="n">840</td><td class="n">26.877</td><td class="n">1.0340</td><td class="n">575,5 s*</td><td>Fattoriale</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-note">* I tempi dei run fattoriali includono scritture lente su disco condiviso e non sono un confronto di velocità. “Update” è il numero di aggiornamenti unici; il curato ne ha eseguiti 892 con 20 rigiocati dopo un’interruzione.</p>
+
+      <div class="callout warn">
+        <span class="label">Checkpoint e resume</span>
+        <p>Ogni run salva <code>best_dev.pt</code>, <code>last.pt</code> e uno stato completo con optimizer, scaler, contatore e RNG. Il resume rifiuta un checkpoint se il modello base, il manifest, il tokenizer, l’architettura o la geometria non coincidono. Dopo un’interruzione al passo 620, il curato ha rigiocato gli update 601–620: quei 20 update sono conteggiati due volte nei token eseguiti, ma una sola nel risultato finale.</p>
+      </div>
+    </section>
+
+    <section id="valutazione">
+      <div class="section-head">
+        <span class="num">07</span>
+        <div>
+          <h2>Come misuriamo: cinque lenti, non una verità</h2>
+          <p>Un comando può essere giusto in modi diversi. Per questo non usiamo una sola metrica, ma più misure con limiti dichiarati.</p>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Metrica</th><th>Cosa misura</th><th>Cosa non vede</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Exact</strong></td><td>Il comando è identico a uno dei gold, ignorando spazi.</td><td>Comandi equivalenti ma scritti diversamente.</td></tr>
+            <tr><td><strong>Template</strong></td><td>Stesso albero sintattico a meno dei valori degli argomenti.</td><td>Argomenti sbagliati; comandi senza utility note.</td></tr>
+            <tr><td><strong>Sintassi</strong></td><td>Bash riesce a parsare il comando (<code>bash -n</code>).</td><td>Se il comando fa la cosa giusta.</td></tr>
+            <tr><td><strong>iCaLFA</strong></td><td>Esegue in Docker e confronta l’output con il gold.</td><td>Differenze di formulazione; errori del giudice.</td></tr>
+            <tr><td><strong>CE mascherata</strong></td><td>Quanto il modello è “sorpreso” dalla risposta giusta.</td><td>Se il comando funziona davvero.</td></tr>
+            <tr><td><strong>Retention</strong></td><td>Capacità generale su benchmark e validation congelata.</td><td>Il comportamento specifico su Bash.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>iCaLFA: il giudice che esegue</h3>
+      <p>iCaLFA è la parte più vicina a “funziona davvero?”. Il comando viene eseguito in un container Docker, l’output viene confrontato con quello atteso, e il task vale 1.0 solo se il confronto passa. Non ci sono reward parziali.</p>
+
+      <div class="grid-2">
+        <div class="card">
+          <span class="badge info">Modalità embed</span>
+          <h3 style="margin-top:10px">Similarità semantica</h3>
+          <p>Confronta l’output del modello con il gold usando un modello di embedding (<code>mxbai-embed-large</code>) e una soglia di coseno di 0.75. È più tollerante alle differenze di forma, ma può essere ingannato da output semanticamente vicini ma sbagliati.</p>
+        </div>
+        <div class="card">
+          <span class="badge info">Modalità TF-IDF</span>
+          <h3 style="margin-top:10px">Similarità lessicale</h3>
+          <p>Confronta le parole dell’output con quelle attese, pesando le parole rare. È più severo e più sensibile alla forma. Due output equivalenti con parole diverse possono risultare lontani.</p>
+        </div>
+      </div>
+
+      <div class="callout warn">
+        <span class="label">Il giudice non è un umano</span>
+        <p>La validazione oracle mostra che il giudice distingue gold, alternative valide e comandi ruotati. Ma non dice quanto sia d’accordo con una persona. Per questo è stata costruita una calibrazione umana: 100 unità, due annotatori ciechi, adjudication. Al 7 dicembre l’etichettatura è in corso e non esiste ancora un set completo.</p>
+      </div>
+
+      <h3>La validazione oracle</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Insieme</th><th class="n">Embed</th><th class="n">TF-IDF</th><th>Cosa dovrebbe succedere</th></tr></thead>
+          <tbody>
+            <tr><td>Gold (300)</td><td class="n">299</td><td class="n">299</td><td>Passare quasi sempre</td></tr>
+            <tr><td>Alt (300)</td><td class="n">255</td><td class="n">197</td><td>Passare spesso: è un’alternativa valida</td></tr>
+            <tr><td>Rotated (300)</td><td class="n">10</td><td class="n">2</td><td>Fallire quasi sempre: è il comando di un altro task</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-note">Validazione su Linux/x86_64 con lo stesso proxy dei modelli. L’unico gold mancato è il task 104, un caso noto di <code>openssl</code> con salt casuale. Non è una misura di accordo umano.</p>
+
+      <h3>La retention: quanto costa specializzarsi</h3>
+      <p>Per misurare il forgetting usiamo HellaSwag, PIQA, ARC-Easy, ARC-Challenge e la cross-entropy sulla validation congelata. Sono prove di cultura generale e ragionamento, non di Bash. Se il SFT le peggiora, il modello ha perso capacità.</p>
+
+      <div class="callout">
+        <span class="label">Il non-determinismo BF16</span>
+        <p>La generazione in BF16 non è bit-riproducibile: due run identici del curato hanno cambiato 44 predizioni su 300. Il test del 3 dicembre lo ha confermato: <code>chat_infer</code> a cache fredda coincide 221/300 con il report, ma due run a cache calda coincidono 300/300 con <code>generate_predictions</code>. Non è un bug: è una proprietà del backend. Le metriche aggregate sono stabili; un singolo task può cambiare.</p>
+      </div>
+    </section>
+
+    <section id="risultati">
+      <div class="section-head">
+        <span class="num">08</span>
+        <div>
+          <h2>I risultati: cosa dicono davvero i numeri</h2>
+          <p>Prima il colpo d’occhio, poi le tabelle. La domanda è sempre la stessa: il curato batte il controllo?</p>
+        </div>
+      </div>
+
+      <div class="kpis">
+        <div class="kpi"><b>2.00% → 27.00%</b><span>ALFA embed: base → curato</span></div>
+        <div class="kpi"><b>80 vs 79</b><span>curato vs controllo, 299 task comuni</span></div>
+        <div class="kpi"><b>p = 1.000</b><span>McNemar appaiato: nessuna differenza</span></div>
+        <div class="kpi"><b>+33.4%</b><span>CE L2: il prezzo del forgetting</span></div>
+      </div>
+
+      <h3>ALFA: il risultato principale</h3>
+      <div class="card">
+        <span class="label">Accuratezza funzionale embed, errori esclusi</span>
+        <div class="bars">
+          <div class="bar-row"><span class="name">Base</span><div class="track"><div class="fill base" style="width:6.7%"></div></div><span class="val">2.00%</span></div>
+          <div class="bar-row"><span class="name">Curato</span><div class="track"><div class="fill" style="width:90%"></div></div><span class="val">27.00%</span></div>
+          <div class="bar-row"><span class="name">Controllo</span><div class="track"><div class="fill" style="width:88.1%"></div></div><span class="val">26.42%</span></div>
+          <div class="bar-row"><span class="name">Quality-only</span><div class="track"><div class="fill alt" style="width:80%"></div></div><span class="val">24.00%</span></div>
+          <div class="bar-row"><span class="name">Cap-only</span><div class="track"><div class="fill alt" style="width:80%"></div></div><span class="val">24.00%</span></div>
+        </div>
+        <div class="legend"><span><i style="background:linear-gradient(90deg,#0b3a6b,#0f6b78)"></i>bracci principali</span><span><i style="background:linear-gradient(90deg,#b26a00,#e0a33a)"></i>bracci fattoriali</span></div>
+        <p class="small muted" style="margin-bottom:0">Scala 0–30%. I denominatori sono 300 per base, curato, quality e cap; 299 per il controllo (task 185 escluso per un errore noto di iCaLFA).</p>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Modello</th><th class="n">Embed</th><th class="n">TF-IDF</th><th class="n">Exact</th><th class="n">Template</th><th class="n">Sintassi</th><th class="n">CE</th></tr></thead>
+          <tbody>
+            <tr><td>Base</td><td class="n">2.00 (6/300)</td><td class="n">0.33 (1/300)</td><td class="n">0</td><td class="n">0</td><td class="n">293</td><td class="n">3.9688</td></tr>
+            <tr><td><strong>Curato</strong></td><td class="n"><strong>27.00 (81/300)</strong></td><td class="n"><strong>18.67 (56/300)</strong></td><td class="n">19</td><td class="n">32</td><td class="n">293</td><td class="n">0.9407</td></tr>
+            <tr><td>Controllo</td><td class="n">26.42 (79/299)</td><td class="n">17.06 (51/299)</td><td class="n">16</td><td class="n">24</td><td class="n">289</td><td class="n"><strong>0.9026</strong></td></tr>
+            <tr><td>Quality-only</td><td class="n">24.00 (72/300)</td><td class="n">13.33 (40/300)</td><td class="n">16</td><td class="n">28</td><td class="n">297</td><td class="n">0.8874</td></tr>
+            <tr><td>Cap-only</td><td class="n">24.00 (72/300)</td><td class="n">12.67 (38/300)</td><td class="n">14</td><td class="n">25</td><td class="n">298</td><td class="n">0.9336</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-note">ALFA, 300 task. Embed è il rerun col proxy troncante; TF-IDF, exact, template e sintassi sono il run legacy. Embed e TF-IDF escludono gli errori; exact/template/sintassi sono su 300. CE = cross-entropy mascherata, più bassa è meglio.</p>
+
+      <h3>Curato vs controllo: il confronto che conta</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Metrica</th><th class="n">Curato</th><th class="n">Controllo</th><th class="n">Task comuni</th><th class="n">Discordanti</th><th class="n">p</th></tr></thead>
+          <tbody>
+            <tr><td>ALFA embed</td><td class="n">80</td><td class="n">79</td><td class="n">299</td><td class="n">31/30</td><td class="n"><strong>1.000</strong></td></tr>
+            <tr><td>ALFA TF-IDF</td><td class="n">55</td><td class="n">51</td><td class="n">299</td><td class="n">22/18</td><td class="n">0.636</td></tr>
+            <tr><td>ALFA exact</td><td class="n">19</td><td class="n">16</td><td class="n">300</td><td class="n">9/6</td><td class="n">0.607</td></tr>
+            <tr><td>ALFA template</td><td class="n">32</td><td class="n">24</td><td class="n">300</td><td class="n">15/7</td><td class="n">0.134</td></tr>
+            <tr><td>ALFA sintassi</td><td class="n">293</td><td class="n">289</td><td class="n">300</td><td class="n">7/3</td><td class="n">0.344</td></tr>
+            <tr><td>NL2Bash exact</td><td class="n">29</td><td class="n">39</td><td class="n">606</td><td class="n">9/19</td><td class="n">0.087</td></tr>
+            <tr><td>NL2Bash template</td><td class="n">68</td><td class="n">86</td><td class="n">606</td><td class="n">16/34</td><td class="n">0.0153</td></tr>
+            <tr><td>NL2Bash sintassi</td><td class="n">595</td><td class="n">592</td><td class="n">606</td><td class="n">12/9</td><td class="n">0.664</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-note">Test di McNemar esatto a due code, non aggiustato per confronti multipli. “Discordanti” = casi in cui i due bracci differiscono (curato/controllo).</p>
+
+      <div class="callout warn">
+        <span class="label">Come leggere p = 1.000</span>
+        <p>Non significa “i due modelli sono identici”. Significa che i dati non mostrano una differenza sistematica. Con 299 task e una differenza osservata di 1, l’intervallo sulla differenza è stretto intorno a zero, ma non possiamo escludere un effetto piccolo di 1–2 punti. <strong>Non è una prova di equivalenza forte.</strong></p>
+      </div>
+
+      <h3>NL2Bash: il controllo è leggermente meglio</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Modello</th><th class="n">Exact</th><th class="n">Template</th><th class="n">Sintassi</th><th class="n">CE</th></tr></thead>
+          <tbody>
+            <tr><td>Base</td><td class="n">0</td><td class="n">1</td><td class="n">594</td><td class="n">4.0964</td></tr>
+            <tr><td>Curato</td><td class="n">29</td><td class="n">68</td><td class="n">595</td><td class="n">1.0023</td></tr>
+            <tr><td>Controllo</td><td class="n">39</td><td class="n">86</td><td class="n">592</td><td class="n"><strong>0.9263</strong></td></tr>
+            <tr><td>Quality-only</td><td class="n"><strong>43</strong></td><td class="n"><strong>89</strong></td><td class="n">592</td><td class="n">0.9259</td></tr>
+            <tr><td>Cap-only</td><td class="n">23</td><td class="n">62</td><td class="n">585</td><td class="n">1.0132</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-note">NL2Bash, 606 task. Su template, controllo vs curato: 86 vs 68, p = 0.0153. Con la correzione di Bonferroni su 8 test la soglia è 0.00625: non passa. Va letto come suggerimento, non come conferma.</p>
+
+      <h3>Il fattoriale: qualità vs cap</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Braccio</th><th class="n">Dev CE</th><th class="n">Embed</th><th class="n">TF-IDF</th><th class="n">Exact</th><th class="n">Template</th><th class="n">Sintassi</th><th class="n">ALFA CE</th></tr></thead>
+          <tbody>
+            <tr><td>Controllo</td><td class="n">0.9599</td><td class="n">26.42 (79/299)</td><td class="n">17.06</td><td class="n">16</td><td class="n">24</td><td class="n">289</td><td class="n">0.9026</td></tr>
+            <tr><td>Cap-only</td><td class="n">1.0340</td><td class="n">24.00 (72/300)</td><td class="n">12.67</td><td class="n">14</td><td class="n">25</td><td class="n">298</td><td class="n">0.9336</td></tr>
+            <tr><td>Quality-only</td><td class="n">0.9597</td><td class="n">24.00 (72/300)</td><td class="n">13.33</td><td class="n">16</td><td class="n">28</td><td class="n">297</td><td class="n">0.8874</td></tr>
+            <tr><td>Curato</td><td class="n">1.0268</td><td class="n">27.00 (81/300)</td><td class="n">18.67</td><td class="n">19</td><td class="n">32</td><td class="n">293</td><td class="n">0.9407</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <span class="badge warn">Risultato post-hoc</span>
+          <h3 style="margin-top:10px">C’è interazione, ma non sulla metrica primaria</h3>
+          <ul>
+            <li><strong>Embed:</strong> +5.35 pp, CI [−2.34, +13.04] → include zero.</li>
+            <li><strong>TF-IDF:</strong> +9.69 pp, CI [+3.11, +16.61] → positiva.</li>
+            <li><strong>CE:</strong> +0.0250, CI [+0.0046, +0.0459] → positiva.</li>
+          </ul>
+          <p class="small muted">Il cap “costa” meno quando ci sono i filtri. Ma l’effetto sulla metrica primaria non è significativo: non possiamo dire che il curato sia migliore.</p>
+        </div>
+        <div class="card">
+          <span class="badge info">Meccanismo</span>
+          <h3 style="margin-top:10px">Il cap riduce <code>find</code> e cambia il mix</h3>
+          <p>Sul run legacy, il cap abbassa la frazione di predizioni <code>find</code> dal 38.75% al 24.91%, ma abbassa anche l’accuratezza sui task che richiedono <code>find</code> (40.91 → 27.27). In compenso alza quella sui task non-<code>find</code> (18.44 → 26.82).</p>
+          <p class="small muted">L’effetto netto dipende da quanti task <code>find</code> ci sono nel test. Questo spiega perché il curato può “sembrare” buono pur perdendo su una sottopopolazione.</p>
+        </div>
+      </div>
+
+      <h3>Retention: il prezzo</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Modello</th><th class="n">HellaSwag</th><th class="n">PIQA</th><th class="n">ARC-Easy</th><th class="n">ARC-Challenge</th><th class="n">L2 CE</th></tr></thead>
+          <tbody>
+            <tr><td>Base</td><td class="n">39.07</td><td class="n">67.52</td><td class="n">58.38</td><td class="n">27.90</td><td class="n">2.7996</td></tr>
+            <tr><td>Curato</td><td class="n">35.69</td><td class="n">63.44</td><td class="n">49.37</td><td class="n">26.54</td><td class="n">3.7344</td></tr>
+            <tr><td>Controllo</td><td class="n">35.94</td><td class="n">63.77</td><td class="n">51.43</td><td class="n">27.90</td><td class="n">3.6199</td></tr>
+            <tr><td>Quality-only</td><td class="n">35.98</td><td class="n">64.25</td><td class="n">52.23</td><td class="n"><strong>28.41</strong></td><td class="n">3.7005</td></tr>
+            <tr><td>Cap-only</td><td class="n">35.62</td><td class="n">63.93</td><td class="n">50.55</td><td class="n">25.94</td><td class="n">3.6946</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-note">Più alti è meglio per i benchmark; più bassa è meglio per L2 CE. Il SFT perde in tutti i bracci. Il curato perde 3.38 / 4.08 / 9.01 / 1.37 punti e alza la L2 CE del 33.39%; il controllo perde 3.13 / 3.75 / 6.94 / 0.00 e la alza del 29.30%.</p>
+
+      <h3>Ensemble: complementarità senza selettore</h3>
+      <div class="split">
+        <div>
+          <p>Se curato e controllo sbagliano task diversi, un selettore che sceglie il candidato giusto può superare entrambi. L’<strong>oracle union</strong> — che sceglie sempre il candidato corretto quando almeno uno dei due lo è — dà <strong>108/292 = 36.99%</strong> su ALFA embed, contro 78 per ciascun braccio. La complementarità è reale: +30 task.</p>
+          <p>Ma l’oracle usa l’etichetta. I cinque selettori senza etichette provati non producono un guadagno statisticamente significativo. Il migliore, “shorter”, sceglie il comando più corto: 82/294 = 27.89%, +3 task sul curato, p = 0.6291.</p>
+        </div>
+        <div class="callout bad">
+          <span class="label">La lezione</span>
+          <p>La complementarità non è un metodo. Senza un segnale esterno, non sappiamo quale candidato scegliere. Presentare l’oracle come “risultato” sarebbe disonesto: è un tetto teorico, non un sistema deployabile.</p>
+        </div>
+      </div>
+
+      <h3>In sintesi</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Affermazione</th><th>Forza</th><th>Evidenza / limite</th></tr></thead>
+          <tbody>
+            <tr><td>Il SFT migliora ALFA rispetto al base</td><td><span class="badge ok">forte</span></td><td>+25 pp, p ≈ 4×10<sup>−19</sup>; include il cambio di formato del prompt.</td></tr>
+            <tr><td>Il SFT migliora NL2Bash</td><td><span class="badge ok">forte</span></td><td>Exact e template da 0 a 29–43; base 0.</td></tr>
+            <tr><td>La curatela batte il controllo su ALFA</td><td><span class="badge no">non supportata</span></td><td>80 vs 79, p = 1.000.</td></tr>
+            <tr><td>La curatela migliora la likelihood</td><td><span class="badge no">no</span></td><td>Controllo 0.9599 vs curato 1.0268.</td></tr>
+            <tr><td>I filtri di qualità migliorano la likelihood</td><td><span class="badge warn">debole</span></td><td>0.9597 vs 0.9599: differenza trascurabile.</td></tr>
+            <tr><td>Nessun braccio è globalmente migliore</td><td><span class="badge ok">supportata</span></td><td>Dissociazione embed / CE / NL2Bash.</td></tr>
+            <tr><td>Il SFT causa forgetting</td><td><span class="badge ok">forte</span></td><td>L2 CE +29–33%, benchmark in calo.</td></tr>
+            <tr><td>Il giudice è calibrato sull’umano</td><td><span class="badge no">non dimostrata</span></td><td>Nessun set completo di etichette.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="significato">
+      <div class="section-head">
+        <span class="num">09</span>
+        <div>
+          <h2>Cosa significa, senza girarci intorno</h2>
+          <p>La conclusione è negativa per l’ipotesi della curatela, ma positiva per il progetto: abbiamo imparato qualcosa di preciso.</p>
+        </div>
+      </div>
+
+      <div class="quote">Il SFT è un successo. La curatela, a questo budget, non è dimostrata. Il modello impara il compito, ma dimentica parte di quello che sapeva.</div>
+
+      <div class="grid-2">
+        <div class="card">
+          <span class="badge ok">Solido</span>
+          <h3 style="margin-top:10px">Cosa possiamo difendere</h3>
+          <ul class="checklist">
+            <li>Il SFT cambia radicalmente il comportamento: da 2% a 27% su ALFA.</li>
+            <li>Il miglioramento è enorme rispetto al rumore, anche con un solo seed.</li>
+            <li>Il controllo è una baseline forte: non è un avversario debole.</li>
+            <li>Il forgetting è reale e misurabile.</li>
+            <li>Il remote è allineato e il lavoro non è andato perso.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <span class="badge warn">Fragile</span>
+          <h3 style="margin-top:10px">Cosa non possiamo difendere</h3>
+          <ul class="crosslist">
+            <li>“La curatela è meglio” — non c’è evidenza.</li>
+            <li>“La curatela fa male” — non c’è nemmeno questa evidenza.</li>
+            <li>“Il giudice è calibrato sull’uomo” — mancano le etichette.</li>
+            <li>“Il risultato vale per altri domini” — un solo dominio, un solo turno.</li>
+            <li>“È stabile su altri seed” — un solo seed.</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>Perché un risultato negativo è utile</h3>
+      <p>Un risultato negativo ben fatto non è un fallimento: è una mappa che dice dove <em>non</em> vale la pena scavare. Questo progetto:</p>
+      <ul>
+        <li>dimostra che il SFT è la parte che conta, non la selezione fine dei dati a questo budget;</li>
+        <li>identifica il cap per utility come il componente che cambia più il comportamento, e come probabile responsabile del danno su NL2Bash;</li>
+        <li>mostra che la likelihood e l’accuratezza funzionale possono divergere: non basta ottimizzare la CE;</li>
+        <li>risparmia futuri budget: non ha senso rifare la stessa curatela sperando in un miracolo;</li>
+        <li>lascia una pipeline riproducibile per testare ipotesi migliori.</li>
+      </ul>
+
+      <div class="callout">
+        <span class="label">Il confondente del prompt</span>
+        <p>Il modello base usa un prompt 5-shot in testo semplice; il modello SFT usa il chat template. La differenza base→SFT include quindi <strong>sia</strong> l’addestramento <strong>sia</strong> il formato del prompt. Non possiamo attribuire tutto il salto al SFT. Il report lo dichiara; il numero resta impressionante, ma la spiegazione è più onesta.</p>
+      </div>
+
+      <h3>Cosa cambierebbe la conclusione</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Se succede questo</th><th>Allora</th></tr></thead>
+          <tbody>
+            <tr><td>Le etichette umane danno al curato +5 pp con CI che esclude zero</td><td>La curatela ha un vantaggio reale che i giudici automatici non vedono.</td></tr>
+            <tr><td>Le etichette danno al controllo +5 pp</td><td>Il pareggio è un artefatto dei giudici; il controllo è migliore.</td></tr>
+            <tr><td>I seed 1338/1339 confermano 80 vs 79</td><td>Il pareggio è stabile, ma resta non equivalenza.</td></tr>
+            <tr><td>I seed danno al curato +6 pp</td><td>Il risultato principale era rumore.</td></tr>
+            <tr><td>L’ablazione mostra che un solo filtro spiega tutto</td><td>La curatela è un effetto di un componente, non un bundle.</td></tr>
+            <tr><td>La decontaminazione semantica trova leakage</td><td>Le stime sono ottimistiche e vanno corrette.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout good">
+        <span class="label">La frase per un revisore</span>
+        <p>“A parità di 489.884 token di risposta, il SFT porta l’accuratezza funzionale ALFA dal 2.0% al 27.0%. La curatela non batte un campione casuale dello stesso pool pulito (80 vs 79, p = 1.000). Il costo è un forgetting misurabile (L2 CE +33%). Il risultato è negativo per l’ipotesi della curatela, ma solido per il SFT.”</p>
+      </div>
+    </section>
+
+    <section id="remote">
+      <div class="section-head">
+        <span class="num">10</span>
+        <div>
+          <h2>Il remote: cosa era successo e com’è finita</h2>
+          <p>Una storia di git che sembrava un disastro e invece era solo una riscrittura di storia. Spiegata per chi non usa git tutti i giorni.</p>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <span class="badge info">Git in 60 secondi</span>
+          <h3 style="margin-top:10px">Commit e hash</h3>
+          <p>Un commit è una fotografia del progetto con un messaggio. L’hash è la sua impronta: cambia se cambia il contenuto, il messaggio o i commit genitori. Due commit con lo stesso contenuto ma messaggio diverso hanno hash diversi.</p>
+        </div>
+        <div class="card">
+          <span class="badge info">Git in 60 secondi</span>
+          <h3 style="margin-top:10px">Branch</h3>
+          <p>Un branch è un puntatore a una storia di commit. “24 avanti, 28 indietro” significa che le due storie hanno 24 commit da una parte e 28 dall’altra rispetto all’antenato comune.</p>
+        </div>
+        <div class="card">
+          <span class="badge info">Git in 60 secondi</span>
+          <h3 style="margin-top:10px">Albero</h3>
+          <p>L’“albero” è l’insieme dei file e del loro contenuto in un commit. Due commit possono avere hash diversi ma albero identico: stessa fotografia, etichetta diversa.</p>
+        </div>
+      </div>
+
+      <h3>La sequenza</h3>
+      <div class="timeline">
+        <div class="tl"><time>Il sintomo</time><b>24 avanti, 28 indietro</b><p>Il branch locale e <code>origin/main</code> erano divergenti. Sembrava un merge perso o un force-push.</p></div>
+        <div class="tl"><time>La verifica</time><b>Confrontare gli alberi, non i messaggi</b><p>I 24 commit locali corrispondevano 1:1 a 24 commit remoti con alberi identici. La storia era stata riscritta, non cancellata. Il remoto era un soprainsieme stretto del locale.</p></div>
+        <div class="tl"><time>La causa</time><b>Un trailer rimosso</b><p>Il 27 novembre 2026 un trailer di attribuzione è stato rimosso da un messaggio. Poiché il messaggio fa parte dell’hash, sono cambiati 25 hash a valle. I file no.</p></div>
+        <div class="tl"><time>La sicurezza</time><b>Backup prima di toccare</b><p>Creato il branch <code>backup/local-main-2026-12-02</code> su <code>d0cb1b6</code>, poi <code>git reset --hard origin/main</code>. Nessun <code>git clean</code>, nessuna perdita.</p></div>
+        <div class="tl"><time>Oggi</time><b>HEAD remoto bda2465</b><p>Dopo l’audit sono arrivati 7 commit: archivio, report aggiornato, campione di calibrazione, curve. Il branch locale contiene i due commit di aggiornamento (report e guida), non ancora pushati.</p></div>
+      </div>
+
+      <div class="callout warn">
+        <span class="label">Perché non è un merge</span>
+        <p>Un merge avrebbe creato un commit con due genitori e avrebbe mescolato due storie parallele. Qui non c’era contenuto da mescolare: il remoto aveva già tutto, con hash diversi. Riallineare il branch era la scelta corretta. Non lo sarebbe stata se il remoto avesse cancellato file locali.</p>
+      </div>
+
+      <h3>I 7 commit nuovi</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Hash</th><th>Data</th><th>Cosa aggiunge</th></tr></thead>
+          <tbody>
+            <tr><td><code>0e98b65</code></td><td>27 nov</td><td>Audit di decontaminazione sugli split finali; provenienza few-shot.</td></tr>
+            <tr><td><code>5aaa250</code></td><td>29 nov</td><td><code>chat_infer.py</code> e 5 test; <code>max_new_tokens=None</code>.</td></tr>
+            <tr><td><code>353bcfd</code></td><td>29 nov</td><td>Proposal retroattivo e mappa vecchi→nuovi hash.</td></tr>
+            <tr><td><code>a77cc44</code></td><td>29 nov</td><td>Rubrica e strumento di calibrazione umana; 73/73 test.</td></tr>
+            <tr><td><code>d09f99f</code></td><td>3 dic</td><td>Archivio <code>eval_for_simone.tgz</code> e report pre-proxy.</td></tr>
+            <tr><td><code>25f45b4</code></td><td>3 dic</td><td>Report aggiornato coi risultati proxy e la validazione Linux.</td></tr>
+            <tr><td><code>bda2465</code></td><td>4 dic</td><td>Campione di calibrazione, curve dei due bracci, ledger 63–71.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Cosa ho verificato</h3>
+      <div class="grid-2">
+        <div class="card">
+          <ul class="checklist">
+            <li>I 24 commit locali hanno alberi identici ai remoti.</li>
+            <li>Il diff <code>HEAD..origin/main</code> non cancellava file locali.</li>
+            <li>Il backup esiste e punta a <code>d0cb1b6</code>.</li>
+            <li>Il workspace è pulito, salvo <code>.agents/</code> e <code>.claude/</code>.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <ul class="checklist">
+            <li>I riferimenti congelati (tokenizer, validation, manifest) sono presenti e verificati.</li>
+            <li>Il checkpoint 50B è presente e con hash corretto; il 3B è assente ma opzionale.</li>
+            <li><code>check_starter.py</code> e <code>verify_artifacts.py</code> passano.</li>
+            <li>Le suite: 74/74 e 113/113, con gli skip dichiarati.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="manca">
+      <div class="section-head">
+        <span class="num">11</span>
+        <div>
+          <h2>Cosa manca (e cosa non è un problema)</h2>
+          <p>Un progetto onesto ha una lista della spesa. Questa è la nostra, in ordine di priorità.</p>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Voce</th><th>Stato</th><th>Perché conta</th></tr></thead>
+          <tbody>
+            <tr><td>Etichette umane</td><td><span class="badge warn">in corso</span></td><td>100 unità cieche estratte; manca il set completo. Senza, non sappiamo quanto i giudici siano d’accordo con una persona.</td></tr>
+            <tr><td>Upload dei checkpoint</td><td><span class="badge no">aperto</span></td><td>I quattro <code>best_dev.pt</code> vanno sullo spazio artefatti del corso; non su Git.</td></tr>
+            <tr><td>Metadati incoerenti</td><td><span class="badge no">aperto</span></td><td>“100% NL2SH-ALFA train” è sbagliato; best step 800 vs 801; wall cap 595.01 vs 575.5. Sono errori di documentazione.</td></tr>
+            <tr><td>Seed 1338/1339</td><td><span class="badge warn">futuro</span></td><td>Un solo seed. Non sappiamo quanto il pareggio sia stabile.</td></tr>
+            <tr><td>Ablazione dei filtri</td><td><span class="badge warn">futuro</span></td><td>Il curato cambia quattro cose insieme; non sappiamo quale conta.</td></tr>
+            <tr><td>Decontaminazione semantica</td><td><span class="badge warn">futuro</span></td><td>La nostra è lessicale; parafrasi semantiche possono sfuggire.</td></tr>
+            <tr><td>Contaminazione del base</td><td><span class="badge no">ignoto</span></td><td>Non sappiamo se il 50B ha visto ALFA o NL2Bash nel pretraining.</td></tr>
+            <tr><td>Non-determinismo BF16</td><td><span class="badge warn">noto</span></td><td>44/300 predizioni cambiano tra run identici; le metriche aggregate restano stabili.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <span class="badge ok">Non è un problema</span>
+          <h3 style="margin-top:10px">Cose che possiamo dire con sicurezza</h3>
+          <ul class="checklist">
+            <li>Il SFT funziona: il salto è troppo grande per essere rumore.</li>
+            <li>Il remote è allineato e il lavoro è recuperabile.</li>
+            <li>I dati, gli split e i checkpoint hanno hash e manifest.</li>
+            <li>Il codice della valutazione è testato e rieseguibile.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <span class="badge warn">Da non fare</span>
+          <h3 style="margin-top:10px">Errori da evitare nella narrazione</h3>
+          <ul class="crosslist">
+            <li>Presentare il pareggio come “equivalenza dimostrata”.</li>
+            <li>Presentare l’oracle union come un metodo.</li>
+            <li>Nascondere il forgetting.</li>
+            <li>Dire che il giudice è calibrato sull’uomo.</li>
+            <li>Cambiare la metrica primaria dopo aver visto i risultati.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout good">
+        <span class="label">La priorità vera</span>
+        <p>Prima della sottomissione: <strong>etichette umane</strong>, <strong>upload dei checkpoint</strong>, <strong>correzione dei metadati</strong>. Le tre cose non richiedono GPU. Il resto è ricerca futura, non un blocco.</p>
+      </div>
+    </section>
+
+    <section id="comandi">
+      <div class="section-head">
+        <span class="num">12</span>
+        <div>
+          <h2>Comandi: come rifare le cose</h2>
+          <p>Comandi essenziali. Non sono una scorciatoia: richiedono i dati e i riferimenti giusti. I valori effettivi di ogni run sono in <code>run_config.json</code>.</p>
+        </div>
+      </div>
+
+      <h3>Dati e test</h3>
+      <div class="code">
+        <button class="copy" type="button">copia</button>
+        <pre><code># Ricostruisce gli split NL2Bash/ALFA
+python scripts/prepare_nl2bash_data.py build \
+  --out-dir data/nl2bash/processed
+
+# Verifica gli hash degli split
+python scripts/verify_nl2bash_splits.py \
+  --dir data/nl2bash/processed
+
+# Test
+python3 -m unittest discover -s eval_nl2bash/tests -v
+python3 -m unittest discover -s tests -v
+python3 scripts/check_starter.py
+python3 scripts/verify_artifacts.py --checkpoints none</code></pre>
+      </div>
+
+      <h3>Training SFT</h3>
+      <div class="code">
+        <button class="copy" type="button">copia</button>
+        <pre><code>python train_sft.py \
+  --base-checkpoint baselines/50b/final_l3_mix.pt \
+  --data-dir data/nl2bash/processed \
+  --train-split train_curated \
+  --eval-split dev \
+  --tokenizer baselines/validation/tokenizer.json \
+  --out-dir runs/sft_curated \
+  --micro-batch 8 --grad-accum 4 \
+  --lr 1e-4 --muon-lr 2e-4 \
+  --warmup-steps 50 --max-steps 872 \
+  --eval-interval 100 --save-interval 100 \
+  --attn sdpa --loss-backend chunked \
+  --seed 1337</code></pre>
+      </div>
+
+      <h3>Valutazione</h3>
+      <div class="code">
+        <button class="copy" type="button">copia</button>
+        <pre><code>bash eval_nl2bash/run_all.sh \
+  sft runs/sft_curated/best_dev.pt \
+  runs/eval_nl2bash/curated \
+  data/nl2bash/raw \
+  data/nl2bash/processed</code></pre>
+      </div>
+
+      <h3>Calibrazione umana</h3>
+      <div class="code">
+        <button class="copy" type="button">copia</button>
+        <pre><code># Il campione è già estratto; --force solo se vuoi rifarlo
+python -m eval_nl2bash.human_calibration sample \
+  --run curated=runs/eval_nl2bash/curated \
+  --run control=runs/eval_nl2bash/control \
+  --n 100 --min-per-stratum 15 --seed 1337 \
+  --embed-subdir icalfa_proxy \
+  --out-dir eval_nl2bash/results/calibration
+
+# Etichettatura (due annotatori indipendenti)
+python -m eval_nl2bash.human_calibration label \
+  --dir eval_nl2bash/results/calibration --annotator simone
+python -m eval_nl2bash.human_calibration label \
+  --dir eval_nl2bash/results/calibration --annotator luca
+
+# Analisi
+python -m eval_nl2bash.human_calibration analyze \
+  --dir eval_nl2bash/results/calibration</code></pre>
+      </div>
+
+      <h3>Report PDF</h3>
+      <div class="code">
+        <button class="copy" type="button">copia</button>
+        <pre><code>cd docs/report
+rm -f status_report.aux status_report.toc \
+      status_report.lot status_report.lof status_report.out
+pdflatex -interaction=nonstopmode -halt-on-error status_report.tex
+pdflatex -interaction=nonstopmode -halt-on-error status_report.tex</code></pre>
+      </div>
+    </section>
+
+    <section id="faq">
+      <div class="section-head">
+        <span class="num">13</span>
+        <div>
+          <h2>FAQ: le domande che ci hanno fatto</h2>
+          <p>Risposte brevi, senza giri di parole.</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <details class="gloss" open>
+          <summary>Il controllo batte la curatela: la curatela è dannosa?</summary>
+          <div class="body"><p>No. Il controllo non è “nessuna curatela”: è un campione casuale dello stesso pool pulito, a parità di token. La curatela non produce un vantaggio funzionale misurabile, ma non produce nemmeno un danno statisticamente evidente. La conclusione corretta è “non dimostrato”, non “dannoso”.</p></div>
+        </details>
+        <details class="gloss">
+          <summary>Perché il curato ha la CE peggiore?</summary>
+          <div class="body"><p>Perché il cap per utility riduce gli esempi <code>find</code>, che sono una frazione importante di ALFA. Meno esempi <code>find</code> significa più errore su quella sottopopolazione, e la CE media sale. Il curato compensa in parte sui task non-<code>find</code>, ma non abbastanza da battere il controllo sulla CE.</p></div>
+        </details>
+        <details class="gloss">
+          <summary>Il modello ha imparato o ha memorizzato?</summary>
+          <div class="body"><p>Ha imparato un comportamento: il salto da 2% a 27% è troppo grande per essere solo memoria, e la decontaminazione rimuove le corrispondenze esatte e vicine. Però la decontaminazione è lessicale, non semantica, e non sappiamo se il 50B ha visto questi benchmark nel pretraining. Quindi: “ha imparato” è la spiegazione più plausibile, non una certezza assoluta.</p></div>
+        </details>
+        <details class="gloss">
+          <summary>Perché non possiamo dire che il giudice è calibrato sull’uomo?</summary>
+          <div class="body"><p>Perché la calibrazione oracle misura solo se il giudice distingue gold, alternative valide e comandi ruotati. Non misura l’accordo con una persona. Il campione di 100 unità è pronto, ma le etichette non sono complete. Fino ad allora, l’accordo giudice–umano è sconosciuto.</p></div>
+        </details>
+        <details class="gloss">
+          <summary>Cosa significa p = 1.000?</summary>
+          <div class="body"><p>Che i dati non mostrano una differenza sistematica tra curato e controllo. Non significa che i due metodi siano identici: con 300 task non possiamo escludere un effetto piccolo. È un’assenza di evidenza, non una prova di equivalenza.</p></div>
+        </details>
+        <details class="gloss">
+          <summary>Perché 2.6 GPU-hour sembrano poche?</summary>
+          <div class="body"><p>Perché il modello è piccolo (146M parametri), il SFT è breve (circa 489.884 token di risposta) e la GPU è una 3090. Il numero non include il rerun proxy del 3 dicembre né le attese di Docker/Ollama. Non è un benchmark di velocità: è un ordine di grandezza.</p></div>
+        </details>
+        <details class="gloss">
+          <summary>Perché il target CE 3.008 non è raggiunto?</summary>
+          <div class="body"><p>Perché 3.008 è un riferimento di <em>pretraining</em>, non un obiettivo del SFT. La CE assistant-only è molto più bassa perché il compito è ristretto. Confrontare le due è un errore di categoria. Il campo <code>target_reached</code> è <code>null</code> o <code>false</code> per questo motivo.</p></div>
+        </details>
+        <details class="gloss">
+          <summary>Il remote è a posto?</summary>
+          <div class="body"><p>Sì. I 24 commit locali avevano alberi identici ai remoti; il backup esiste; il branch è riallineato; HEAD è <code>bda2465</code>. Restano aperti l’upload dei checkpoint e le etichette umane, non la sincronizzazione del codice.</p></div>
+        </details>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <div class="footer-links">
+        <a href="status_report.pdf">Report completo (PDF, 67 pagine)</a>
+        <a href="../sft/report.md">Report scientifico IEEE</a>
+        <a href="../sft/experiment-ledger.md">Ledger esperimenti</a>
+        <a href="../sft/factorial/README.md">Fattoriale</a>
+        <a href="../../eval_nl2bash/README.md">Pipeline di valutazione</a>
+        <a href="../../eval_nl2bash/LEDGER.md">Ledger eval</a>
+      </div>
+      <p><strong>MiniPLE Challenge 2026 — Track E.</strong> Guida divulgativa aggiornata al 7 dicembre 2026, HEAD remoto <code>bda2465</code>. I numeri sono misurati e registrati; le stime sono etichettate come tali. Il documento non sostituisce il report scientifico: lo accompagna.</p>
+      <p class="small">Realizzata come pagina HTML statica, senza dipendenze esterne, font remoti o tracker. Può essere aperta offline, stampata o salvata come PDF dal browser.</p>
+    </footer>
+  </main>
+</div>
+
+<button id="toTop" type="button" aria-label="Torna in cima">↑</button>
+<script>
+  // Progress bar
+  const progress = document.getElementById('progress');
+  const onScroll = () => {
+    const h = document.documentElement;
+    const max = h.scrollHeight - h.clientHeight;
+    progress.style.width = max > 0 ? (h.scrollTop / max * 100) + '%' : '0%';
+    document.getElementById('toTop').classList.toggle('show', h.scrollTop > 700);
+  };
+  addEventListener('scroll', onScroll, {passive:true});
+
+  // Back to top
+  document.getElementById('toTop').addEventListener('click', () => scrollTo({top:0,behavior:'smooth'}));
+
+  // Mobile menu
+  const sidebar = document.getElementById('sidebar');
+  const menuBtn = document.getElementById('menuBtn');
+  menuBtn?.addEventListener('click', () => {
+    const open = sidebar.classList.toggle('open');
+    menuBtn.setAttribute('aria-expanded', String(open));
+  });
+  sidebar.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
+    sidebar.classList.remove('open');
+    menuBtn?.setAttribute('aria-expanded','false');
+  }));
+
+  // Theme
+  if (localStorage.getItem('miniple-theme') === 'dark') document.body.classList.add('dark');
+  document.querySelectorAll('[data-theme-toggle]').forEach(btn => btn.addEventListener('click', () => {
+    document.body.classList.toggle('dark');
+    localStorage.setItem('miniple-theme', document.body.classList.contains('dark') ? 'dark' : 'light');
+  }));
+
+  // Scrollspy
+  const links = [...document.querySelectorAll('.nav a')];
+  const byId = new Map(links.map(a => [a.getAttribute('href').slice(1), a]));
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      links.forEach(l => l.classList.remove('active'));
+      const a = byId.get(e.target.id);
+      if (a) a.classList.add('active');
+    });
+  }, {rootMargin:'-15% 0px -72% 0px', threshold:0});
+  document.querySelectorAll('main section[id]').forEach(s => observer.observe(s));
+
+  // Copy code
+  document.querySelectorAll('.code .copy').forEach(btn => btn.addEventListener('click', async () => {
+    const code = btn.closest('.code').querySelector('code').innerText;
+    try {
+      await navigator.clipboard.writeText(code);
+      const old = btn.textContent;
+      btn.textContent = 'copiato';
+      setTimeout(() => btn.textContent = old, 1200);
+    } catch {
+      btn.textContent = 'seleziona e copia';
+    }
+  }));
+</script>
+</body>
+</html>
