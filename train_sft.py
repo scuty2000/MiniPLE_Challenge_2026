@@ -801,6 +801,8 @@ def evaluate_dataset(
     if supervised_tokens == 0:
         raise ValueError("Evaluation split has no supervised assistant tokens")
     ce = total_ce / supervised_tokens
+    if not math.isfinite(ce):
+        raise FloatingPointError(f"Non-finite development CE: {ce!r}")
     return {
         "ce": ce,
         "perplexity": math.exp(min(ce, 20.0)),
@@ -972,6 +974,7 @@ def build_schedule(
     early_stopped: bool = False,
     best_step: int | None = None,
     stop_step: int | None = None,
+    bad_evals: int = 0,
     wandb: dict[str, Any] | None = None,
     backends: dict[str, Any] | None = None,
     provenance: dict[str, Any] | None = None,
@@ -1027,6 +1030,9 @@ def build_schedule(
         "lr_cycle": args.lr_cycle,
         "lr_cycle_peak_decay": float(args.lr_cycle_peak_decay),
         "eval_at_epoch_end": bool(args.eval_at_epoch_end),
+        "eval_interval": int(args.eval_interval),
+        "eval_batch_size": int(args.eval_batch_size),
+        "bad_evals": int(bad_evals),
         "early_stop_patience": int(args.early_stop_patience),
         "early_stop_min_delta": float(args.early_stop_min_delta),
         "early_stopped": bool(early_stopped),
@@ -1233,6 +1239,9 @@ def save_full_state(
     counters: dict[str, int],
     val_loss: float | None,
     best_val_loss: float | None,
+    best_step: int | None = None,
+    bad_evals: int = 0,
+    early_stopped: bool = False,
 ) -> None:
     payload = {
         "format": SFT_STATE_FORMAT,
@@ -1247,6 +1256,9 @@ def save_full_state(
         "counters": {key: int(value) for key, value in counters.items()},
         "val_loss": None if val_loss is None else float(val_loss),
         "best_val_loss": None if best_val_loss is None else float(best_val_loss),
+        "best_step": None if best_step is None else int(best_step),
+        "bad_evals": int(bad_evals),
+        "early_stopped": bool(early_stopped),
         "torch_rng": torch.get_rng_state(),
         "python_rng": random.getstate(),
     }
@@ -1350,6 +1362,15 @@ def restore_full_state(
         expected["requested_epochs"] = args.epochs
         expected["early_stop_patience"] = args.early_stop_patience
         expected["early_stop_min_delta"] = args.early_stop_min_delta
+    for key, value in (
+        ("lr_cycle", args.lr_cycle),
+        ("lr_cycle_peak_decay", args.lr_cycle_peak_decay),
+        ("eval_at_epoch_end", args.eval_at_epoch_end),
+        ("eval_interval", args.eval_interval),
+        ("eval_batch_size", args.eval_batch_size),
+    ):
+        if key in saved_schedule:
+            expected[key] = value
     if backends is not None:
         expected["backends"] = dict(backends)
     check_resume_metadata(
@@ -1433,12 +1454,38 @@ def restore_full_state(
         "val_loss": state["val_loss"],
         "val_loss_step": saved_schedule.get("val_loss_step"),
         "best_val_loss": state["best_val_loss"],
+        "best_step": state.get("best_step"),
+        "bad_evals": int(state.get("bad_evals", 0) or 0),
+        "early_stopped": bool(state.get("early_stopped", False)),
     }
     del state
     return result
 
 
 # --------------------------------------------------------------------- main
+
+
+def split_name(value: str) -> str:
+    """Normalize a split name, rejecting path aliases like ./test_alfa.jsonl."""
+    name = Path(str(value)).name
+    if name.endswith(".jsonl"):
+        name = name[:-6]
+    return name.strip().lower()
+
+
+def verify_split_hash(path: Path, split: str) -> None:
+    """Refuse a split whose bytes differ from the published evaluation hash."""
+    from eval_nl2bash.data_splits import EXPECTED_SHA256
+
+    expected = EXPECTED_SHA256.get(split)
+    if expected is None:
+        return
+    actual = sha256_file(path)
+    if actual != expected:
+        raise ValueError(
+            f"Split {split!r} at {path} has SHA256 {actual}; expected {expected} "
+            "(published hash mismatch)"
+        )
 
 
 def _validate_args(args: argparse.Namespace) -> None:
@@ -1468,7 +1515,7 @@ def _validate_args(args: argparse.Namespace) -> None:
     if not 0 <= args.muon_momentum < 1:
         raise ValueError("--muon-momentum must be in [0, 1)")
     for name in ("train_split", "eval_split"):
-        split = getattr(args, name).strip().lower()
+        split = split_name(getattr(args, name))
         if split in TEST_SPLIT_NAMES:
             raise ValueError(
                 f"--{name.replace('_', '-')} {getattr(args, name)!r} is a test split. "
@@ -1504,12 +1551,12 @@ def init_wandb(
         return None, None
     try:
         import wandb
-    except ImportError as exc:  # pragma: no cover - reported by the environment
-        raise RuntimeError(
-            "W&B logging was requested but the 'wandb' package is not installed. "
-            "Install it with: python -m pip install 'wandb>=0.19', or pass "
-            "--wandb-mode disabled."
-        ) from exc
+    except ImportError:  # pragma: no cover - reported by the environment
+        print(
+            "W&B logging requested but the 'wandb' package is not installed; "
+            "continuing without W&B."
+        )
+        return None, None
     project = str(args.wandb_project)
     entity = getattr(args, "wandb_entity", None) or None
     name = getattr(args, "wandb_run_name", None) or args.out_dir.name
@@ -1525,9 +1572,11 @@ def init_wandb(
             reinit="finish_previous",
         )
     except Exception as exc:  # pragma: no cover - network/auth dependent
-        raise RuntimeError(
-            f"W&B init failed for project {project!r}: {type(exc).__name__}: {exc}"
-        ) from exc
+        print(
+            f"W&B init failed for project {project!r}: {type(exc).__name__}: {exc}; "
+            "continuing without W&B."
+        )
+        return None, None
     info = {
         "project": project,
         "entity": entity,
@@ -1625,6 +1674,8 @@ def main(argv: Sequence[str] | None = None) -> None:
     for path in (train_path, eval_path):
         if not path.exists():
             raise FileNotFoundError(f"Missing split file: {path}")
+    verify_split_hash(train_path, split_name(args.train_split))
+    verify_split_hash(eval_path, split_name(args.eval_split))
     train_rows = load_jsonl(train_path)
     eval_rows = load_jsonl(eval_path)
     train_encoded, train_skipped = encode_rows(
@@ -1668,6 +1719,11 @@ def main(argv: Sequence[str] | None = None) -> None:
     one_epoch_updates = epoch_updates(
         len(train_encoded), args.micro_batch, args.grad_accum,
     )
+    if args.lr_cycle == "epoch" and args.warmup_steps >= one_epoch_updates:
+        raise ValueError(
+            "--warmup-steps must be smaller than one epoch when --lr-cycle=epoch; "
+            f"got warmup {args.warmup_steps} vs one epoch {one_epoch_updates} updates"
+        )
     max_steps = resolve_max_steps(
         args.max_steps, len(train_encoded), args.micro_batch, args.grad_accum,
         epochs=args.epochs,
@@ -1720,6 +1776,9 @@ def main(argv: Sequence[str] | None = None) -> None:
     last_val_loss = None
     last_val_step = None
     best_val_loss = None
+    best_step: int | None = None
+    bad_evals = 0
+    early_stopped = False
     loader_state = loader.state_dict()
     provenance = build_provenance(
         device=device,
@@ -1750,6 +1809,9 @@ def main(argv: Sequence[str] | None = None) -> None:
         last_val_loss = restored["val_loss"]
         last_val_step = restored["val_loss_step"]
         best_val_loss = restored["best_val_loss"]
+        best_step = restored["best_step"]
+        bad_evals = restored["bad_evals"]
+        early_stopped = restored["early_stopped"]
         consumed = loader.epoch * len(train_encoded) + loader.cursor
         if consumed != counters["train_examples"]:
             raise ValueError(
@@ -1846,9 +1908,6 @@ def main(argv: Sequence[str] | None = None) -> None:
     peak_allocated_gib = 0.0
     peak_reserved_gib = 0.0
     recent_step_loss = None
-    early_stopped = False
-    bad_evals = 0
-    best_step: int | None = None
     final_step = start_step
 
     def schedule_for(
@@ -1882,6 +1941,7 @@ def main(argv: Sequence[str] | None = None) -> None:
             early_stopped=stopped,
             best_step=best,
             stop_step=stop,
+            bad_evals=bad_evals,
             wandb=wandb_info,
             backends=backends,
             provenance=provenance,
@@ -1938,6 +1998,9 @@ def main(argv: Sequence[str] | None = None) -> None:
         counters["assistant_tokens"] += step_assistant_tokens
         counters["examples"] += step_examples
         counters["train_examples"] += step_examples
+        counters["repeated_examples"] = max(
+            0, counters["train_examples"] - len(train_encoded)
+        )
         recent_step_loss = float(stats["loss"])
         window_examples += step_examples
         window_input_tokens += step_input_tokens
@@ -1954,10 +2017,6 @@ def main(argv: Sequence[str] | None = None) -> None:
                     f"{expected_examples} expected after "
                     f"{counters['epochs_completed']} epoch(s)"
                 )
-            counters["repeated_examples"] = (
-                counters["train_examples"] - len(train_encoded)
-            )
-
         final_step = completed
         is_final = completed == max_steps
         do_eval = should_evaluate(
@@ -1984,6 +2043,9 @@ def main(argv: Sequence[str] | None = None) -> None:
                 min_delta=args.early_stop_min_delta,
                 patience=args.early_stop_patience,
             )
+            if completed <= args.warmup_steps:
+                bad_evals = 0
+                should_stop = False
             if improved:
                 best_val_loss = last_val_loss
                 best_step = completed
@@ -1998,7 +2060,7 @@ def main(argv: Sequence[str] | None = None) -> None:
                     args=args,
                     val_loss=last_val_loss,
                 )
-            if should_stop:
+            if should_stop and completed < max_steps:
                 early_stopped = True
                 is_final = True
             print(f"  eval completed step {completed:,}: "
@@ -2113,6 +2175,9 @@ def main(argv: Sequence[str] | None = None) -> None:
                 counters=counters,
                 val_loss=last_val_loss,
                 best_val_loss=best_val_loss,
+                best_step=best_step,
+                bad_evals=bad_evals,
+                early_stopped=early_stopped,
             )
             log_event(
                 "checkpoint",

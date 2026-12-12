@@ -1359,20 +1359,21 @@ def e2e_argv(root: Path, *, max_steps: int = 0, grad_accum: int = 2,
              eval_at_epoch_end: bool = False,
              early_stop_patience: int = 0,
              early_stop_min_delta: float = 0.0,
+             warmup_steps: int = 0,
              resume: Path | None = None):
     argv = [
         "--base-checkpoint", str(root / "base.pt"),
         "--allow-unverified-base",
         "--data-dir", str(root / "data"),
-        "--train-split", "train_curated",
-        "--eval-split", "dev",
+        "--train-split", "train_fixture",
+        "--eval-split", "dev_fixture",
         "--tokenizer", str(TOKENIZER),
         "--out-dir", str(root / "run"),
         "--micro-batch", "2",
         "--grad-accum", str(grad_accum),
         "--lr", "1e-3",
         "--muon-lr", "2e-3",
-        "--warmup-steps", "0",
+        "--warmup-steps", str(warmup_steps),
         "--max-steps", str(max_steps),
         "--epochs", str(epochs),
         "--lr-cycle", lr_cycle,
@@ -1413,8 +1414,8 @@ class EndToEndTests(unittest.TestCase):
             {"id": f"dev-{i}", "nl": f"show folder {i}", "bash": f"pwd {i}"}
             for i in range(2)
         ]
-        write_jsonl(data / "train_curated.jsonl", train_rows)
-        write_jsonl(data / "dev.jsonl", eval_rows)
+        write_jsonl(data / "train_fixture.jsonl", train_rows)
+        write_jsonl(data / "dev_fixture.jsonl", eval_rows)
         make_tiny_base(root / "base.pt")
         return data, train_rows
 
@@ -1551,6 +1552,150 @@ class EndToEndTests(unittest.TestCase):
             self.assertEqual(schedule["best_step"], 1)
             self.assertEqual(schedule["early_stop_patience"], 1)
 
+    def test_repeated_examples_are_updated_before_epoch_boundary(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.make_fixture(root)
+            run = root / "run"
+            real_step = train_sft.run_optimizer_step
+            calls = {"n": 0}
+
+            def crash_fourth(*args, **kwargs):
+                calls["n"] += 1
+                if calls["n"] == 4:
+                    raise RuntimeError("injected mid-epoch interruption")
+                return real_step(*args, **kwargs)
+
+            with patch.object(train_sft, "run_optimizer_step",
+                              side_effect=crash_fourth):
+                with self.assertRaisesRegex(RuntimeError, "mid-epoch"):
+                    train_sft.main(e2e_argv(root, epochs=2))
+
+            state = torch.load(run / "last_state.pt", map_location="cpu",
+                               weights_only=False)
+            self.assertEqual(state["step"], 3)
+            self.assertEqual(state["counters"]["train_examples"], 9)
+            self.assertEqual(state["counters"]["repeated_examples"], 4)
+            self.assertEqual(state["counters"]["epochs_completed"], 1)
+
+    def test_resume_preserves_bad_evals_and_best_step(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.make_fixture(root)
+            run = root / "run"
+            real_step = train_sft.run_optimizer_step
+            calls = {"n": 0, "eval": 0}
+
+            def crash_third(*args, **kwargs):
+                calls["n"] += 1
+                if calls["n"] == 3:
+                    raise RuntimeError("injected resume interruption")
+                return real_step(*args, **kwargs)
+
+            def fake_eval(*args, **kwargs):
+                index = calls["eval"]
+                calls["eval"] += 1
+                ce = [1.0, 1.1, 1.2, 1.3][index]
+                return {
+                    "ce": ce,
+                    "perplexity": ce,
+                    "supervised_tokens": 10,
+                    "nonpadding_input_tokens": 20,
+                    "examples": 2,
+                    "unit": "test",
+                }
+
+            argv = e2e_argv(root, epochs=2, early_stop_patience=2)
+            with patch.object(train_sft, "run_optimizer_step",
+                              side_effect=crash_third), \
+                    patch.object(train_sft, "evaluate_dataset",
+                                 side_effect=fake_eval):
+                with self.assertRaisesRegex(RuntimeError, "resume interruption"):
+                    train_sft.main(argv)
+
+            first = torch.load(run / "last_state.pt", map_location="cpu",
+                               weights_only=False)
+            self.assertEqual(first["step"], 2)
+            self.assertEqual(first["bad_evals"], 1)
+            self.assertEqual(first["best_step"], 1)
+
+            with patch.object(train_sft, "evaluate_dataset", side_effect=fake_eval):
+                train_sft.main(e2e_argv(
+                    root, epochs=2, early_stop_patience=2,
+                    resume=run / "last_state.pt",
+                ))
+
+            state = torch.load(run / "last_state.pt", map_location="cpu",
+                               weights_only=False)
+            self.assertEqual(state["step"], 3)
+            self.assertEqual(state["bad_evals"], 2)
+            self.assertTrue(state["early_stopped"])
+            self.assertEqual(state["schedule"]["stop_step"], 3)
+            self.assertEqual(state["schedule"]["best_step"], 1)
+
+    def test_early_stop_at_budget_is_not_marked_early(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.make_fixture(root)
+            calls = {"n": 0}
+
+            def fake_eval(*args, **kwargs):
+                calls["n"] += 1
+                ce = 1.0 if calls["n"] == 1 else 1.1
+                return {
+                    "ce": ce,
+                    "perplexity": ce,
+                    "supervised_tokens": 10,
+                    "nonpadding_input_tokens": 20,
+                    "examples": 2,
+                    "unit": "test",
+                }
+
+            with patch.object(train_sft, "evaluate_dataset", side_effect=fake_eval):
+                train_sft.main(
+                    e2e_argv(root, max_steps=2, early_stop_patience=1)
+                )
+
+            state = torch.load(root / "run/last_state.pt", map_location="cpu",
+                               weights_only=False)
+            self.assertEqual(calls["n"], 2)
+            self.assertFalse(state["early_stopped"])
+            self.assertFalse(state["schedule"]["early_stopped"])
+            self.assertIsNone(state["schedule"]["stop_step"])
+
+    def test_patience_does_not_count_before_warmup(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.make_fixture(root)
+            calls = {"n": 0}
+
+            def fake_eval(*args, **kwargs):
+                calls["n"] += 1
+                ce = {1: 1.0, 2: 1.1, 3: 1.2}[calls["n"]]
+                return {
+                    "ce": ce,
+                    "perplexity": ce,
+                    "supervised_tokens": 10,
+                    "nonpadding_input_tokens": 20,
+                    "examples": 2,
+                    "unit": "test",
+                }
+
+            with patch.object(train_sft, "evaluate_dataset", side_effect=fake_eval):
+                train_sft.main(
+                    e2e_argv(
+                        root, max_steps=3, early_stop_patience=1,
+                        warmup_steps=2,
+                    )
+                )
+
+            state = torch.load(root / "run/last_state.pt", map_location="cpu",
+                               weights_only=False)
+            self.assertEqual(calls["n"], 3)
+            self.assertEqual(state["bad_evals"], 1)
+            self.assertFalse(state["early_stopped"])
+            self.assertIsNone(state["schedule"]["stop_step"])
+
     def test_failed_resume_does_not_replace_manifest(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -1586,6 +1731,24 @@ class EndToEndTests(unittest.TestCase):
                 train_sft.main(resume_argv)
             self.assertEqual(manifest_path.read_text(encoding="utf-8"), sentinel)
             self.assertFalse((run / "dataset_manifest.json.prev").exists())
+
+
+class AuditSplitGuardTests(unittest.TestCase):
+    def test_split_name_strips_path_and_suffix(self):
+        self.assertEqual(train_sft.split_name("./test_alfa.jsonl"), "test_alfa")
+        self.assertEqual(train_sft.split_name("data/train_curated"), "train_curated")
+
+    def test_validate_args_rejects_test_split_path_alias(self):
+        args = fake_args(train_split="./test_alfa.jsonl")
+        with self.assertRaisesRegex(ValueError, "test split"):
+            train_sft._validate_args(args)
+
+    def test_published_split_hash_mismatch_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "train_curated.jsonl"
+            path.write_text("{}\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "hash"):
+                train_sft.verify_split_hash(path, "train_curated")
 
 
 if __name__ == "__main__":
