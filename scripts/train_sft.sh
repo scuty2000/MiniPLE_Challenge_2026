@@ -22,6 +22,8 @@ warmup_steps="${WARMUP_STEPS:-50}"
 max_steps="${MAX_STEPS:-0}"
 epochs="${EPOCHS:-1}"
 lr_cycle="${LR_CYCLE:-total}"
+lr_cycle_peak_decay="${LR_CYCLE_PEAK_DECAY:-1.0}"
+eval_at_epoch_end="${EVAL_AT_EPOCH_END:-0}"
 early_stop_patience="${EARLY_STOP_PATIENCE:-0}"
 early_stop_min_delta="${EARLY_STOP_MIN_DELTA:-0.0}"
 wandb_project="${WANDB_PROJECT:-miniple-track-e}"
@@ -85,6 +87,10 @@ lineage_args=()
 if [[ "$allow_unverified_base" == "1" ]]; then
   lineage_args+=(--allow-unverified-base)
 fi
+eval_epoch_args=()
+if [[ "$eval_at_epoch_end" == "1" ]]; then
+  eval_epoch_args+=(--eval-at-epoch-end)
+fi
 
 trap 'code=$?; if (( code != 0 )); then printf "failed (exit %s)\n" "$code" >"$out_dir/status"; fi' EXIT
 printf '%s\n' training >"$out_dir/status"
@@ -104,6 +110,8 @@ printf '%s\n' training >"$out_dir/status"
   --max-steps "$max_steps" \
   --epochs "$epochs" \
   --lr-cycle "$lr_cycle" \
+  --lr-cycle-peak-decay "$lr_cycle_peak_decay" \
+  "${eval_epoch_args[@]}" \
   --early-stop-patience "$early_stop_patience" \
   --early-stop-min-delta "$early_stop_min_delta" \
   --wandb-project "$wandb_project" \

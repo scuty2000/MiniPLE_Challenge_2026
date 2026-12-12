@@ -153,6 +153,11 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--lr-cycle", choices=["total", "epoch"], default="total",
                         help="Linear decay over the total horizon (total) or repeat the "
                              "one-epoch warmup/decay profile each epoch (epoch)")
+    parser.add_argument("--lr-cycle-peak-decay", type=float, default=1.0,
+                        help="For --lr-cycle epoch, multiply each later epoch's peak LR "
+                             "by this factor (e.g. 0.25)")
+    parser.add_argument("--eval-at-epoch-end", action="store_true",
+                        help="Evaluate at every epoch boundary in addition to --eval-interval")
     parser.add_argument("--early-stop-patience", type=int, default=0,
                         help="Stop after this many consecutive evals without a CE improvement; "
                              "0 disables early stopping")
@@ -462,19 +467,41 @@ def lr_factor_for_step(
     one_epoch_steps: int,
     warmup_steps: int,
     cycle: str,
+    peak_decay: float = 1.0,
 ) -> float:
     """LR factor for total-horizon or per-epoch linear decay.
 
     ``epoch`` repeats the one-epoch warmup/decay profile, so the first epoch
     is identical to a one-epoch run and later epochs get a warm restart.
+    ``peak_decay`` scales the peak of each later epoch (0.25 = quarter peak).
     """
     if cycle == "total":
         return lr_factor(step, max_steps, warmup_steps)
     if cycle == "epoch":
         if one_epoch_steps <= 0:
             raise ValueError("one_epoch_steps must be positive for epoch LR cycling")
-        return lr_factor(step % one_epoch_steps, one_epoch_steps, warmup_steps)
+        if not 0 < peak_decay <= 1:
+            raise ValueError("peak_decay must be in (0, 1]")
+        epoch = step // one_epoch_steps
+        scale = peak_decay**epoch
+        return scale * lr_factor(step % one_epoch_steps, one_epoch_steps, warmup_steps)
     raise ValueError(f"Unknown LR cycle {cycle!r}")
+
+
+def should_evaluate(
+    completed: int,
+    *,
+    eval_interval: int,
+    epoch_finished: bool,
+    is_final: bool,
+    eval_at_epoch_end: bool,
+) -> bool:
+    """Whether an eval should run after ``completed`` updates."""
+    return (
+        is_final
+        or (eval_interval > 0 and completed % eval_interval == 0)
+        or (eval_at_epoch_end and epoch_finished)
+    )
 
 
 # -------------------------------------------------------------------- data
@@ -998,6 +1025,8 @@ def build_schedule(
         ),
         "requested_epochs": int(args.epochs),
         "lr_cycle": args.lr_cycle,
+        "lr_cycle_peak_decay": float(args.lr_cycle_peak_decay),
+        "eval_at_epoch_end": bool(args.eval_at_epoch_end),
         "early_stop_patience": int(args.early_stop_patience),
         "early_stop_min_delta": float(args.early_stop_min_delta),
         "early_stopped": bool(early_stopped),
@@ -1432,6 +1461,8 @@ def _validate_args(args: argparse.Namespace) -> None:
         raise ValueError("--early-stop-min-delta must be nonnegative")
     if args.lr_cycle not in {"total", "epoch"}:
         raise ValueError("--lr-cycle must be 'total' or 'epoch'")
+    if not 0 < args.lr_cycle_peak_decay <= 1:
+        raise ValueError("--lr-cycle-peak-decay must be in (0, 1]")
     if args.early_stop_patience > 0 and args.eval_interval <= 0:
         raise ValueError("--early-stop-patience requires a positive --eval-interval")
     if not 0 <= args.muon_momentum < 1:
@@ -1785,6 +1816,8 @@ def main(argv: Sequence[str] | None = None) -> None:
             "requested_max_steps": args.max_steps,
             "epochs": args.epochs,
             "lr_cycle": args.lr_cycle,
+            "lr_cycle_peak_decay": args.lr_cycle_peak_decay,
+            "eval_at_epoch_end": args.eval_at_epoch_end,
             "early_stop_patience": args.early_stop_patience,
             "early_stop_min_delta": args.early_stop_min_delta,
             "base_checkpoint_sha256": base_checkpoint_sha256,
@@ -1856,7 +1889,12 @@ def main(argv: Sequence[str] | None = None) -> None:
 
     for step_index in range(start_step, max_steps):
         factor = lr_factor_for_step(
-            step_index, max_steps, one_epoch_updates, args.warmup_steps, args.lr_cycle,
+            step_index,
+            max_steps,
+            one_epoch_updates,
+            args.warmup_steps,
+            args.lr_cycle,
+            args.lr_cycle_peak_decay,
         )
         for group in optimizer.param_groups:
             group["lr"] = group["initial_lr"] * factor
@@ -1922,8 +1960,12 @@ def main(argv: Sequence[str] | None = None) -> None:
 
         final_step = completed
         is_final = completed == max_steps
-        do_eval = is_final or (
-            args.eval_interval > 0 and completed % args.eval_interval == 0
+        do_eval = should_evaluate(
+            completed,
+            eval_interval=args.eval_interval,
+            epoch_finished=epoch_finished,
+            is_final=is_final,
+            eval_at_epoch_end=args.eval_at_epoch_end,
         )
         if do_eval:
             evaluation = evaluate_dataset(

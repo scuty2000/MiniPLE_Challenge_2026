@@ -135,6 +135,8 @@ def fake_args(**overrides):
         "max_steps": 3,
         "epochs": 1,
         "lr_cycle": "total",
+        "lr_cycle_peak_decay": 1.0,
+        "eval_at_epoch_end": False,
         "early_stop_patience": 0,
         "early_stop_min_delta": 0.0,
         "wandb_project": None,
@@ -642,6 +644,57 @@ class LRFactorTests(unittest.TestCase):
             train_sft.lr_factor_for_step(150, 500, one_epoch, 10, "epoch"),
             train_sft.lr_factor(50, one_epoch, 10),
         )
+
+    def test_epoch_cycle_peak_decay_scales_later_epochs(self):
+        one_epoch = 100
+        # The first epoch is unchanged.
+        self.assertAlmostEqual(
+            train_sft.lr_factor_for_step(50, 500, one_epoch, 10, "epoch", 0.25),
+            train_sft.lr_factor(50, one_epoch, 10),
+        )
+        # Epoch 2 starts at 0.25x the one-epoch peak and keeps the same shape.
+        self.assertAlmostEqual(
+            train_sft.lr_factor_for_step(100, 500, one_epoch, 10, "epoch", 0.25),
+            0.25 * train_sft.lr_factor(0, one_epoch, 10),
+        )
+        self.assertAlmostEqual(
+            train_sft.lr_factor_for_step(150, 500, one_epoch, 10, "epoch", 0.25),
+            0.25 * train_sft.lr_factor(50, one_epoch, 10),
+        )
+        # Epoch 3 decays again.
+        self.assertAlmostEqual(
+            train_sft.lr_factor_for_step(250, 500, one_epoch, 10, "epoch", 0.25),
+            0.25**2 * train_sft.lr_factor(50, one_epoch, 10),
+        )
+        # Total-horizon cycling ignores the peak decay.
+        self.assertAlmostEqual(
+            train_sft.lr_factor_for_step(50, 500, one_epoch, 10, "total", 0.25),
+            train_sft.lr_factor(50, 500, 10),
+        )
+
+
+class EvaluationScheduleTests(unittest.TestCase):
+    def test_interval_final_and_epoch_end(self):
+        self.assertTrue(train_sft.should_evaluate(
+            100, eval_interval=100, epoch_finished=False, is_final=False,
+            eval_at_epoch_end=False,
+        ))
+        self.assertFalse(train_sft.should_evaluate(
+            101, eval_interval=100, epoch_finished=False, is_final=False,
+            eval_at_epoch_end=False,
+        ))
+        self.assertTrue(train_sft.should_evaluate(
+            101, eval_interval=100, epoch_finished=True, is_final=False,
+            eval_at_epoch_end=True,
+        ))
+        self.assertTrue(train_sft.should_evaluate(
+            999, eval_interval=0, epoch_finished=False, is_final=True,
+            eval_at_epoch_end=False,
+        ))
+        self.assertFalse(train_sft.should_evaluate(
+            101, eval_interval=0, epoch_finished=False, is_final=False,
+            eval_at_epoch_end=False,
+        ))
 
 
 class EpochBoundaryTests(unittest.TestCase):
@@ -1302,6 +1355,8 @@ def make_tiny_base(path: Path):
 
 def e2e_argv(root: Path, *, max_steps: int = 0, grad_accum: int = 2,
              epochs: int = 1, lr_cycle: str = "total",
+             lr_cycle_peak_decay: float = 1.0,
+             eval_at_epoch_end: bool = False,
              early_stop_patience: int = 0,
              early_stop_min_delta: float = 0.0,
              resume: Path | None = None):
@@ -1321,6 +1376,8 @@ def e2e_argv(root: Path, *, max_steps: int = 0, grad_accum: int = 2,
         "--max-steps", str(max_steps),
         "--epochs", str(epochs),
         "--lr-cycle", lr_cycle,
+        "--lr-cycle-peak-decay", str(lr_cycle_peak_decay),
+        *(["--eval-at-epoch-end"] if eval_at_epoch_end else []),
         "--early-stop-patience", str(early_stop_patience),
         "--early-stop-min-delta", str(early_stop_min_delta),
         "--eval-interval", "1",
