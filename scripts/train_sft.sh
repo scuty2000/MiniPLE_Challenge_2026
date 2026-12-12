@@ -21,6 +21,7 @@ muon_lr="${MUON_LR:-2e-4}"
 warmup_steps="${WARMUP_STEPS:-50}"
 max_steps="${MAX_STEPS:-0}"
 epochs="${EPOCHS:-1}"
+lr_cycle="${LR_CYCLE:-total}"
 early_stop_patience="${EARLY_STOP_PATIENCE:-0}"
 early_stop_min_delta="${EARLY_STOP_MIN_DELTA:-0.0}"
 wandb_project="${WANDB_PROJECT:-miniple-track-e}"
@@ -102,6 +103,7 @@ printf '%s\n' training >"$out_dir/status"
   --warmup-steps "$warmup_steps" \
   --max-steps "$max_steps" \
   --epochs "$epochs" \
+  --lr-cycle "$lr_cycle" \
   --early-stop-patience "$early_stop_patience" \
   --early-stop-min-delta "$early_stop_min_delta" \
   --wandb-project "$wandb_project" \

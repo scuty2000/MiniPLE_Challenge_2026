@@ -134,6 +134,7 @@ def fake_args(**overrides):
         "warmup_steps": 0,
         "max_steps": 3,
         "epochs": 1,
+        "lr_cycle": "total",
         "early_stop_patience": 0,
         "early_stop_min_delta": 0.0,
         "wandb_project": None,
@@ -618,6 +619,31 @@ class RealTemplateTests(unittest.TestCase):
 
 
 @unittest.skipIf(torch is None, "torch not installed")
+class LRFactorTests(unittest.TestCase):
+    def test_total_cycle_matches_existing_linear_schedule(self):
+        for step in (0, 1, 49, 50, 100, 871):
+            self.assertAlmostEqual(
+                train_sft.lr_factor_for_step(step, 872, 872, 50, "total"),
+                train_sft.lr_factor(step, 872, 50),
+            )
+
+    def test_epoch_cycle_resets_at_epoch_boundaries(self):
+        one_epoch = 100
+        for step in (0, 1, 49, 50, 99):
+            self.assertAlmostEqual(
+                train_sft.lr_factor_for_step(step, 500, one_epoch, 10, "epoch"),
+                train_sft.lr_factor(step, one_epoch, 10),
+            )
+        self.assertAlmostEqual(
+            train_sft.lr_factor_for_step(100, 500, one_epoch, 10, "epoch"),
+            train_sft.lr_factor(0, one_epoch, 10),
+        )
+        self.assertAlmostEqual(
+            train_sft.lr_factor_for_step(150, 500, one_epoch, 10, "epoch"),
+            train_sft.lr_factor(50, one_epoch, 10),
+        )
+
+
 class EpochBoundaryTests(unittest.TestCase):
     def test_partial_final_update_never_repeats_examples(self):
         examples = [hand_encoding([100 + i], [200 + i, 201 + i]) for i in range(14)]
@@ -1275,7 +1301,8 @@ def make_tiny_base(path: Path):
 
 
 def e2e_argv(root: Path, *, max_steps: int = 0, grad_accum: int = 2,
-             epochs: int = 1, early_stop_patience: int = 0,
+             epochs: int = 1, lr_cycle: str = "total",
+             early_stop_patience: int = 0,
              early_stop_min_delta: float = 0.0,
              resume: Path | None = None):
     argv = [
@@ -1293,6 +1320,7 @@ def e2e_argv(root: Path, *, max_steps: int = 0, grad_accum: int = 2,
         "--warmup-steps", "0",
         "--max-steps", str(max_steps),
         "--epochs", str(epochs),
+        "--lr-cycle", lr_cycle,
         "--early-stop-patience", str(early_stop_patience),
         "--early-stop-min-delta", str(early_stop_min_delta),
         "--eval-interval", "1",
