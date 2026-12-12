@@ -59,6 +59,15 @@ The 2-epoch horizon is clearly better than 3/5 epochs on dev. The 2ep run
 reaches LR near zero at step 1550; the 3ep run is still at higher LR and
 overfits.
 
+> **Post-review control (12 Dec 2026).** The 3/5ep rows above stop before their
+> nominal horizon, so they compare schedules rather than horizons. A complete
+> 5ep control with `LR_CYCLE=total`, `EARLY_STOP_PATIENCE=0`, seed 1337 (3,875
+> updates) reached its best dev **0.973672 at step 1550** (end of epoch 2) and
+> then overfit to **1.349503 at step 3875**. The 2ep value 0.936806 remains
+> better. The conclusion should therefore be read as "2 epochs is the best
+> horizon under this linear total-horizon schedule", not as a causal effect of
+> data exposure. See `docs/review/track_e_review_2026-12-12.md`, Section 5.
+
 ### Dev CE: LR and batch
 
 - LR 1e-4 AdamW / 2e-4 Muon is best tested.

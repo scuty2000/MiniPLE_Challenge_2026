@@ -338,5 +338,54 @@
     "Base pretraining contamination is unknown and cannot be removed here.",
     "Single-turn template, no system role, one domain (NL to Bash).",
     "No human evaluation; functional scores are automatic judge outputs."
-  ]
+  ],
+  "review_update_2026_12_12": {
+    "source": "docs/review/track_e_review_2026-12-12.md",
+    "proxy_primary": {
+      "backend": "truncating 512-token embedding proxy (eval_nl2bash/ollama_truncate_proxy.py)",
+      "curated": {
+        "correct": 81,
+        "n": 300,
+        "accuracy": 0.27
+      },
+      "control": {
+        "correct": 79,
+        "n": 299,
+        "accuracy": 0.2642
+      },
+      "paired": {
+        "n": 299,
+        "curated": 80,
+        "control": 79,
+        "mcnemar_p": 1.0
+      },
+      "note": "Primary ALFA embed comparison in docs/sft/report.md; the legacy endpoint is retained as an earlier recorded run."
+    },
+    "legacy_endpoint": {
+      "backend": "legacy Ollama endpoint without truncation",
+      "curated": {
+        "correct": 80,
+        "n": 297,
+        "accuracy": 0.2694
+      },
+      "control": {
+        "correct": 78,
+        "n": 293,
+        "accuracy": 0.2662
+      },
+      "paired": {
+        "n": 292,
+        "curated": 78,
+        "control": 78,
+        "mcnemar_p": 1.0
+      }
+    },
+    "limitations_corrections": [
+      "Five-seed replication exists for the two main arms (seeds 1337-1341): curated mean 25.20% (sd 1.30), control 23.95% (sd 2.49); difference +1.25 pp [95% CI -1.82,+4.32]. The single-seed limitation is superseded by report Section VII-H.",
+      "Generation variability is 68/79/40 changed ALFA predictions across three runs (generation_variability.json), not 44/300.",
+      "A blind two-annotator human calibration on 100 stratified predictions exists: Cohen's kappa 0.54 (embed) and 0.55 (TF-IDF); human-estimated accuracy curated 19.1%, control 28.3%. The 'no human evaluation' limitation is superseded by report Section VII-F.",
+      "Retention used batch 16 for base and SFT; the report note 'base batch 8' is wrong.",
+      "The report's primary ALFA embed result is the proxy re-score above; this record's original legacy endpoint numbers are preserved but should not be presented as the primary result."
+    ]
+  }
 }

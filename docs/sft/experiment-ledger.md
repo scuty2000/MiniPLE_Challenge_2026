@@ -7,6 +7,14 @@
 **Status:** main comparison complete; evaluation complete for base, curated, and control; post-hoc 2x2 factorial (quality filters × utility cap) and exploratory ensemble/candidate-selection analysis complete.
 **Documentation only:** no data, model, training, or evaluation output was modified by this ledger or the report.
 
+> **Backend note (12 Dec 2026).** Ledger entries written before the proxy
+> re-score quote the legacy Ollama endpoint (curated 80/297, control 78/293,
+> 78 vs 78). The report's primary ALFA `embed` result is the truncating-proxy
+> comparison: curated 81/300 = 27.00%, control 79/299 = 26.42% (paired 80 vs
+> 79, p = 1.0). The five-seed replication supersedes the one-seed limitation.
+> See `docs/sft/eval/README.md` and
+> `docs/review/track_e_review_2026-12-12.md`.
+
 ## 1. Fixed conditions
 
 | Item | Value |

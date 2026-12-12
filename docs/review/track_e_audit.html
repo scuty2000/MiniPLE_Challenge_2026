@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MiniPLE Track E — Audit del progetto</title>
+<style>
+  :root {
+    --bg: #f4f5f9;
+    --bg-elev: #ffffff;
+    --bg-soft: #eef0f6;
+    --text: #172033;
+    --text-soft: #4b5568;
+    --text-faint: #6b7280;
+    --border: #dfe2ea;
+    --border-strong: #c9cede;
+    --accent: #4f46e5;
+    --accent-soft: #e9e8ff;
+    --critical: #d92d20;
+    --critical-soft: #fee4e2;
+    --important: #b54708;
+    --important-soft: #fef0c7;
+    --minor: #475467;
+    --minor-soft: #eaecf0;
+    --good: #067647;
+    --good-soft: #d1fadf;
+    --info: #175cd3;
+    --info-soft: #d1e9ff;
+    --shadow: 0 1px 2px rgba(16,24,40,.05), 0 4px 16px rgba(16,24,40,.06);
+    --radius: 16px;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  html[data-theme="dark"] {
+    --bg: #0c111d;
+    --bg-elev: #141a27;
+    --bg-soft: #1b2232;
+    --text: #eef2f8;
+    --text-soft: #b6c0d0;
+    --text-faint: #8b96a8;
+    --border: #263042;
+    --border-strong: #354158;
+    --accent: #8b87ff;
+    --accent-soft: #211f45;
+    --critical: #ff8a80;
+    --critical-soft: #3a1310;
+    --important: #ffc46b;
+    --important-soft: #3a2405;
+    --minor: #a9b4c6;
+    --minor-soft: #202838;
+    --good: #6ce9a6;
+    --good-soft: #0b2e1f;
+    --info: #84caff;
+    --info-soft: #0b2440;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    font-family: var(--mono);
+    font-size: .86em;
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    padding: .1em .35em;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+  .layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); max-width: 1500px; margin: 0 auto; }
+  .sidebar {
+    position: sticky; top: 0; height: 100vh; overflow: auto;
+    padding: 28px 18px 28px 24px;
+    border-right: 1px solid var(--border);
+    background: color-mix(in srgb, var(--bg) 80%, transparent);
+    backdrop-filter: blur(8px);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .brand-mark {
+    width: 34px; height: 34px; border-radius: 10px; flex: 0 0 auto;
+    background: linear-gradient(135deg, var(--accent), #22d3ee);
+    display: grid; place-items: center; color: white; font-weight: 800; font-size: 15px;
+  }
+  .brand-name { font-weight: 750; letter-spacing: -.02em; }
+  .brand-sub { font-size: 12px; color: var(--text-faint); }
+  .nav { margin-top: 22px; display: flex; flex-direction: column; gap: 2px; }
+  .nav a {
+    color: var(--text-soft); font-size: 14px; padding: 7px 10px; border-radius: 8px;
+    display: flex; justify-content: space-between; gap: 8px; align-items: center;
+  }
+  .nav a:hover { background: var(--bg-soft); text-decoration: none; color: var(--text); }
+  .nav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+  .nav .count { font-size: 11px; color: var(--text-faint); background: var(--bg-soft); padding: 1px 7px; border-radius: 99px; }
+  .sidebar-foot { margin-top: 26px; font-size: 11.5px; color: var(--text-faint); line-height: 1.5; }
+  .main { padding: 38px 46px 80px; min-width: 0; }
+  .hero { padding: 10px 0 26px; border-bottom: 1px solid var(--border); }
+  .eyebrow { display: flex; align-items: center; gap: 9px; color: var(--text-faint); font-size: 12.5px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; }
+  .eyebrow .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 4px var(--good-soft); }
+  h1 { font-size: clamp(30px, 4vw, 46px); line-height: 1.08; letter-spacing: -.035em; margin: 14px 0 12px; max-width: 900px; }
+  .subtitle { font-size: clamp(16px, 1.6vw, 19px); color: var(--text-soft); max-width: 880px; margin: 0 0 20px; }
+  .meta-row { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12.5px; font-weight: 600; padding: 5px 10px; border-radius: 99px;
+    border: 1px solid var(--border); background: var(--bg-elev); color: var(--text-soft);
+  }
+  .pill.good { background: var(--good-soft); color: var(--good); border-color: transparent; }
+  .pill.critical { background: var(--critical-soft); color: var(--critical); border-color: transparent; }
+  .pill.important { background: var(--important-soft); color: var(--important); border-color: transparent; }
+  .pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 22px 0 8px; }
+  .search { position: relative; flex: 1 1 260px; max-width: 380px; }
+  .search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--text-faint); }
+  .search input {
+    width: 100%; padding: 10px 12px 10px 36px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--bg-elev); color: var(--text); font: inherit; font-size: 14px; outline: none;
+  }
+  .search input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .filters { display: flex; flex-wrap: wrap; gap: 6px; }
+  .filter-btn, .icon-btn {
+    border: 1px solid var(--border); background: var(--bg-elev); color: var(--text-soft);
+    padding: 8px 12px; border-radius: 9px; font: inherit; font-size: 13px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .filter-btn:hover, .icon-btn:hover { border-color: var(--border-strong); color: var(--text); }
+  .filter-btn[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .icon-btn { padding: 8px 10px; }
+  .icon-btn svg { width: 16px; height: 16px; }
+  .spacer { flex: 1; }
+  .status-line { font-size: 12.5px; color: var(--text-faint); margin: 6px 0 0; }
+  .section { padding-top: 42px; scroll-margin-top: 20px; }
+  .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+  h2 { font-size: 25px; letter-spacing: -.025em; margin: 0; }
+  .section-kicker { font-size: 12px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--text-faint); margin: 0 0 6px; }
+  .section-desc { color: var(--text-soft); font-size: 14.5px; max-width: 860px; margin: -6px 0 20px; }
+  .grid { display: grid; gap: 14px; }
+  .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .card {
+    background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 20px; box-shadow: var(--shadow);
+  }
+  .verdict-card { border-top: 4px solid var(--border-strong); }
+  .verdict-card.good { border-top-color: var(--good); }
+  .verdict-card.critical { border-top-color: var(--critical); }
+  .verdict-card.important { border-top-color: var(--important); }
+  .verdict-card h3 { margin: 10px 0 6px; font-size: 16.5px; letter-spacing: -.01em; }
+  .verdict-card p { margin: 0; color: var(--text-soft); font-size: 14px; }
+  .verdict-card .tag { font-size: 11.5px; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; }
+  .verdict-card.good .tag { color: var(--good); }
+  .verdict-card.critical .tag { color: var(--critical); }
+  .verdict-card.important .tag { color: var(--important); }
+  .kpi { display: flex; flex-direction: column; gap: 2px; }
+  .kpi .label { font-size: 12px; color: var(--text-faint); font-weight: 650; letter-spacing: .03em; text-transform: uppercase; }
+  .kpi .value { font-size: 26px; font-weight: 780; letter-spacing: -.03em; line-height: 1.15; }
+  .kpi .value.critical { color: var(--critical); }
+  .kpi .value.important { color: var(--important); }
+  .kpi .value.good { color: var(--good); }
+  .kpi .note { font-size: 12.5px; color: var(--text-soft); }
+  .finding {
+    background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow); overflow: hidden; margin-bottom: 12px;
+  }
+  .finding[hidden] { display: none; }
+  .finding-head { padding: 18px 20px 14px; display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; }
+  .finding-head h3 { flex: 1 1 100%; margin: 2px 0 0; font-size: 17.5px; letter-spacing: -.015em; line-height: 1.35; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 750;
+    letter-spacing: .04em; text-transform: uppercase; padding: 3px 8px; border-radius: 6px;
+  }
+  .badge.critical { background: var(--critical-soft); color: var(--critical); }
+  .badge.important { background: var(--important-soft); color: var(--important); }
+  .badge.minor { background: var(--minor-soft); color: var(--minor); }
+  .badge.good { background: var(--good-soft); color: var(--good); }
+  .chip { font-size: 11.5px; font-weight: 650; color: var(--text-faint); background: var(--bg-soft); padding: 3px 8px; border-radius: 6px; font-family: var(--mono); }
+  .lead { margin: 0; padding: 0 20px 16px; color: var(--text-soft); font-size: 14.5px; }
+  details { border-top: 1px solid var(--border); }
+  details summary {
+    cursor: pointer; list-style: none; padding: 12px 20px; font-size: 13px; font-weight: 700;
+    color: var(--accent); display: flex; align-items: center; gap: 7px; user-select: none;
+  }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::before { content: "+"; font-family: var(--mono); font-size: 15px; width: 14px; }
+  details[open] summary::before { content: "−"; }
+  details summary:hover { background: var(--bg-soft); }
+  .finding-body { padding: 0 20px 20px; display: grid; gap: 10px; }
+  .finding-body p { margin: 0; font-size: 14px; color: var(--text-soft); }
+  .finding-body strong { color: var(--text); }
+  .refs { font-size: 12.5px !important; color: var(--text-faint) !important; }
+  .refs code { white-space: normal; overflow-wrap: anywhere; }
+  .callout {
+    border: 1px solid var(--border); border-left: 4px solid var(--accent);
+    background: var(--accent-soft); color: var(--text); border-radius: 12px; padding: 16px 18px;
+    font-size: 14.5px;
+  }
+  .callout.good { border-left-color: var(--good); background: var(--good-soft); }
+  .callout.warn { border-left-color: var(--important); background: var(--important-soft); }
+  .callout p { margin: 0; }
+  .callout p + p { margin-top: 8px; }
+  .checklist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+  .checklist li {
+    background: var(--bg-elev); border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px 14px; font-size: 13.5px; color: var(--text-soft); display: flex; gap: 10px; align-items: flex-start;
+  }
+  .checklist li::before {
+    content: "✓"; color: var(--good); font-weight: 800; flex: 0 0 auto;
+    background: var(--good-soft); width: 20px; height: 20px; border-radius: 50%;
+    display: grid; place-items: center; font-size: 12px; margin-top: 1px;
+  }
+  .timeline { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; counter-reset: step; }
+  .timeline li {
+    counter-increment: step; background: var(--bg-elev); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px 16px 14px 52px; position: relative; font-size: 14px; color: var(--text-soft);
+  }
+  .timeline li::before {
+    content: counter(step); position: absolute; left: 14px; top: 13px;
+    width: 24px; height: 24px; border-radius: 8px; background: var(--accent); color: #fff;
+    font-size: 12px; font-weight: 800; display: grid; place-items: center;
+  }
+  .timeline strong { color: var(--text); }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-elev); }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--text-faint); background: var(--bg-soft); }
+  tr:last-child td { border-bottom: 0; }
+  td.num { font-family: var(--mono); font-size: 12.5px; white-space: nowrap; }
+  .ok { color: var(--good); font-weight: 700; }
+  .bad { color: var(--critical); font-weight: 700; }
+  .warn { color: var(--important); font-weight: 700; }
+  .muted { color: var(--text-faint); }
+  .minor-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .minor-item {
+    background: var(--bg-elev); border: 1px solid var(--border); border-radius: 12px;
+    padding: 13px 15px; font-size: 13.5px; color: var(--text-soft);
+  }
+  .minor-item strong { color: var(--text); display: block; margin-bottom: 3px; font-size: 13.5px; }
+  .minor-item .refs { margin-top: 5px; }
+  .footer { margin-top: 50px; padding-top: 22px; border-top: 1px solid var(--border); color: var(--text-faint); font-size: 12.5px; }
+  .footer p { margin: 4px 0; }
+  .empty { display: none; padding: 18px; text-align: center; color: var(--text-faint); font-size: 14px; }
+  .empty.show { display: block; }
+  .top-btn {
+    position: fixed; right: 22px; bottom: 22px; z-index: 20; width: 42px; height: 42px;
+    border-radius: 50%; border: 1px solid var(--border); background: var(--bg-elev); color: var(--text);
+    box-shadow: var(--shadow); cursor: pointer; display: grid; place-items: center;
+  }
+  .top-btn svg { width: 18px; height: 18px; }
+  @media (max-width: 1100px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--border); padding: 18px 22px; }
+    .nav { flex-direction: row; flex-wrap: wrap; }
+    .nav .count { display: none; }
+    .sidebar-foot { display: none; }
+    .main { padding: 28px 22px 70px; }
+    .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 720px) {
+    .grid-2, .grid-3, .grid-4, .checklist, .minor-grid { grid-template-columns: 1fr; }
+    .finding-head { padding: 15px 15px 12px; }
+    .lead { padding: 0 15px 14px; }
+    .finding-body { padding: 0 15px 16px; }
+    details summary { padding: 11px 15px; }
+    .card { padding: 16px; }
+    h2 { font-size: 22px; }
+  }
+  @media print {
+    :root { --bg: #fff; --bg-elev: #fff; --bg-soft: #f4f4f4; --text: #111; --text-soft: #333; --text-faint: #555; --border: #ddd; --shadow: none; }
+    .sidebar, .toolbar, .top-btn, .filter-btn, .icon-btn, .search { display: none !important; }
+    .layout { display: block; max-width: none; }
+    .main { padding: 0; }
+    .finding, .card { break-inside: avoid; box-shadow: none; }
+    details > * { display: block !important; }
+    details summary { color: var(--text); }
+    a { color: var(--text); }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">E</div>
+      <div>
+        <div class="brand-name">Track E audit</div>
+        <div class="brand-sub">MiniPLE · 146.5M</div>
+      </div>
+    </div>
+    <nav class="nav" id="nav">
+      <a href="#sintesi">Sintesi <span class="count" data-nav-count="critical"></span></a>
+      <a href="#numeri">Numeri chiave</a>
+      <a href="#bloccanti">Bloccanti <span class="count" data-nav-count="critical"></span></a>
+      <a href="#importanti">Importanti <span class="count" data-nav-count="important"></span></a>
+      <a href="#minori">Minori <span class="count" data-nav-count="minor"></span></a>
+      <a href="#bene">Cosa va bene</a>
+      <a href="#piano">Piano d'azione</a>
+      <a href="#verifiche">Verifiche</a>
+    </nav>
+    <div class="sidebar-foot">
+      <p><strong>Snapshot</strong><br><code>ade96c8</code></p>
+      <p><strong>Data</strong><br>12 dicembre 2026</p>
+      <p>Report statico, nessuna dipendenza esterna. Si apre nel browser e si stampa in PDF.</p>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="hero" id="top">
+      <div class="eyebrow"><span class="dot"></span> Audit indipendente · Track E</div>
+      <h1>MiniPLE Track E — cosa è solido, cosa è bug, cosa sistemare prima della submission</h1>
+      <p class="subtitle">Review di codice, dati, evaluation e coerenza report/artefatti. Cinque revisori in parallelo più verifica diretta dei punti critici. L'obiettivo è separare i problemi reali dalle scelte già dichiarate.</p>
+      <div class="meta-row">
+        <span class="pill good">Core study difendibile</span>
+        <span class="pill critical">5ep da rifare</span>
+        <span class="pill critical">Record ufficiali da rigenerare</span>
+        <span class="pill important">W&B da rendere opt-in</span>
+        <span class="pill">HEAD <code>ade96c8</code></span>
+      </div>
+    </header>
+
+    <div class="toolbar" role="region" aria-label="Filtri">
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+        <input id="search" type="search" placeholder="Cerca un problema, un file, una metrica…" aria-label="Cerca nel report">
+      </div>
+      <div class="filters" role="group" aria-label="Filtra per severità">
+        <button class="filter-btn" data-filter="all" aria-pressed="true">Tutti <span class="count" data-filter-count="all"></span></button>
+        <button class="filter-btn" data-filter="critical" aria-pressed="false">Critici <span class="count" data-filter-count="critical"></span></button>
+        <button class="filter-btn" data-filter="important" aria-pressed="false">Importanti <span class="count" data-filter-count="important"></span></button>
+        <button class="filter-btn" data-filter="minor" aria-pressed="false">Minori <span class="count" data-filter-count="minor"></span></button>
+      </div>
+      <div class="spacer"></div>
+      <button class="icon-btn" id="expand" title="Espandi tutti i dettagli" aria-label="Espandi tutti i dettagli">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"></path></svg>
+      </button>
+      <button class="icon-btn" id="collapse" title="Chiudi tutti i dettagli" aria-label="Chiudi tutti i dettagli">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3M16 3v3a2 2 0 0 0 2 2h3M8 21v-3a2 2 0 0 0-2-2H3M16 21v-3a2 2 0 0 1 2-2h3"></path></svg>
+      </button>
+      <button class="icon-btn" id="print" title="Stampa o salva in PDF" aria-label="Stampa o salva in PDF">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><path d="M6 14h12v8H6z"></path></svg>
+      </button>
+      <button class="icon-btn" id="theme" title="Cambia tema" aria-label="Cambia tema chiaro/scuro">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"></path></svg>
+      </button>
+    </div>
+    <p class="status-line" id="status-line">Mostrati tutti i problemi.</p>
+
+    <section class="section" id="sintesi">
+      <p class="section-kicker">Sintesi</p>
+      <h2>Il verdetto in quattro righe</h2>
+      <p class="section-desc">Il lavoro principale è solido; il rischio è concentrato nel nuovo multi-epoca e nei documenti che dovrebbero certificarlo.</p>
+      <div class="grid grid-4">
+        <div class="card verdict-card good">
+          <span class="tag">Solido</span>
+          <h3>Il core study regge</h3>
+          <p>Dati ricostruiti byte-for-byte, zero leakage ai threshold dichiarati, cinque seed pre-registrati, calibrazione umana, errori del judge registrati. Nessuna falsificazione trovata.</p>
+        </div>
+        <div class="card verdict-card important">
+          <span class="tag">Da chiarire</span>
+          <h3>L'epoca singola non era un bug</h3>
+          <p>Era una scelta documentata nel docstring e nel report. Il tuo <code>--epochs</code> è una feature nuova, non la correzione di un errore. I risultati già riportati restano validi.</p>
+        </div>
+        <div class="card verdict-card critical">
+          <span class="tag">Bloccante</span>
+          <h3>I 5ep non testano 5 epoche</h3>
+          <p>Si fermano a 1,15 / 1,16 passaggi, con LR ancora alto (≈80% del peak) e geometrie diverse. Il best è a 0,92 / 0,90 epoca. Non è una prova che “più epoche non aiutano”.</p>
+        </div>
+        <div class="card verdict-card critical">
+          <span class="tag">Bloccante</span>
+          <h3>I record ufficiali sono al legacy</h3>
+          <p><code>result_*.json</code>, eval README, factorial summary e ledger dicono ancora 26,94/26,62 e 78 vs 78, mentre il report usa il proxy: 27,00/26,42 e 80 vs 79.</p>
+        </div>
+      </div>
+      <div class="callout" style="margin-top:14px">
+        <p><strong>La frase da tenere a mente:</strong> “il report è corretto, l'ecosistema attorno non lo è ancora”. Un revisore che apre i JSON o il README ottiene un risultato primario diverso dall'abstract.</p>
+      </div>
+    </section>
+
+    <section class="section" id="numeri">
+      <p class="section-kicker">Evidenza</p>
+      <h2>I numeri che contano</h2>
+      <p class="section-desc">Le discrepanze sono più facili da vedere quando i numeri sono affiancati. Questi sono i punti che ho verificato direttamente sui checkpoint e sugli artefatti.</p>
+      <div class="grid grid-4">
+        <div class="card kpi">
+          <span class="label">Ripetizioni curated 5ep</span>
+          <span class="value critical">0 → 4.096</span>
+          <span class="note">dichiarate vs reali (31.995 − 27.899)</span>
+        </div>
+        <div class="card kpi">
+          <span class="label">Ripetizioni control 5ep</span>
+          <span class="value critical">0 → 4.000</span>
+          <span class="note">dichiarate vs reali (28.777 − 24.777)</span>
+        </div>
+        <div class="card kpi">
+          <span class="label">Passaggi reali 5ep</span>
+          <span class="value important">1,15 / 1,16</span>
+          <span class="note">non 5 epoche; best a 0,92 / 0,90</span>
+        </div>
+        <div class="card kpi">
+          <span class="label">LR a step 800 / 700</span>
+          <span class="value important">8,3e-5</span>
+          <span class="note">vs 8,8e-6 / 1,0e-5 nel run a un'epoca</span>
+        </div>
+        <div class="card kpi">
+          <span class="label">NL2Bash assistant tokens</span>
+          <span class="value">12,1% / 18,3%</span>
+          <span class="note">curated vs control: source mix diversa</span>
+        </div>
+        <div class="card kpi">
+          <span class="label">Paired embed</span>
+          <span class="value good">80 vs 79</span>
+          <span class="note">su 299 task; l'abstract dice 81 vs 79</span>
+        </div>
+        <div class="card kpi">
+          <span class="label">Paired TF-IDF</span>
+          <span class="value">55 vs 51</span>
+          <span class="note">su 299; l'abstract dice 56 vs 51</span>
+        </div>
+        <div class="card kpi">
+          <span class="label">Test suite</span>
+          <span class="value good">121 / 50 / 88</span>
+          <span class="note">top-level / SFT / eval; skip ambientali</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="bloccanti">
+      <p class="section-kicker">Priorità 1</p>
+      <h2>Bloccanti</h2>
+      <p class="section-desc">Da chiudere prima di usare i 5ep o di dichiarare qualcosa di nuovo. Non invalidano il report a un'epoca, ma invalidano il nuovo lavoro e la riproducibilità dei comandi.</p>
+
+      <article class="finding" data-severity="critical" data-area="training">
+        <div class="finding-head">
+          <span class="badge critical">Critico</span>
+          <span class="chip">train_sft.py:1946-1958</span>
+          <span class="chip">train_sft.py:2157</span>
+          <h3>1. <code>repeated_examples</code> è falso per ogni stop a metà epoca</h3>
+        </div>
+        <p class="lead">Il contatore viene aggiornato solo al confine di epoca. I due run 5ep si fermano a metà della seconda passata: 4.096 e 4.000 esempi ripetuti, ma il campo dice <strong>0</strong>.</p>
+        <details open>
+          <summary>Dettagli, evidenza e fix</summary>
+          <div class="finding-body">
+            <p><strong>Cosa succede.</strong> <code>counters["repeated_examples"]</code> viene assegnato solo dentro <code>if epoch_finished</code>. Al <code>complete</code> viene letto il valore stale. Il docstring promette che le ripetizioni “are never disguised as fresh data”: per i 5ep è falso.</p>
+            <p><strong>Perché conta.</strong> È il campo che il protocollo usa per l'accounting delle esposizioni. I token totali sono corretti, quindi il dato è recuperabile, ma un revisore che legge il checkpoint vede “0 ripetizioni” su un run che ha visto il 14–16% di token in più.</p>
+            <p><strong>Fix.</strong> Calcola a ogni save/complete:<br><code>repeated = max(0, counters["train_examples"] - len(train_encoded))</code><br>e aggiungi un test <strong>2 epoche + 1 update</strong>: il test attuale finisce esattamente al confine e nasconde il bug.</p>
+            <p class="refs">Riferimenti: <code>train_sft.py:1946-1958</code>, <code>train_sft.py:2157</code>, <code>tests/test_sft.py:1410-1427</code>. Riprodotto con un run tiny: 9 esempi consumati su 5, <code>repeated_examples=0</code>.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="finding" data-severity="critical" data-area="training">
+        <div class="finding-head">
+          <span class="badge critical">Critico</span>
+          <span class="chip">runs/sft_*_5ep</span>
+          <span class="chip">scripts/train_sft.sh</span>
+          <h3>2. I 5ep non sono un test di “più epoche”</h3>
+        </div>
+        <p class="lead">Lo schedule <code>lr_cycle=total</code> è stirato su 4.360/3.875 update; l'early stopping ferma il run mentre il LR è ancora all'80% del peak. I due arm usano anche geometrie diverse.</p>
+        <details open>
+          <summary>Dettagli e come rifarlo</summary>
+          <div class="finding-body">
+            <p><strong>Cosa succede.</strong> Curated: best a step 800 (0,92 epoca), stop a 1.000; control: best a 700 (0,90 epoca), stop a 900. Dev CE 1,1088 / 1,0294 contro 1,0268 / 0,9599 dei run a un'epoca. Non è l'effetto delle epoche: è il LR schedule. Inoltre curated usa 16×2, control 32×1, mentre il report usa 8×4; i 5ep usano FlashAttention+Liger, il seed 1337 SDPA+chunked.</p>
+            <p><strong>Perché conta.</strong> Se presenti questi run come “5 epochs” o come “more epochs don't help”, la claim è falsa: hai misurato un orizzonte LR diverso, non l'effetto delle epoche.</p>
+            <p><strong>Fix.</strong> Con il nuovo <code>ade96c8</code>:<br><code>LR_CYCLE=epoch LR_CYCLE_PEAK_DECAY=0.25 EVAL_AT_EPOCH_END=1 EARLY_STOP_PATIENCE=2 MICRO_BATCH=8 GRAD_ACCUM=4</code><br>Con <code>EVAL_AT_EPOCH_END=1</code> la patience conta epoche, non 200 update. Usa lo stesso backend del run di confronto e riporta i passaggi reali.</p>
+            <p class="refs">Riferimenti: <code>runs/sft_curated_5ep/run_config.json</code>, <code>runs/sft_control_5ep/run_config.json</code>, <code>train_sft.py:459-503</code>, <code>train_sft.py:1889-1905</code>.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="finding" data-severity="critical" data-area="report">
+        <div class="finding-head">
+          <span class="badge critical">Critico</span>
+          <span class="chip">docs/sft/eval/result_*.json</span>
+          <span class="chip">docs/sft/README.md</span>
+          <h3>3. I record ufficiali contraddicono il report</h3>
+        </div>
+        <p class="lead">Il report usa il proxy (27,00/26,42; 80 vs 79) ma i “complete result records”, l'eval README, il factorial summary e il ledger raccontano ancora il legacy (26,94/26,62; 78 vs 78).</p>
+        <details open>
+          <summary>Cosa è rimasto indietro</summary>
+          <div class="finding-body">
+            <p><strong>Cosa succede.</strong> <code>result_curated.json</code> riporta embed 80/297, backend <code>ollama-legacy</code>; <code>result_control.json</code> 78/293, paired 78 vs 78 su 292. Le <code>limitations</code> dicono ancora “Single seed”, “No human evaluation”, “44/300”, “40 tests”, “62 eval tests”. <code>mixture_by_token_count.note</code> dice “100% NL2SH-ALFA train”. <code>docs/sft/README.md</code> e <code>docs/sft/eval/README.md</code> ripetono i numeri legacy. <code>eval_nl2bash/report.py</code> e <code>scripts/make_factorial_result.py</code> leggono ancora <code>icalfa/</code>, non <code>icalfa_proxy/</code>.</p>
+            <p><strong>Perché conta.</strong> È il rischio più grosso per la submission: un revisore che cita i JSON ottiene un risultato primario diverso dall'abstract. Il report narrativo è corretto; l'ecosistema attorno no.</p>
+            <p><strong>Fix.</strong> Rigenera <code>result_*.json</code>, eval README, factorial summary e ledger dal proxy; tieni il legacy in una sezione etichettata; correggi il <code>note</code> del mixture con i conteggi per source.</p>
+            <p class="refs">Riferimenti: <code>docs/sft/report.md:9,374-380,406,414</code>, <code>docs/sft/eval/result_curated.json:177-209,322-332</code>, <code>docs/sft/eval/README.md:36,53-55,69-70</code>, <code>docs/sft/factorial/summary.md:21</code>, <code>docs/sft/experiment-ledger.md:303,327,332</code>.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="finding" data-severity="critical" data-area="repro">
+        <div class="finding-head">
+          <span class="badge critical">Critico</span>
+          <span class="chip">scripts/train_sft.sh:27-30</span>
+          <span class="chip">train_sft.py:1503-1530</span>
+          <h3>4. W&B di default online rende i comandi documentati non riproducibili</h3>
+        </div>
+        <p class="lead">Il launcher imposta <code>WANDB_PROJECT=miniple-track-e</code> e <code>WANDB_MODE=online</code>; il trainer solleva se wandb manca o se l'init fallisce. I comandi di SETUP/report non impostano <code>WANDB_MODE=disabled</code>.</p>
+        <details open>
+          <summary>Perché è un blocco, non un dettaglio</summary>
+          <div class="finding-body">
+            <p><strong>Cosa succede.</strong> <code>write_dataset_manifest</code> avviene prima di <code>init_wandb</code>; se l'init fallisce, la directory contiene già <code>dataset_manifest.json</code>, e <code>check_fresh_out_dir</code> blocca il retry con <code>WANDB_MODE=disabled</code> finché non cambi directory.</p>
+            <p><strong>Perché conta.</strong> Su un ambiente senza credenziali/network, il comando documentato non parte. Un logger ausiliario non deve mai essere un requisito per la scienza.</p>
+            <p><strong>Fix.</strong> Default <code>WANDB_MODE=disabled</code> / project vuoto; init failure = warning + fallback; aggiungi <code>WANDB_MODE=disabled</code> a tutti i comandi documentati; test del path senza wandb.</p>
+            <p class="refs">Riferimenti: <code>scripts/train_sft.sh:27-30</code>, <code>train_sft.py:1503-1530</code>, <code>train_sft.py:1160-1170</code>, <code>docs/sft/report.md:861-883</code>, <code>docs/SETUP.md:179-191</code>.</p>
+          </div>
+        </details>
+      </article>
+    </section>
+
+    <section class="section" id="importanti">
+      <p class="section-kicker">Priorità 2</p>
+      <h2>Importanti</h2>
+      <p class="section-desc">Non bloccano tutto, ma confondono un risultato, una scelta scientifica o una guardia di riproducibilità. Da chiudere prima della submission o del prossimo run.</p>
+
+      <article class="finding" data-severity="important" data-area="report">
+        <div class="finding-head">
+          <span class="badge important">Importante</span>
+          <span class="chip">docs/sft/report.md:9</span>
+          <h3>5. L'abstract mescola score overall e paired</h3>
+        </div>
+        <p class="lead">Dice “81/300 vs 79/299 (McNemar su 299)”, ma il paired artifact è 80 vs 79 su 299. Stesso problema per TF-IDF: 56/300 vs 51/300, paired 55 vs 51.</p>
+        <details>
+          <summary>Dettagli e fix</summary>
+          <div class="finding-body">
+            <p><strong>Perché conta.</strong> La conclusione “tie” regge, ma il numero headline non è quello del test paired; un revisore attento lo nota subito.</p>
+            <p><strong>Fix.</strong> “Curated 81/300 overall; 80/299 paired vs control 79/299, p=1.0”. TF-IDF: “56/300 overall; 55/299 paired vs 51/299, p=0.636”.</p>
+            <p class="refs">Riferimenti: <code>docs/sft/report.md:9,406,414,1074</code>, <code>docs/sft/eval/proxy_rescore.json</code>.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="finding" data-severity="important" data-area="training">
+        <div class="finding-head">
+          <span class="badge important">Importante</span>
+          <span class="chip">train_sft.py:1237-1250,1349-1352,1849-1851</span>
+          <h3>6. Resume: stato early-stop e schedule non preservati</h3>
+        </div>
+        <p class="lead"><code>best_step</code>, <code>bad_evals</code> e <code>early_stopped</code> non sono salvati/ripristinati; <code>lr_cycle</code>, <code>lr_cycle_peak_decay</code>, <code>eval_at_epoch_end</code>, <code>eval_interval</code> e <code>eval_batch_size</code> non sono controllati al resume.</p>
+        <details>
+          <summary>Cosa può cambiare in silenzio</summary>
+          <div class="finding-body">
+            <p><strong>Cosa succede.</strong> Un resume può fermarsi prima/dopo un run uninterrotto perché la patience riparte da 0, e <code>best_step</code> sparisce dai checkpoint successivi. Un resume con <code>--lr-cycle epoch</code> su uno stato creato con <code>total</code> viene accettato e cambia lo schedule.</p>
+            <p><strong>Fix.</strong> Salva/ripristina <code>best_step</code>, <code>bad_evals</code>, <code>early_stopped</code>; aggiungi i campi schedule all'<code>expected</code> (default per gli stati vecchi); rifiuta il mismatch. Test: uninterrotto vs resumato devono fermarsi allo stesso step.</p>
+            <p class="refs">Riferimenti: <code>train_sft.py:1237-1250</code>, <code>train_sft.py:1349-1352</code>, <code>train_sft.py:1849-1851</code>, <code>train_sft.py:1980-2003</code>.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="finding" data-severity="important" data-area="training">
+        <div class="finding-head">
+          <span class="badge important">Importante</span>
+          <span class="chip">train_sft.py:2000-2003</span>
+          <span class="chip">train_sft.py:1464-1466</span>
+          <h3>7. Early stopping: tre edge case</h3>
+        </div>
+        <p class="lead">Può etichettare come “early stop” un run che ha finito il budget; può fermarsi prima del warmup; con <code>lr_cycle=epoch</code> accetta <code>warmup >= one_epoch</code> e non raggiunge mai il peak.</p>
+        <details>
+          <summary>Dettagli e fix</summary>
+          <div class="finding-body">
+            <p><strong>Fix 1.</strong> <code>early_stopped = should_stop and completed &lt; max_steps</code>; se la patience scatta all'ultimo step, registra completamento normale.</p>
+            <p><strong>Fix 2.</strong> Non contare verso la patience le eval con <code>completed &lt;= warmup_steps</code>, o valida che la prima eval sia dopo il warmup.</p>
+            <p><strong>Fix 3.</strong> Se <code>lr_cycle == "epoch"</code>, richiedi <code>warmup_steps &lt; one_epoch_updates</code>. Aggiungi i test.</p>
+            <p class="refs">Riferimenti: <code>train_sft.py:2000-2003</code>, <code>train_sft.py:1685-1686</code>, <code>train_sft.py:1461-1466</code>, <code>tests/test_sft.py:1464-1495</code>.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="finding" data-severity="important" data-area="data">
+        <div class="finding-head">
+          <span class="badge important">Importante</span>
+          <span class="chip">data_pipeline/splits.py:128-141</span>
+          <h3>8. Il utility cap è anche un grosso cambio di source mix</h3>
+        </div>
+        <p class="lead">Il cap rimuove il 13,6% delle righe ALFA ma il 49,8% delle righe NL2Bash. Assistant-token mix: curated 12,1% NL2Bash, control 18,3%.</p>
+        <details>
+          <summary>Perché è un confound, non un dettaglio</summary>
+          <div class="finding-body">
+            <p><strong>Cosa succede.</strong> Curated: 24.611 ALFA + 3.288 NL2Bash. Control: 20.220 ALFA + 4.557 NL2Bash. <code>dev</code> è NL2Bash official dev. Il vantaggio del control su dev/NL2Bash CE può essere in parte source mix, non “qualità”. Sul test ALFA il control ha meno righe ALFA e comunque CE più basso, quindi il risultato ALFA è più solido.</p>
+            <p><strong>Fix.</strong> Aggiungi la tabella per arm (rows/assistant tokens) e una sensitivity source-matched; correggi <code>mixture_by_token_count.note</code>, che dice “100% NL2SH-ALFA”.</p>
+            <p class="refs">Riferimenti: <code>data_pipeline/splits.py:128-141</code>, <code>data/nl2bash/processed/split_manifest.json</code>, <code>docs/sft/eval/result_curated.json:63-70</code>.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="finding" data-severity="important" data-area="data">
+        <div class="finding-head">
+          <span class="badge important">Importante</span>
+          <span class="chip">data_pipeline/text.py:10,74-75</span>
+          <h3>9. Il filtro “placeholder” è molto più stretto di come è descritto</h3>
+        </div>
+        <p class="lead">Rimuove solo <code>{{...}}</code> (5 righe). Il report parla di “unknown template marker”; nel curated restano 5.043 righe con <code>path/to</code>.</p>
+        <details>
+          <summary>Dose dell'intervento e fix</summary>
+          <div class="finding-body">
+            <p><strong>Cosa succede.</strong> L'intervento “quality” è 796/35.661 = <strong>2,2%</strong> del pool. Restano 5.043 righe con <code>path/to</code> (18,1%), 1.454 con <code>\S|\S</code>, 145 con <code>&lt;...&gt;</code>, 698 con <code>...</code>.</p>
+            <p><strong>Perché conta.</strong> “Quality main effect ≈ 0” è un null a dose piccola, non la prova che il quality filtering non funzioni. La descrizione della Table V è più forte del codice.</p>
+            <p><strong>Fix.</strong> Implementa il check più ampio o correggi la descrizione e dichiara la dose.</p>
+            <p class="refs">Riferimenti: <code>data_pipeline/text.py:10,74-75</code>, <code>data_pipeline/splits.py:96-126</code>, <code>docs/sft/report.md:153</code>.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="finding" data-severity="important" data-area="evaluation">
+        <div class="finding-head">
+          <span class="badge important">Importante</span>
+          <span class="chip">docs/sft/report.md:176-178,402,420</span>
+          <h3>10. Manca la sensitivity audit-clean su NL2Bash</h3>
+        </div>
+        <p class="lead">L'unico p nominale &lt; 0,05 è NL2Bash template (control 86 vs curated 68, p=0,0153) — la metrica più esposta ai near-duplicate. L'audit-clean copre ALFA e dev, non NL2Bash.</p>
+        <details>
+          <summary>Il vantaggio resiste, ma va mostrato</summary>
+          <div class="finding-body">
+            <p><strong>Cosa succede.</strong> Control ha 188 righe flaggate su 142/606 task; curated 117 su 103. Un controllo union-clean (155 task rimossi) dà curated 48/451 vs control 62/451, p≈0,024: il vantaggio del control <strong>resiste ma si attenua</strong>.</p>
+            <p><strong>Fix.</strong> Rigenera i report con <code>--audit-dir</code> e aggiungi le colonne <code>_untouched</code> e i paired p-value.</p>
+            <p class="refs">Riferimenti: <code>docs/sft/report.md:176-178,402,420</code>, <code>eval_nl2bash/report.py:196-215</code>, <code>runs/eval_nl2bash/report_*/report.json</code>.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="finding" data-severity="important" data-area="evaluation">
+        <div class="finding-head">
+          <span class="badge important">Importante</span>
+          <span class="chip">eval_nl2bash/ifeval_eval.py:69-72</span>
+          <span class="chip">eval_nl2bash/prompting.py:42-54</span>
+          <h3>11. IFEval SFT è “Bash-conditioned”, non IFEval standard</h3>
+        </div>
+        <p class="lead">Il prompt IFEval passa dal training template con prefisso “Write a bash command for:”. Il base riceve solo <code>&lt;|bos|&gt;</code> + prompt raw. Il 13% e il comportamento one-line sono in gran parte conseguenza del prompt.</p>
+        <details>
+          <summary>Perché la lettura “neither arm beats base” va qualificata</summary>
+          <div class="finding-body">
+            <p><strong>Fix.</strong> Etichetta la tabella “Bash-conditioned IFEval” o fai una sensitivity con prompt raw; non presentarla come IFEval standard.</p>
+            <p class="refs">Riferimenti: <code>eval_nl2bash/ifeval_eval.py:69-72</code>, <code>eval_nl2bash/prompting.py:42-54</code>, <code>docs/sft/report.md:569-590</code>.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="finding" data-severity="important" data-area="evaluation">
+        <div class="finding-head">
+          <span class="badge important">Importante</span>
+          <span class="chip">docs/sft/report.md:425,1072</span>
+          <h3>12. Anche il confronto base-vs-SFT è confondato dal prompt</h3>
+        </div>
+        <p class="lead">Base: 5-shot plain-text. SFT: chat template 0-shot. Il “dramatic improvement” è descrittivo sotto i prompt di deployment, non un effetto SFT controllato.</p>
+        <details>
+          <summary>Come ammorbidirlo</summary>
+          <div class="finding-body">
+            <p><strong>Fix.</strong> Aggiungi un braccio base chat-prompt o SFT 5-shot, oppure scrivi “large descriptive difference under the deployment prompts”.</p>
+            <p class="refs">Riferimenti: <code>docs/sft/report.md:425,800,1072</code>, <code>eval_nl2bash/prompting.py:140-142</code>.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="finding" data-severity="important" data-area="evaluation">
+        <div class="finding-head">
+          <span class="badge important">Importante</span>
+          <span class="chip">docs/sft/report.md:9,204-212</span>
+          <h3>13. Il match sui token non è esatto nell'esecuzione</h3>
+        </div>
+        <p class="lead">Target 489.884 vs 489.875 assistant token, ma il curated ha eseguito 500.953 (+2,26%) per il replay di 20 update. L'abstract dice “fixed number”.</p>
+        <details>
+          <summary>Perché il tie regge comunque</summary>
+          <div class="finding-body">
+            <p><strong>Perché conta.</strong> Il risultato primario è un tie, quindi i token extra non gonfiano una vittoria; ma i piccoli vantaggi secondari del curated sono confondati. Dichiara le exposure reali o aggiungi una sensitivity exposure-matched.</p>
+            <p class="refs">Riferimenti: <code>docs/sft/report.md:9,204-212</code>, <code>docs/sft/eval/result_curated.json:71-74</code>.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="finding" data-severity="important" data-area="evaluation">
+        <div class="finding-head">
+          <span class="badge important">Importante</span>
+          <span class="chip">eval_nl2bash/run_all.sh:51-54</span>
+          <span class="chip">docs/sft/report.md:431</span>
+          <h3>14. Retention batch e riuso output: due guardrail mancanti</h3>
+        </div>
+        <p class="lead">Il report dice base batch 8 / SFT batch 16; <code>run_all.sh</code> non passa <code>--batch-size</code>, e il default di <code>scripts/evaluate.py</code> è 16 → tutti e tre hanno usato 16. Inoltre <code>run_all.sh</code> riusa output esistenti senza confrontare l'hash del checkpoint.</p>
+        <details>
+          <summary>Dettagli e fix</summary>
+          <div class="finding-body">
+            <p><strong>Fix.</strong> Correggi la nota a 16/16 o registra il batch nei JSON. Aggiungi il check <code>predictions.meta.json:checkpoint_sha256 != $CKPT</code> → fail/rebuild.</p>
+            <p class="refs">Riferimenti: <code>eval_nl2bash/run_all.sh:22-54</code>, <code>scripts/evaluate.py:120</code>, <code>docs/sft/report.md:431</code>.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="finding" data-severity="important" data-area="report">
+        <div class="finding-head">
+          <span class="badge important">Importante</span>
+          <span class="chip">docs/sft/report.md:626,632</span>
+          <span class="chip">docs/sft/report.md:806</span>
+          <h3>15. Tre numeri di provenienza da correggere</h3>
+        </div>
+        <p class="lead">Quality-only valutato a step 800, non 801; hash di <code>last.pt</code> in Table XVII sbagliati (è l'hash di <code>best_dev.pt</code>); 44/300 generation changes non supportato (il JSON dice 68/79/40).</p>
+        <details>
+          <summary>Perché contano (e perché i risultati non cambiano)</summary>
+          <div class="finding-body">
+            <p><strong>Quality-only.</strong> <code>best_dev.pt</code> è a step 800, dev 0,9597147; <code>last.pt</code> a 801, 0,9598997. Il result JSON registra le exposure di 801 (1.182.896/489.857) invece di quelle del checkpoint valutato (1.182.095/489.535).</p>
+            <p><strong>Hash last.pt.</strong> I pesi sono bit-identici a <code>best_dev.pt</code>, ma il file serializzato ha hash diverso; separa le righe best/last o etichetta “best only”.</p>
+            <p><strong>44/300.</strong> <code>generation_variability.json</code> dà 68/79/40 changed; usa 68/300 o identifica il quarto run.</p>
+            <p class="refs">Riferimenti: <code>docs/sft/report.md:626,632,806,1013-1015</code>, <code>runs/sft_quality_only_full/metrics.jsonl</code>, <code>docs/sft/eval/generation_variability.json</code>.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="finding" data-severity="important" data-area="training">
+        <div class="finding-head">
+          <span class="badge important">Importante</span>
+          <span class="chip">train_sft.py:604-650,1439-1447</span>
+          <h3>16. Il trainer non verifica i byte degli split contro gli hash pubblicati</h3>
+        </div>
+        <p class="lead">Calcola l'hash del file ricevuto e lo mette nel manifest, ma non lo confronta con <code>data_splits.EXPECTED_SHA256</code>. Il guard blocca solo i nomi esatti: <code>--train-split ./test_alfa</code> passa.</p>
+        <details>
+          <summary>I run eseguiti sono salvi, la guardia no</summary>
+          <div class="finding-body">
+            <p><strong>Fix.</strong> Risolvi <code>Path(split).name</code>, confronta l'hash con l'allowlist e aggiungi test. I manifest dei run eseguiti corrispondono agli hash pubblicati, quindi non c'è contaminazione attuale.</p>
+            <p class="refs">Riferimenti: <code>train_sft.py:93,604-650,1439-1447</code>, <code>eval_nl2bash/data_splits.py:EXPECTED_SHA256</code>.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="finding" data-severity="important" data-area="pretraining">
+        <div class="finding-head">
+          <span class="badge important">Importante</span>
+          <span class="chip">train.py:413-433,495-496</span>
+          <span class="chip">scripts/train.sh:39-54</span>
+          <h3>17. Pretraining: due verification gap (hash stream e geometria validation)</h3>
+        </div>
+        <p class="lead">Il codice matematico è corretto; il problema è la verifica. I quattro training stream non sono hashati, solo contati. La validation non enforce 128×2048 / batch 20 né logga la geometria.</p>
+        <details>
+          <summary>Perché riguarda A–D, non il tuo Track E</summary>
+          <div class="finding-body">
+            <p><strong>Hash stream.</strong> Un file della stessa lunghezza ma con byte diversi passa il preflight e il fingerprint metadata-only. Il protocollo A/B richiede i quattro SHA256. Verifica contro <code>baselines/3b/data.sha256</code> o un manifest firmato; includi gli hash nel fingerprint.</p>
+            <p><strong>Geometria validation.</strong> <code>train.py</code> controlla solo <code>seq_len &lt;= 2048</code>; <code>--eval-sequences</code> è libero; la validation usa <code>args.micro_batch</code> e il log non riporta <code>sequence_length</code>, batch, dtype, backend o SHA. Assert 2048/128, loader batch 20, log completi; <code>--pilot-eval</code> per geometrie diverse.</p>
+            <p class="refs">Riferimenti: <code>train.py:413-433,475,495-496,551,893-900</code>, <code>scripts/train.sh:39-54</code>, <code>docs/PROTOCOL.md:29,38</code>.</p>
+          </div>
+        </details>
+      </article>
+    </section>
+
+    <section class="section" id="minori">
+      <p class="section-kicker">Priorità 3</p>
+      <h2>Minori e pulizia</h2>
+      <p class="section-desc">Non cambiano le conclusioni, ma sono debiti che un revisore o un futuro studente pagherà.</p>
+      <div class="minor-grid">
+        <div class="minor-item finding" data-severity="minor"><strong><code>--epochs</code> ignorato con <code>--max-steps &gt; 0</code></strong>Il metadata registra <code>requested_epochs=args.epochs</code> anche se il budget esplicito vince. Registra <code>effective_epochs</code> o rifiuta la combinazione. <span class="refs">train_sft.py:856-866,1026</span></div>
+        <div class="minor-item finding" data-severity="minor"><strong>Footgun <code>--max-steps</code></strong>Un positivo può superare di molto <code>epochs*one_epoch</code>; aggiungi un warning/sanity bound. <span class="refs">train_sft.py:1675-1686</span></div>
+        <div class="minor-item finding" data-severity="minor"><strong><code>evaluate_loss.py</code> default batch 4</strong>Il protocollo usa 20; cambia default o obbliga un flag esplicito. <span class="refs">scripts/evaluate_loss.py:45</span></div>
+        <div class="minor-item finding" data-severity="minor"><strong><code>train.py evaluate</code> senza <code>no_grad</code></strong>Aggiungi <code>torch.inference_mode()</code>; ininfluente sui numeri, spreca memoria. <span class="refs">train.py:349-354</span></div>
+        <div class="minor-item finding" data-severity="minor"><strong>Nessun check finite in <code>evaluate_dataset</code></strong>Un NaN può diventare <code>best_val_loss</code>. <span class="refs">train_sft.py:762-812</span></div>
+        <div class="minor-item finding" data-severity="minor"><strong>Cache ICaLFA senza digest Ollama</strong>Se il tag <code>mxbai-embed-large</code> cambia, i cache legacy possono essere riusati. <span class="refs">eval_nl2bash/icalfa_scorer.py:222-228</span></div>
+        <div class="minor-item finding" data-severity="minor"><strong>κ weighted, non Cohen's standard</strong>Il report chiama “Cohen's κ” un kappa pesato/post-stratificato. Etichetta “weighted κ”. <span class="refs">eval_nl2bash/human_calibration.py:241-266</span></div>
+        <div class="minor-item finding" data-severity="minor"><strong>Host path committati</strong>Ledger, eval README, result JSON e tgz contengono <code>/home/scutigliani/...</code>; nessun segreto, ma riduce la portabilità. <span class="refs">docs/sft/experiment-ledger.md:4,104,118</span></div>
+        <div class="minor-item finding" data-severity="minor"><strong>Archivi binari tracked</strong><code>eval_for_simone.tgz</code> e <code>seeds_ifeval.tgz</code> sono nel repo root; valuta release/artifact storage. <span class="refs">repo root</span></div>
+        <div class="minor-item finding" data-severity="minor"><strong>Figura 1: caption e x finale</strong>La caption dice 601–620, il codice ombra 600–620; l'x finale usa i token unici (489.884) invece degli eseguiti (500.953). <span class="refs">docs/sft/report.md:305, eval_nl2bash/plot_sft_curves.py</span></div>
+        <div class="minor-item finding" data-severity="minor"><strong><code>train_clean_lenient</code> 12 overlap</strong>12 near-command overlap con <code>test_alfa</code>; non è usato per il training, ma il report dice “zero-leakage audit passes”: chiarisci lo scope. <span class="refs">docs/data/nl2bash/analysis.json</span></div>
+        <div class="minor-item finding" data-severity="minor"><strong>Test budget sampler</strong>Asserisce <code>total &gt;= target</code>, ma la garanzia è <code>0.98*target</code>; passa per fortuna. <span class="refs">tests/test_nl2bash_data.py:393</span></div>
+        <div class="minor-item finding" data-severity="minor"><strong>Cap <code>find</code> leggermente leaky</strong>179 righe con backtick-<code>find</code> sfuggono; curated ha 2.179 find-family, non 2.000. <span class="refs">data_pipeline/text.py:78-135</span></div>
+        <div class="minor-item finding" data-severity="minor"><strong><code>make_fewshot.py</code> non riproduce il prompt base</strong>Il prompt committato usa un id che non è nel <code>train_clean</code> finale; il report lo dice, il docstring no. <span class="refs">eval_nl2bash/make_fewshot.py</span></div>
+        <div class="minor-item finding" data-severity="minor"><strong>Hash check del factorial split builder</strong><code>sha256_match</code> è calcolato sul file esistente, non sulla ricostruzione. <span class="refs">scripts/make_factorial_splits.py:162-207</span></div>
+        <div class="minor-item finding" data-severity="minor"><strong><code>evaluate_loss.py</code> importa <code>eval_nl2bash.common</code></strong>Il valutatore congelato non è più standalone. <span class="refs">scripts/evaluate_loss.py:13</span></div>
+        <div class="minor-item finding" data-severity="minor"><strong>Fallback silenzioso in <code>prepare_data.py</code></strong>Se <code>content</code> manca, può usare <code>text</code>/<code>synthetic</code>/<code>output</code>. <span class="refs">prepare_data.py:137-150</span></div>
+        <div class="minor-item finding" data-severity="minor"><strong><code>MemmapTokenLoader</code> wrap casuale</strong>A fine stream fa wrap casuale, contro “never silently wrap” di TRACKS. <span class="refs">train.py:67-70</span></div>
+        <div class="minor-item finding" data-severity="minor"><strong><code>check_starter.py</code> omissioni</strong>Non asserta <code>--attn flash</code>, <code>--loss-backend liger</code>, <code>--dtype bf16</code>, <code>--eval-interval 250</code>, <code>--eval-sequences 128</code>, <code>--sampled-softmax pr360</code>. <span class="refs">scripts/check_starter.py:95-103</span></div>
+        <div class="minor-item finding" data-severity="minor"><strong><code>metrics.jsonl</code> non fsynced</strong>Un crash può perdere gli ultimi record; i checkpoint sono atomici. <span class="refs">train.py:461-467</span></div>
+        <div class="minor-item finding" data-severity="minor"><strong>Nessun checkpoint “qualifying” al primo crossing</strong>Il launcher stock non produce il checkpoint richiesto per B/C. <span class="refs">scripts/train.sh:70, train.py:926-935</span></div>
+      </div>
+      <div class="empty" id="empty">Nessun problema corrisponde al filtro.</div>
+    </section>
+
+    <section class="section" id="bene">
+      <p class="section-kicker">Da difendere</p>
+      <h2>Cosa è fatto bene</h2>
+      <p class="section-desc">Non è tutto da buttare: queste sono le parti che rendono il lavoro difendibile e che un revisore dovrebbe vedere valorizzate.</p>
+      <ul class="checklist">
+        <li><strong>Protocollo congelato.</strong> Validation e tokenizer hash-checked in codice; target 3,0082439556717873; 128×2048 full-vocab; nessun test set nel trainer.</li>
+        <li><strong>Data pipeline.</strong> Ricostruzione byte-for-byte dei 9 split; zero exact/near duplicate ai threshold dichiarati; control davvero campionato dallo stesso pool con seed 1337 e match assistant-token a 9 token.</li>
+        <li><strong>SFT.</strong> Maschera assistant-only, shift una volta, token-weighted accumulation verificata, <code>best_dev</code> reale, resume con optimizer/RNG/loader.</li>
+        <li><strong>Valutazione.</strong> Errori ICaLFA registrati separatamente, proxy tracciabile (2.657 richieste, 39 truncate, 0 upstream error), paired McNemar corretto, cinque seed pre-registrati, IFEval deterministico, calibrazione umana blind.</li>
+        <li><strong>Onestà scientifica.</strong> Risultato negativo curated-vs-control, factorial post-hoc etichettato, ensemble esplorativo, audit-clean, generation nondeterminism, negative results conservati.</li>
+        <li><strong>Test.</strong> 121 top-level + 88 eval; il nuovo <code>tests.test_sft</code> copre 2 epoche, resume al confine, early stop.</li>
+        <li><strong>Provenance.</strong> Base 50B hash, manifest per run, source hashes, run lock, fresh-output checks, lineage SFT distinta dal pretraining.</li>
+        <li><strong>Onestà sui limiti.</strong> Il report dichiara public development benchmark, post-hoc analyses, backend confound, near-duplicate residui, prompt base 5-shot.</li>
+      </ul>
+    </section>
+
+    <section class="section" id="piano">
+      <p class="section-kicker">Next</p>
+      <h2>Piano d'azione</h2>
+      <p class="section-desc">In ordine di impatto. I primi quattro chiudono i bloccanti; dal quinto in poi si tratta di rendere la submission coerente e difendibile.</p>
+      <ol class="timeline">
+        <li><strong>Fix <code>repeated_examples</code></strong> e aggiungi il test mid-epoch. È il bug più concreto e il più facile.</li>
+        <li><strong>Rerun 5ep come pilot controllato</strong> con <code>LR_CYCLE=epoch</code>, <code>LR_CYCLE_PEAK_DECAY=0.25</code>, <code>EVAL_AT_EPOCH_END=1</code>, <code>8×4</code>, stesso backend; riporta i passaggi reali, non “5 epoche”.</li>
+        <li><strong>Default W&B disabled</strong>; aggiorna SETUP/report; test del path senza wandb.</li>
+        <li><strong>Resume</strong>: salva/ripristina <code>best_step</code>, <code>bad_evals</code>, <code>early_stopped</code>; aggiungi <code>lr_cycle</code>, <code>peak_decay</code>, <code>eval_at_epoch_end</code>, <code>eval_interval</code>, <code>eval_batch_size</code> ai check.</li>
+        <li><strong>Rigenera i record ufficiali dal proxy</strong>: result JSON, eval README, factorial summary, ledger; correggi <code>mixture_by_token_count.note</code>.</li>
+        <li><strong>Aggiungi le sensitivity</strong>: source mix, placeholder dose, NL2Bash audit-clean; correggi abstract paired, quality-only 800, hash <code>last.pt</code>, 44/300, retention batch, test count.</li>
+        <li><strong>Guardrail</strong>: hash degli split nel trainer, split-name alias, <code>run_all.sh</code> checkpoint hash, <code>evaluate_loss</code> batch 20, <code>no_grad</code>; per il pretraining, hash dei quattro stream e geometria validation.</li>
+        <li><strong>Minori</strong>: la lista della sezione precedente, in ordine di costo/beneficio.</li>
+      </ol>
+    </section>
+
+    <section class="section" id="verifiche">
+      <p class="section-kicker">Metodo</p>
+      <h2>Verifiche eseguite</h2>
+      <p class="section-desc">Cosa ho realmente eseguito e cosa no. I numeri del report sono stati confrontati con gli artefatti, non rigenerati con GPU.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Verifica</th><th>Risultato</th><th>Note</th></tr></thead>
+          <tbody>
+            <tr><td><code>python -m unittest discover -s tests</code></td><td class="ok">121 OK, 20 skip</td><td>16 Streamlit, 3 build locale, 1 Liger. Snapshot pre-<code>ade96c8</code>.</td></tr>
+            <tr><td><code>tests.test_sft</code> a <code>ade96c8</code></td><td class="ok">50 OK, 1 skip</td><td>Il nuovo peak-decay/epoch-end è implementato e testato.</td></tr>
+            <tr><td><code>eval_nl2bash/tests</code> con <code>HF_HOME</code></td><td class="ok">88 OK, 0 skip</td><td>Senza cache scrivibile, 2 test real-template danno <code>PermissionError</code>.</td></tr>
+            <tr><td>Bug <code>repeated_examples</code></td><td class="bad">Riprodotto</td><td>Run tiny 2 epoche + 1 update: 9 esempi su 5, <code>repeated_examples=0</code>.</td></tr>
+            <tr><td>Checkpoint 5ep reali</td><td class="bad">Confermato</td><td>31.995/27.899 e 28.777/24.777; <code>repeated_examples=0</code>.</td></tr>
+            <tr><td>LR schedule 5ep</td><td class="bad">Confermato</td><td>A step 800/700: 8,26e-5/8,30e-5 vs 8,76e-6/1,03e-5 nel run a un'epoca.</td></tr>
+            <tr><td>Source mix</td><td class="warn">Confermato</td><td>Curated 24.611 ALFA + 3.288 NL2Bash; control 20.220 + 4.557.</td></tr>
+            <tr><td>GPU training / benchmark</td><td class="muted">Non eseguito</td><td>Nessun training GPU né rerun dei benchmark; solo ispezione artefatti e test CPU.</td></tr>
+            <tr><td>Revisori</td><td class="ok">5/5</td><td>SFT, pretraining, evaluation, data/leakage, report/evidence.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout good" style="margin-top:16px">
+        <p><strong>Il verdetto finale.</strong> Il report a un'epoca è difendibile e non ci sono scorciatoie nascoste. I 5ep attuali non sono una prova multi-epoca; i record ufficiali non sono ancora allineati al report; W&B e i guardrail di resume/pretraining vanno sistemati. Con i primi quattro fix e la rigenerazione dei record, la submission è in ottima forma.</p>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <p><strong>MiniPLE Track E — audit indipendente.</strong> Snapshot <code>ade96c8</code>, 12 dicembre 2026.</p>
+      <p>File: <code>docs/review/track_e_audit.html</code> · Report statico, nessuna dipendenza esterna · Stampa/PDF dal pulsante in alto.</p>
+      <p class="muted">Nota: i riferimenti <code>file:linea</code> sono allo snapshot indicato. Le conclusioni separano problemi reali, scelte già dichiarate e semplici debiti di documentazione.</p>
+    </footer>
+  </main>
+</div>
+
+<button class="top-btn" id="top-btn" title="Torna su" aria-label="Torna su">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"></path></svg>
+</button>
+
+<script>
+(function () {
+  'use strict';
+
+  // Theme
+  var root = document.documentElement;
+  var saved = null;
+  try { saved = localStorage.getItem('tracke-theme'); } catch (e) {}
+  if (saved === 'dark' || (!saved && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+    root.setAttribute('data-theme', 'dark');
+  }
+  document.getElementById('theme').addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('tracke-theme', next); } catch (e) {}
+  });
+
+  // Print
+  document.getElementById('print').addEventListener('click', function () { window.print(); });
+
+  // Expand / collapse (skip the minor cards, which have no details)
+  document.getElementById('expand').addEventListener('click', function () {
+    document.querySelectorAll('details').forEach(function (d) { d.open = true; });
+  });
+  document.getElementById('collapse').addEventListener('click', function () {
+    document.querySelectorAll('details').forEach(function (d) { d.open = false; });
+  });
+
+  // Print: open all details, restore afterwards
+  var printState = [];
+  window.addEventListener('beforeprint', function () {
+    printState = [];
+    document.querySelectorAll('details').forEach(function (d) {
+      printState.push([d, d.open]);
+      d.open = true;
+    });
+  });
+  window.addEventListener('afterprint', function () {
+    printState.forEach(function (pair) { pair[0].open = pair[1]; });
+  });
+
+  // Counts
+  var findings = Array.prototype.slice.call(document.querySelectorAll('.finding'));
+  var counts = { all: findings.length, critical: 0, important: 0, minor: 0 };
+  findings.forEach(function (f) {
+    var s = f.getAttribute('data-severity');
+    if (counts[s] !== undefined) counts[s]++;
+  });
+  document.querySelectorAll('[data-filter-count]').forEach(function (el) {
+    el.textContent = counts[el.getAttribute('data-filter-count')] || 0;
+  });
+  document.querySelectorAll('[data-nav-count]').forEach(function (el) {
+    el.textContent = counts[el.getAttribute('data-nav-count')] || 0;
+  });
+
+  // Filter + search
+  var activeFilter = 'all';
+  var query = '';
+  var statusLine = document.getElementById('status-line');
+  var empty = document.getElementById('empty');
+
+  function apply() {
+    var visible = 0;
+    findings.forEach(function (f) {
+      var severity = f.getAttribute('data-severity');
+      var text = f.textContent.toLowerCase();
+      var matchesFilter = activeFilter === 'all' || severity === activeFilter;
+      var matchesQuery = !query || text.indexOf(query) !== -1;
+      var show = matchesFilter && matchesQuery;
+      f.hidden = !show;
+      if (show) visible++;
+    });
+    empty.classList.toggle('show', visible === 0);
+    var label = activeFilter === 'all' ? 'tutti i problemi' : (activeFilter === 'critical' ? 'problemi critici' : activeFilter === 'important' ? 'problemi importanti' : 'problemi minori');
+    statusLine.textContent = visible + ' di ' + findings.length + ' visibili · filtro: ' + label + (query ? ' · ricerca: “' + query + '”' : '');
+  }
+
+  document.querySelectorAll('.filter-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      activeFilter = btn.getAttribute('data-filter');
+      document.querySelectorAll('.filter-btn').forEach(function (b) {
+        b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+      });
+      apply();
+    });
+  });
+
+  var search = document.getElementById('search');
+  search.addEventListener('input', function () {
+    query = search.value.trim().toLowerCase();
+    apply();
+  });
+
+  // Scrollspy
+  var navLinks = Array.prototype.slice.call(document.querySelectorAll('#nav a'));
+  var sections = navLinks.map(function (a) { return document.querySelector(a.getAttribute('href')); }).filter(Boolean);
+  if ('IntersectionObserver' in window) {
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          navLinks.forEach(function (a) {
+            a.classList.toggle('active', a.getAttribute('href') === '#' + entry.target.id);
+          });
+        }
+      });
+    }, { rootMargin: '-20% 0px -70% 0px', threshold: 0 });
+    sections.forEach(function (s) { observer.observe(s); });
+  }
+
+  // Back to top
+  var topBtn = document.getElementById('top-btn');
+  topBtn.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  window.addEventListener('scroll', function () {
+    topBtn.style.opacity = window.scrollY > 500 ? '1' : '0';
+    topBtn.style.pointerEvents = window.scrollY > 500 ? 'auto' : 'none';
+  });
+  topBtn.style.transition = 'opacity .2s';
+  topBtn.style.opacity = '0';
+  topBtn.style.pointerEvents = 'none';
+
+  apply();
+})();
+</script>
+</body>
+</html>

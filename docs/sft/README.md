@@ -16,6 +16,14 @@ MiniPLE checkpoint.
   (utility cap × quality filters), with splits, audit, results, and figures.
 - [`ensemble/README.md`](ensemble/README.md) — oracle complementarity and
   label-free cross-model candidate selection.
+- [`multiepoch-report.md`](multiepoch-report.md) — multi-epoch SFT, per-epoch
+  LR cycles, early stopping, and the 2-epoch ALFA/NL2Bash trade-off.
+- [`cross-soup/README.md`](cross-soup/README.md) — cross-recipe weight
+  averaging of the curated 1-epoch and control 2-epoch checkpoints; the
+  dev-selected soup improves every reported ALFA/NL2Bash metric.
+- [`../review/track_e_review_2026-12-12.md`](../review/track_e_review_2026-12-12.md)
+  — independent re-audit of the current branch, remaining blockers, and the
+  cross-soup experiment.
 
 ## Result in one paragraph
 

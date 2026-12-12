@@ -4,6 +4,16 @@ This directory contains the machine-readable final records for the two SFT arms.
 The narrative report is [`../report.md`](../report.md); the experiment ledger is
 [`../experiment-ledger.md`](../experiment-ledger.md).
 
+> **Proxy-primary update (12 Dec 2026).** The report's primary ALFA `embed`
+> comparison uses the truncating 512-token proxy: curated **81/300 = 27.00%**,
+> control **79/299 = 26.42%**, paired **80 vs 79** on 299 tasks (McNemar
+> p = 1.0). The table below retains the legacy endpoint (80/297, 78/293;
+> 78 vs 78) as the recorded earlier run; the two backends must not be mixed.
+> The `result_*.json` files now carry a `review_update_2026_12_12` section
+> with the proxy numbers and the corrected limitations (five seeds,
+> generation variability, human calibration, retention batch). See
+> [`../review/track_e_review_2026-12-12.md`](../../review/track_e_review_2026-12-12.md).
+
 | File | Contents |
 |---|---|
 | `result_curated.json` | Complete `templates/result.json` record for `train_curated` (872 unique updates; 892 executed with the documented 20-update replay) |
@@ -69,10 +79,10 @@ assistant likelihood and retains slightly better.
 - The legacy Ollama endpoint was used for all three embed runs; the truncating
   proxy was not used. This is disclosed in the report and is why the primary
   denominator is 297/293 rather than 300.
-- BF16 generation is not bitwise stable: 44/300 ALFA predictions changed
-  between two evaluations of the same curated checkpoint and prompts. Exact and
-  TF-IDF counts therefore carry generation noise; the paired tests use the
-  same-run outputs.
+- BF16 generation is not bitwise stable: the three-run generation-variability
+  record is 68/79/40 changed ALFA predictions
+  (`generation_variability.json`), not 44/300. Exact and TF-IDF counts
+  therefore carry generation noise; the paired tests use the same-run outputs.
 - The evaluation branch is `ca2e31c`; training ran at `32c4fa0` with the SFT
   worktree dirty. Training and evaluation code hashes are recorded in the
   ledger and in `run_config.json`.

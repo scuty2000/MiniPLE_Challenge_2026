@@ -1,5 +1,12 @@
 # Post-hoc 2x2 factorial results
 
+> **Backend note (12 Dec 2026).** The ALFA `embed` column uses the legacy
+> Ollama endpoint. The report's primary comparison is the truncating proxy
+> re-score: curated 81/300 = 27.00%, control 79/299 = 26.42% (paired 80 vs 79,
+> p = 1.0); see `docs/sft/eval/README.md` and
+> `docs/review/track_e_review_2026-12-12.md`. The factorial interaction
+> estimates in the report are based on the proxy re-score.
+
 Common valid ALFA tasks across all four arms: **289** (0..299).
 
 | Arm | Quality | Cap | Rows | Assistant tokens | ALFA embed | ALFA TF-IDF | Exact | Template | Syntax | ALFA CE | NL2Bash CE | L2 CE |
