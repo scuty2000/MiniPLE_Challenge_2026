@@ -6,3 +6,5 @@ datasets==5.0.1
 tqdm>=4.66
 huggingface_hub>=0.24
 matplotlib>=3.8
+# Optional tracking for real SFT runs; disable with WANDB_MODE=disabled.
+wandb>=0.19

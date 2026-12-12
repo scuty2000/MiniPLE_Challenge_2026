@@ -20,6 +20,13 @@ lr="${LR:-1e-4}"
 muon_lr="${MUON_LR:-2e-4}"
 warmup_steps="${WARMUP_STEPS:-50}"
 max_steps="${MAX_STEPS:-0}"
+epochs="${EPOCHS:-1}"
+early_stop_patience="${EARLY_STOP_PATIENCE:-0}"
+early_stop_min_delta="${EARLY_STOP_MIN_DELTA:-0.0}"
+wandb_project="${WANDB_PROJECT:-miniple-track-e}"
+wandb_entity="${WANDB_ENTITY:-}"
+wandb_run_name="${WANDB_RUN_NAME:-}"
+wandb_mode="${WANDB_MODE:-online}"
 eval_interval="${EVAL_INTERVAL:-100}"
 save_interval="${SAVE_INTERVAL:-100}"
 log_interval="${LOG_INTERVAL:-10}"
@@ -94,6 +101,13 @@ printf '%s\n' training >"$out_dir/status"
   --muon-lr "$muon_lr" \
   --warmup-steps "$warmup_steps" \
   --max-steps "$max_steps" \
+  --epochs "$epochs" \
+  --early-stop-patience "$early_stop_patience" \
+  --early-stop-min-delta "$early_stop_min_delta" \
+  --wandb-project "$wandb_project" \
+  --wandb-entity "$wandb_entity" \
+  --wandb-run-name "$wandb_run_name" \
+  --wandb-mode "$wandb_mode" \
   --eval-interval "$eval_interval" \
   --save-interval "$save_interval" \
   --log-interval "$log_interval" \

@@ -24,9 +24,15 @@ with ``G`` microbatches, ``N`` is the total number of supervised tokens and
 microbatch ``i`` contributes ``loss_i * n_i / N`` to backward.  This makes
 gradient accumulation exactly equivalent to one large token-weighted batch.
 
-A run consumes at most one shuffled epoch.  The final optimizer update may be
-short (fewer than ``grad_accum`` microbatches and/or a smaller last microbatch);
-it never wraps into the next epoch, so examples are never repeated.
+By default a run consumes one shuffled epoch.  ``--epochs N`` (when
+``--max-steps`` is 0) explicitly repeats the shuffled training split N times;
+``--max-steps`` can also be set above one epoch.  Each epoch has the same
+number of optimizer updates, and the final update of an epoch may be short
+(fewer than ``grad_accum`` microbatches and/or a smaller last microbatch).  The
+schedule records ``epochs_completed`` and ``repeated_examples`` so repeated
+exposures are never disguised as fresh data.  ``--early-stop-patience`` stops
+after consecutive dev evaluations without a CE improvement; the best dev
+checkpoint is still selected on dev CE.
 
 Checkpoints:
 
@@ -140,7 +146,24 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--warmup-steps", type=int, default=50,
                         help="Linear warmup updates; 0 disables warmup")
     parser.add_argument("--max-steps", type=int, default=0,
-                        help="Optimizer updates; 0 means one epoch over the shuffled training split")
+                        help="Optimizer updates; 0 means --epochs passes over the shuffled split. "
+                             "A positive value is an explicit update budget and may exceed one epoch.")
+    parser.add_argument("--epochs", type=int, default=1,
+                        help="Number of passes used when --max-steps is 0; >1 repeats examples explicitly")
+    parser.add_argument("--early-stop-patience", type=int, default=0,
+                        help="Stop after this many consecutive evals without a CE improvement; "
+                             "0 disables early stopping")
+    parser.add_argument("--early-stop-min-delta", type=float, default=0.0,
+                        help="Minimum dev-CE improvement that resets early-stop patience")
+    parser.add_argument("--wandb-project", default=None,
+                        help="Weights & Biases project; empty disables W&B logging")
+    parser.add_argument("--wandb-entity", default=None,
+                        help="W&B entity/team; default is the logged-in user")
+    parser.add_argument("--wandb-run-name", default=None,
+                        help="W&B run name; default is the output directory basename")
+    parser.add_argument("--wandb-mode", choices=["online", "offline", "disabled"],
+                        default="online",
+                        help="W&B mode; disabled turns logging off even if a project is set")
     parser.add_argument("--eval-interval", type=int, default=100,
                         help="Evaluate on --eval-split every N updates; 0 disables intermediate evaluation")
     parser.add_argument("--save-interval", type=int, default=100,
@@ -807,14 +830,36 @@ def epoch_updates(examples: int, micro_batch: int, grad_accum: int) -> int:
 
 
 def resolve_max_steps(requested: int, examples: int, micro_batch: int,
-                      grad_accum: int) -> int:
-    """Plan at most one epoch; a request beyond the epoch end is capped."""
+                      grad_accum: int, epochs: int = 1) -> int:
+    """Resolve an explicit update budget; zero means ``epochs`` full passes."""
     if requested < 0:
         raise ValueError("--max-steps must be nonnegative")
+    if epochs < 1:
+        raise ValueError("--epochs must be positive")
     one_epoch = epoch_updates(examples, micro_batch, grad_accum)
     if requested == 0:
-        return one_epoch
-    return min(requested, one_epoch)
+        return one_epoch * epochs
+    return requested
+
+
+def early_stop_decision(
+    best_val_loss: float | None,
+    current_val_loss: float,
+    bad_evals: int,
+    *,
+    min_delta: float,
+    patience: int,
+) -> tuple[bool, int, bool]:
+    """Return (improved, new_bad_evals, should_stop).
+
+    ``patience=0`` disables stopping.  The first evaluation is always an
+    improvement; a change must be strictly larger than ``min_delta`` to reset
+    the counter.
+    """
+    if best_val_loss is None or current_val_loss < best_val_loss - min_delta:
+        return True, 0, False
+    bad_evals += 1
+    return False, bad_evals, patience > 0 and bad_evals >= patience
 
 
 def next_accumulation(loader: ShuffleLoader, grad_accum: int):
@@ -873,6 +918,10 @@ def build_schedule(
     base_declared_total_tokens: int | None = None,
     inherited_training_tokens: int | None = INHERITED_TRAINING_TOKENS,
     requested_max_steps: int | None = None,
+    early_stopped: bool = False,
+    best_step: int | None = None,
+    stop_step: int | None = None,
+    wandb: dict[str, Any] | None = None,
     backends: dict[str, Any] | None = None,
     provenance: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
@@ -923,6 +972,12 @@ def build_schedule(
             int(args.max_steps) if requested_max_steps is None
             else int(requested_max_steps)
         ),
+        "requested_epochs": int(args.epochs),
+        "early_stop_patience": int(args.early_stop_patience),
+        "early_stop_min_delta": float(args.early_stop_min_delta),
+        "early_stopped": bool(early_stopped),
+        "best_step": None if best_step is None else int(best_step),
+        "stop_step": None if stop_step is None else int(stop_step),
         "warmup_steps": args.warmup_steps,
         "lr": args.lr,
         "muon_lr": args.muon_lr,
@@ -940,6 +995,7 @@ def build_schedule(
         "provenance": dict(provenance or {}),
         "val_loss": None if val_loss is None else float(val_loss),
         "val_loss_step": None if val_loss_step is None else int(val_loss_step),
+        "wandb": dict(wandb) if wandb else None,
         "args": args_dict,
     }
 
@@ -1234,6 +1290,12 @@ def restore_full_state(
         "train_split": args.train_split,
         "eval_split": args.eval_split,
     }
+    # These keys were added with multi-epoch support; old one-epoch states stay
+    # resumable because max_steps already pins their schedule.
+    if "requested_epochs" in saved_schedule:
+        expected["requested_epochs"] = args.epochs
+        expected["early_stop_patience"] = args.early_stop_patience
+        expected["early_stop_min_delta"] = args.early_stop_min_delta
     if backends is not None:
         expected["backends"] = dict(backends)
     check_resume_metadata(
@@ -1328,12 +1390,12 @@ def restore_full_state(
 def _validate_args(args: argparse.Namespace) -> None:
     for name in ("micro_batch", "grad_accum", "eval_batch_size", "max_steps",
                  "warmup_steps", "eval_interval", "save_interval", "log_interval",
-                 "max_seq_len", "muon_ns_steps"):
+                 "max_seq_len", "muon_ns_steps", "early_stop_patience"):
         value = getattr(args, name)
         if value < 0:
             raise ValueError(f"--{name.replace('_', '-')} must be nonnegative")
     for name in ("micro_batch", "grad_accum", "eval_batch_size", "max_seq_len",
-                 "muon_ns_steps"):
+                 "muon_ns_steps", "epochs"):
         if getattr(args, name) <= 0:
             raise ValueError(f"--{name.replace('_', '-')} must be positive")
     for name in ("lr", "muon_lr", "grad_clip"):
@@ -1341,6 +1403,10 @@ def _validate_args(args: argparse.Namespace) -> None:
             raise ValueError(f"--{name.replace('_', '-')} must be positive")
     if args.weight_decay < 0:
         raise ValueError("--weight-decay must be nonnegative")
+    if args.early_stop_min_delta < 0:
+        raise ValueError("--early-stop-min-delta must be nonnegative")
+    if args.early_stop_patience > 0 and args.eval_interval <= 0:
+        raise ValueError("--early-stop-patience requires a positive --eval-interval")
     if not 0 <= args.muon_momentum < 1:
         raise ValueError("--muon-momentum must be in [0, 1)")
     for name in ("train_split", "eval_split"):
@@ -1352,6 +1418,69 @@ def _validate_args(args: argparse.Namespace) -> None:
             )
     if args.train_split == args.eval_split:
         raise ValueError("Training and evaluation splits must differ")
+
+
+def _wandb_enabled(args: argparse.Namespace) -> bool:
+    return bool(getattr(args, "wandb_project", None)) and (
+        getattr(args, "wandb_mode", "disabled") != "disabled"
+    )
+
+
+def _wandb_metrics(event: str, values: dict[str, Any]) -> dict[str, float | int | bool]:
+    """Flatten the numeric part of a metrics event for W&B."""
+    payload: dict[str, float | int | bool] = {f"event/{event}": 1}
+    for key, value in values.items():
+        if key == "step":
+            continue
+        if isinstance(value, bool) or isinstance(value, (int, float)):
+            payload[f"{event}/{key}"] = value
+    return payload
+
+
+def init_wandb(
+    args: argparse.Namespace,
+    config: dict[str, Any],
+) -> tuple[Any, dict[str, Any] | None]:
+    """Initialise W&B when a project is configured; otherwise return (None, None)."""
+    if not _wandb_enabled(args):
+        return None, None
+    try:
+        import wandb
+    except ImportError as exc:  # pragma: no cover - reported by the environment
+        raise RuntimeError(
+            "W&B logging was requested but the 'wandb' package is not installed. "
+            "Install it with: python -m pip install 'wandb>=0.19', or pass "
+            "--wandb-mode disabled."
+        ) from exc
+    project = str(args.wandb_project)
+    entity = getattr(args, "wandb_entity", None) or None
+    name = getattr(args, "wandb_run_name", None) or args.out_dir.name
+    mode = getattr(args, "wandb_mode", "online")
+    try:
+        run = wandb.init(
+            project=project,
+            entity=entity,
+            name=name,
+            mode=mode,
+            dir=str(args.out_dir),
+            config=config,
+            reinit="finish_previous",
+        )
+    except Exception as exc:  # pragma: no cover - network/auth dependent
+        raise RuntimeError(
+            f"W&B init failed for project {project!r}: {type(exc).__name__}: {exc}"
+        ) from exc
+    info = {
+        "project": project,
+        "entity": entity,
+        "run_id": getattr(run, "id", None),
+        "run_name": getattr(run, "name", name),
+        "url": getattr(run, "url", None),
+        "mode": mode,
+    }
+    if info["url"]:
+        print(f"W&B run: {info['url']}")
+    return run, info
 
 
 def main(argv: Sequence[str] | None = None) -> None:
@@ -1483,13 +1612,18 @@ def main(argv: Sequence[str] | None = None) -> None:
     )
     max_steps = resolve_max_steps(
         args.max_steps, len(train_encoded), args.micro_batch, args.grad_accum,
+        epochs=args.epochs,
     )
     if args.max_steps == 0:
-        print(f"--max-steps 0 -> one epoch = {max_steps:,} optimizer updates")
-    elif args.max_steps > one_epoch_updates:
-        print(f"note: --max-steps {args.max_steps:,} exceeds one epoch "
-              f"({one_epoch_updates:,} updates); stopping at the epoch end without "
-              "repeating examples")
+        print(
+            f"--max-steps 0 -> {args.epochs} epoch(s) = "
+            f"{max_steps:,} optimizer updates"
+        )
+    else:
+        print(
+            f"explicit --max-steps {max_steps:,} = "
+            f"{max_steps / one_epoch_updates:.3f} epochs"
+        )
     if args.warmup_steps >= max_steps:
         raise ValueError("--warmup-steps must be smaller than --max-steps")
     print(f"updates: {max_steps:,}; micro-batch {args.micro_batch}; "
@@ -1558,11 +1692,6 @@ def main(argv: Sequence[str] | None = None) -> None:
         last_val_loss = restored["val_loss"]
         last_val_step = restored["val_loss_step"]
         best_val_loss = restored["best_val_loss"]
-        if loader.epoch != 0 or loader.epoch_finished:
-            raise ValueError(
-                "Resume loader is at or beyond the first epoch end; this trainer "
-                "stops at the epoch end and never repeats next-epoch examples"
-            )
         consumed = loader.epoch * len(train_encoded) + loader.cursor
         if consumed != counters["train_examples"]:
             raise ValueError(
@@ -1576,8 +1705,34 @@ def main(argv: Sequence[str] | None = None) -> None:
 
     # ------------------------------------------------------------- run setup
     args_dict = _jsonable(vars(args))
-    log_metrics(
-        args.out_dir, "start",
+    wandb_run, wandb_info = init_wandb(
+        args,
+        {
+            "args": args_dict,
+            "base_checkpoint_sha256": base_checkpoint_sha256,
+            "dataset_manifest_sha256": dataset_manifest_sha256,
+            "train_stats": train_stats,
+            "eval_stats": eval_stats,
+        },
+    )
+    wandb_log_failed = False
+
+    def log_event(event: str, **values: Any) -> None:
+        nonlocal wandb_log_failed
+        log_metrics(args.out_dir, event, **values)
+        if wandb_run is None:
+            return
+        payload = _wandb_metrics(event, values)
+        step = values.get("step")
+        try:
+            wandb_run.log(payload, step=int(step) if isinstance(step, int) else None)
+        except Exception as exc:  # pragma: no cover - remote logging is auxiliary
+            if not wandb_log_failed:
+                print(f"W&B logging failed: {type(exc).__name__}: {exc}")
+                wandb_log_failed = True
+
+    log_event(
+        "start",
         step=start_step,
         max_steps=max_steps,
         resume=str(args.resume) if args.resume else None,
@@ -1601,6 +1756,9 @@ def main(argv: Sequence[str] | None = None) -> None:
             "args": args_dict,
             "max_steps": max_steps,
             "requested_max_steps": args.max_steps,
+            "epochs": args.epochs,
+            "early_stop_patience": args.early_stop_patience,
+            "early_stop_min_delta": args.early_stop_min_delta,
             "base_checkpoint_sha256": base_checkpoint_sha256,
             "base_step": lineage["base_step"],
             "base_declared_total_tokens": lineage["base_declared_total_tokens"],
@@ -1611,6 +1769,7 @@ def main(argv: Sequence[str] | None = None) -> None:
             "eval_stats": eval_stats,
             "backends": backends,
             "provenance": provenance,
+            "wandb": wandb_info,
         }, indent=2) + "\n",
     )
 
@@ -1626,8 +1785,20 @@ def main(argv: Sequence[str] | None = None) -> None:
     peak_allocated_gib = 0.0
     peak_reserved_gib = 0.0
     recent_step_loss = None
+    early_stopped = False
+    bad_evals = 0
+    best_step: int | None = None
+    final_step = start_step
 
-    def schedule_for(step: int, val_loss, val_step) -> dict[str, Any]:
+    def schedule_for(
+        step: int,
+        val_loss,
+        val_step,
+        *,
+        stopped: bool = False,
+        best: int | None = None,
+        stop: int | None = None,
+    ) -> dict[str, Any]:
         return build_schedule(
             args=args,
             max_steps=max_steps,
@@ -1647,6 +1818,10 @@ def main(argv: Sequence[str] | None = None) -> None:
             base_step=lineage["base_step"],
             base_declared_total_tokens=lineage["base_declared_total_tokens"],
             inherited_training_tokens=lineage["inherited_training_tokens"],
+            early_stopped=stopped,
+            best_step=best,
+            stop_step=stop,
+            wandb=wandb_info,
             backends=backends,
             provenance=provenance,
         )
@@ -1703,18 +1878,19 @@ def main(argv: Sequence[str] | None = None) -> None:
         window_supervised += int(stats["supervised_tokens"])
         if epoch_finished:
             counters["epochs_completed"] += 1
-            if counters["train_examples"] != len(train_encoded):
+            expected_examples = len(train_encoded) * counters["epochs_completed"]
+            if counters["train_examples"] != expected_examples:
                 raise RuntimeError(
                     "Epoch-boundary example accounting mismatch: "
-                    f"consumed {counters['train_examples']} of "
-                    f"{len(train_encoded)} examples"
+                    f"consumed {counters['train_examples']} vs "
+                    f"{expected_examples} expected after "
+                    f"{counters['epochs_completed']} epoch(s)"
                 )
-            if completed != max_steps:
-                raise RuntimeError(
-                    "Reached the epoch end before the planned final update; "
-                    "the run must not start another epoch"
-                )
+            counters["repeated_examples"] = (
+                counters["train_examples"] - len(train_encoded)
+            )
 
+        final_step = completed
         is_final = completed == max_steps
         do_eval = is_final or (
             args.eval_interval > 0 and completed % args.eval_interval == 0
@@ -1729,10 +1905,19 @@ def main(argv: Sequence[str] | None = None) -> None:
             )
             last_val_loss = float(evaluation["ce"])
             last_val_step = completed
-            improved = best_val_loss is None or last_val_loss < best_val_loss
+            improved, bad_evals, should_stop = early_stop_decision(
+                best_val_loss,
+                last_val_loss,
+                bad_evals,
+                min_delta=args.early_stop_min_delta,
+                patience=args.early_stop_patience,
+            )
             if improved:
                 best_val_loss = last_val_loss
-                best_schedule = schedule_for(completed, last_val_loss, last_val_step)
+                best_step = completed
+                best_schedule = schedule_for(
+                    completed, last_val_loss, last_val_step, best=completed,
+                )
                 save_generation_checkpoint(
                     args.out_dir / "best_dev.pt",
                     model,
@@ -1741,13 +1926,17 @@ def main(argv: Sequence[str] | None = None) -> None:
                     args=args,
                     val_loss=last_val_loss,
                 )
+            if should_stop:
+                early_stopped = True
+                is_final = True
             print(f"  eval completed step {completed:,}: "
                   f"assistant CE {last_val_loss:.5f} | "
                   f"ppl {evaluation['perplexity']:.2f} | "
                   f"{evaluation['supervised_tokens']:,} supervised tokens"
-                  + (" | new best" if improved else ""))
-            log_metrics(
-                args.out_dir, "eval",
+                  + (" | new best" if improved else "")
+                  + (" | early stop" if early_stopped else ""))
+            log_event(
+                "eval",
                 step=completed,
                 ce=last_val_loss,
                 perplexity=evaluation["perplexity"],
@@ -1755,7 +1944,10 @@ def main(argv: Sequence[str] | None = None) -> None:
                 nonpadding_input_tokens=evaluation["nonpadding_input_tokens"],
                 examples=evaluation["examples"],
                 best_val_loss=best_val_loss,
+                best_step=best_step,
+                bad_evals=bad_evals,
                 improved=improved,
+                early_stopped=early_stopped,
             )
 
         if (args.log_interval > 0 and completed % args.log_interval == 0) or is_final:
@@ -1790,8 +1982,8 @@ def main(argv: Sequence[str] | None = None) -> None:
                 f"{input_tokens_per_second:,.0f} in-tok/s | "
                 f"{assistant_tokens_per_second:,.0f} asst-tok/s{memory}"
             )
-            log_metrics(
-                args.out_dir, "train",
+            log_event(
+                "train",
                 step=completed,
                 loss=window_loss,
                 lr=aux_lr_now,
@@ -1821,7 +2013,14 @@ def main(argv: Sequence[str] | None = None) -> None:
         )
         if do_save:
             loader_state = loader.state_dict()
-            current_schedule = schedule_for(completed, last_val_loss, last_val_step)
+            current_schedule = schedule_for(
+                completed,
+                last_val_loss,
+                last_val_step,
+                stopped=early_stopped,
+                best=best_step,
+                stop=completed if early_stopped else None,
+            )
             save_generation_checkpoint(
                 args.out_dir / "last.pt",
                 model,
@@ -1843,8 +2042,8 @@ def main(argv: Sequence[str] | None = None) -> None:
                 val_loss=last_val_loss,
                 best_val_loss=best_val_loss,
             )
-            log_metrics(
-                args.out_dir, "checkpoint",
+            log_event(
+                "checkpoint",
                 step=completed,
                 path=str(args.out_dir / "last.pt"),
                 state_path=str(args.out_dir / "last_state.pt"),
@@ -1854,20 +2053,30 @@ def main(argv: Sequence[str] | None = None) -> None:
                 sft_assistant_tokens=counters["assistant_tokens"],
             )
 
+        if early_stopped:
+            break
+
     elapsed = time.perf_counter() - run_start
+    last_loss_text = (
+        f"{recent_step_loss:.4f}" if recent_step_loss is not None else "n/a"
+    )
     print(
-        f"completed {max_steps - start_step:,} SFT updates this segment; "
-        f"total {counters['train_tokens']:,} non-padding input tokens and "
+        f"completed {final_step - start_step:,} SFT updates this segment"
+        + (" (early stop)" if early_stopped else "")
+        + f"; total {counters['train_tokens']:,} non-padding input tokens and "
         f"{counters['assistant_tokens']:,} assistant targets; "
-        f"last loss {recent_step_loss:.4f}"
+        f"last loss {last_loss_text}"
     )
     print(f"best dev assistant CE: {best_val_loss:.5f}"
           if best_val_loss is not None else "best dev assistant CE: not evaluated")
     print(f"saved {args.out_dir / 'best_dev.pt'} and {args.out_dir / 'last.pt'}")
     print(f"saved full resume state: {args.out_dir / 'last_state.pt'}")
-    log_metrics(
-        args.out_dir, "complete",
-        step=max_steps,
+    log_event(
+        "complete",
+        step=final_step,
+        max_steps=max_steps,
+        early_stopped=early_stopped,
+        best_step=best_step,
         sft_train_tokens=counters["train_tokens"],
         sft_assistant_tokens=counters["assistant_tokens"],
         sft_examples=counters["examples"],
@@ -1879,6 +2088,8 @@ def main(argv: Sequence[str] | None = None) -> None:
         segment_elapsed_seconds=elapsed,
         checkpoint=str(args.out_dir / "last.pt"),
     )
+    if wandb_run is not None:
+        wandb_run.finish()
     if _run_lock is not None:
         _run_lock.close()
 

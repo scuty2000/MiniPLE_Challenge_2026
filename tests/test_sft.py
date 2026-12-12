@@ -133,6 +133,13 @@ def fake_args(**overrides):
         "muon_ns_steps": 5,
         "warmup_steps": 0,
         "max_steps": 3,
+        "epochs": 1,
+        "early_stop_patience": 0,
+        "early_stop_min_delta": 0.0,
+        "wandb_project": None,
+        "wandb_entity": None,
+        "wandb_run_name": None,
+        "wandb_mode": "disabled",
         "eval_interval": 1,
         "save_interval": 1,
         "log_interval": 1,
@@ -638,13 +645,68 @@ class EpochBoundaryTests(unittest.TestCase):
         self.assertEqual(loader.cursor, 10)
         self.assertEqual(train_sft.epoch_updates(10, 3, 4), 1)
 
-    def test_max_steps_is_capped_at_one_epoch(self):
+    def test_max_steps_and_epochs(self):
         self.assertEqual(train_sft.resolve_max_steps(0, 14, 3, 4), 2)
+        self.assertEqual(train_sft.resolve_max_steps(0, 14, 3, 4, epochs=3), 6)
         self.assertEqual(train_sft.resolve_max_steps(1, 14, 3, 4), 1)
-        self.assertEqual(train_sft.resolve_max_steps(999, 14, 3, 4), 2)
+        self.assertEqual(train_sft.resolve_max_steps(6, 14, 3, 4), 6)
+        self.assertEqual(train_sft.resolve_max_steps(999, 14, 3, 4), 999)
+
+    def test_early_stop_decision(self):
+        # First eval is always an improvement.
+        self.assertEqual(
+            train_sft.early_stop_decision(None, 1.0, 0, min_delta=0.0, patience=2),
+            (True, 0, False),
+        )
+        # A real improvement resets the patience counter.
+        self.assertEqual(
+            train_sft.early_stop_decision(1.0, 0.9, 1, min_delta=0.01, patience=2),
+            (True, 0, False),
+        )
+        # A sub-threshold change is not an improvement.
+        self.assertEqual(
+            train_sft.early_stop_decision(1.0, 0.995, 0, min_delta=0.01, patience=2),
+            (False, 1, False),
+        )
+        self.assertEqual(
+            train_sft.early_stop_decision(1.0, 1.1, 1, min_delta=0.0, patience=2),
+            (False, 2, True),
+        )
+        # patience=0 disables early stopping.
+        self.assertEqual(
+            train_sft.early_stop_decision(1.0, 1.1, 10, min_delta=0.0, patience=0),
+            (False, 11, False),
+        )
 
 
 @unittest.skipIf(torch is None, "torch not installed")
+class WandbHelpersTests(unittest.TestCase):
+    def test_wandb_disabled_by_default(self):
+        args = fake_args()
+        self.assertFalse(train_sft._wandb_enabled(args))
+        args.wandb_project = "miniple-track-e"
+        args.wandb_mode = "online"
+        self.assertTrue(train_sft._wandb_enabled(args))
+        args.wandb_mode = "disabled"
+        self.assertFalse(train_sft._wandb_enabled(args))
+
+    def test_wandb_metrics_keeps_numeric_fields(self):
+        payload = train_sft._wandb_metrics(
+            "eval",
+            {
+                "step": 2,
+                "ce": 1.5,
+                "improved": True,
+                "nested": {"x": 1},
+                "path": "somewhere",
+            },
+        )
+        self.assertEqual(
+            payload,
+            {"event/eval": 1, "eval/ce": 1.5, "eval/improved": True},
+        )
+
+
 class BackendTests(unittest.TestCase):
     def test_choose_device_indexes_bare_cuda(self):
         if not torch.cuda.is_available():
@@ -1213,6 +1275,8 @@ def make_tiny_base(path: Path):
 
 
 def e2e_argv(root: Path, *, max_steps: int = 0, grad_accum: int = 2,
+             epochs: int = 1, early_stop_patience: int = 0,
+             early_stop_min_delta: float = 0.0,
              resume: Path | None = None):
     argv = [
         "--base-checkpoint", str(root / "base.pt"),
@@ -1228,6 +1292,9 @@ def e2e_argv(root: Path, *, max_steps: int = 0, grad_accum: int = 2,
         "--muon-lr", "2e-3",
         "--warmup-steps", "0",
         "--max-steps", str(max_steps),
+        "--epochs", str(epochs),
+        "--early-stop-patience", str(early_stop_patience),
+        "--early-stop-min-delta", str(early_stop_min_delta),
         "--eval-interval", "1",
         "--save-interval", "1",
         "--log-interval", "1",
@@ -1311,6 +1378,93 @@ class EndToEndTests(unittest.TestCase):
 
             with self.assertRaisesRegex(ValueError, "already contains"):
                 train_sft.main(argv)
+
+    def test_tiny_main_completes_two_epochs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.make_fixture(root)
+            train_sft.main(e2e_argv(root, epochs=2))
+
+            state = torch.load(root / "run/last_state.pt", map_location="cpu",
+                               weights_only=False)
+            self.assertEqual(state["step"], 4)
+            self.assertEqual(state["loader"], {"epoch": 1, "cursor": 5})
+            self.assertEqual(state["counters"]["train_examples"], 10)
+            self.assertEqual(state["counters"]["epochs_completed"], 2)
+            self.assertEqual(state["counters"]["repeated_examples"], 5)
+            schedule = state["schedule"]
+            self.assertEqual(schedule["requested_epochs"], 2)
+            self.assertEqual(schedule["repeated_examples"], 5)
+            self.assertEqual(schedule["epochs_completed"], 2)
+            self.assertFalse(schedule["early_stopped"])
+
+    def test_resume_across_epoch_boundary(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.make_fixture(root)
+            argv = e2e_argv(root, epochs=2)
+            run = root / "run"
+            real_step = train_sft.run_optimizer_step
+            calls = {"n": 0}
+
+            def crash_third(*args, **kwargs):
+                calls["n"] += 1
+                if calls["n"] == 3:
+                    raise RuntimeError("injected across-epoch interruption")
+                return real_step(*args, **kwargs)
+
+            with patch.object(train_sft, "run_optimizer_step",
+                              side_effect=crash_third):
+                with self.assertRaisesRegex(RuntimeError, "across-epoch"):
+                    train_sft.main(argv)
+
+            first = torch.load(run / "last_state.pt", map_location="cpu",
+                               weights_only=False)
+            self.assertEqual(first["step"], 2)
+            self.assertEqual(first["loader"], {"epoch": 0, "cursor": 5})
+            self.assertEqual(first["counters"]["epochs_completed"], 1)
+
+            train_sft.main(e2e_argv(root, epochs=2, resume=run / "last_state.pt"))
+            state = torch.load(run / "last_state.pt", map_location="cpu",
+                               weights_only=False)
+            self.assertEqual(state["step"], 4)
+            self.assertEqual(state["loader"], {"epoch": 1, "cursor": 5})
+            self.assertEqual(state["counters"]["train_examples"], 10)
+            self.assertEqual(state["counters"]["epochs_completed"], 2)
+            self.assertEqual(state["counters"]["repeated_examples"], 5)
+
+    def test_tiny_main_early_stops_on_dev_ce(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.make_fixture(root)
+            calls = {"n": 0}
+
+            def fake_eval(*args, **kwargs):
+                calls["n"] += 1
+                ce = 1.0 if calls["n"] == 1 else 1.1
+                return {
+                    "ce": ce,
+                    "perplexity": ce,
+                    "supervised_tokens": 10,
+                    "nonpadding_input_tokens": 20,
+                    "examples": 2,
+                    "unit": "test",
+                }
+
+            with patch.object(train_sft, "evaluate_dataset", side_effect=fake_eval):
+                train_sft.main(
+                    e2e_argv(root, max_steps=4, early_stop_patience=1)
+                )
+
+            state = torch.load(root / "run/last_state.pt", map_location="cpu",
+                               weights_only=False)
+            self.assertEqual(calls["n"], 2)
+            self.assertEqual(state["step"], 2)
+            schedule = state["schedule"]
+            self.assertTrue(schedule["early_stopped"])
+            self.assertEqual(schedule["stop_step"], 2)
+            self.assertEqual(schedule["best_step"], 1)
+            self.assertEqual(schedule["early_stop_patience"], 1)
 
     def test_failed_resume_does_not_replace_manifest(self):
         with tempfile.TemporaryDirectory() as directory:
