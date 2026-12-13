@@ -21,6 +21,12 @@ MiniPLE checkpoint.
 - [`cross-soup/README.md`](cross-soup/README.md) — cross-recipe weight
   averaging of the curated 1-epoch and control 2-epoch checkpoints; the
   dev-selected soup improves every reported ALFA/NL2Bash metric.
+- [`base-anchor-soup/README.md`](base-anchor-soup/README.md) — base-anchored
+  three-way soup; a 5% pretrained-weight anchor improves retention (L2 3.777
+  vs 3.887) at a measurable NL2Bash template cost.
+- [`literature/instruction-tuning-2026-12.md`](literature/instruction-tuning-2026-12.md)
+  — focused literature memo on recent instruction tuning, merging, and
+  forgetting, with the experiment it motivated.
 - [`../review/track_e_review_2026-12-12.md`](../review/track_e_review_2026-12-12.md)
   — independent re-audit of the current branch, remaining blockers, and the
   cross-soup experiment.

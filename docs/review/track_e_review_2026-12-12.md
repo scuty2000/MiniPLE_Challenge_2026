@@ -52,13 +52,19 @@ curated su ALFA embed è +2.6 pp con p=0.47, quindi un segnale forte ma non
 significativo a n=300. È il primo modello di questo progetto che non perde su
 nessuno dei due benchmark.
 
+Un follow-up del 13 dicembre (Sezione 4.6) testa l'ancoraggio al base:
+`base005` porta L2 a **3.777** con ALFA embed 91/292 vs 94/294 (p=0.82) e
+TF-IDF 64 vs 69 (p=0.18), ma perde NL2Bash template (88 vs 98, p=0.041);
+`base010` è il campione di retention (L2 **3.678**) ma perde significativamente
+TF-IDF e NL2Bash. È un Pareto ALFA+retention, non un free lunch.
+
 ---
 
 ## 1. Verifiche eseguite (evidenza, non solo lettura)
 
 | Verifica | Comando | Esito |
 |---|---|---|
-| Starter check | `python3 scripts/check_starter.py` | `PASS` (29 file Python, shell, guardie) |
+| Starter check | `python3 scripts/check_starter.py` | `PASS` (33 file Python, shell, guardie) |
 | Test top-level | `~/.venvs/sft-cuda/bin/python -m unittest discover -s tests` | **130 test, OK, 20 skip** |
 | Test evaluation | `HF_HOME=~/.cache/huggingface-open HF_DATASETS_CACHE=$HF_HOME/datasets NL2BASH_ROOT=$PWD/../nl2bash_ext MINIPLE_NL2BASH_DATA=$PWD/data/nl2bash/processed ... -m unittest discover -s eval_nl2bash/tests` | **88 test, OK, 0 skip** |
 | Dev CE dei genitori | `scripts/soup_cross_search.py` | curated 1ep **1.026109**, control 2ep s1338 **0.923275** (coincidono con i run originali) |
@@ -382,6 +388,34 @@ quindi i numeri del soup non vanno mescolati con la Tabella XI del report
 senza un re-score omogeneo. Il risultato è una prova di concetto di weight
 averaging cross-recipe, non un nuovo stato dell'arte.
 
+### 4.6 Follow-up 13 dicembre — base-anchored three-way soup
+
+La letteratura recente sul forgetting (WiSE-FT; Liang & Yang 2026,
+arXiv:2612.03595) predice che ritrarre i pesi fine-tunati verso il base
+recuperi la loss sorgente con un costo funzionale di secondo ordine. Ho testato
+la predizione con una combinazione convessa a tre vie:
+
+```
+w_base · base50B + w_curated · curated1ep + w_control · control2ep
+```
+
+con rapporto curated/control 20/80 e `w_base` da 0 a 0.50; selezione solo su
+`dev`. Il dettaglio è in `docs/sft/base-anchor-soup/README.md`.
+
+| Candidato | L2 CE | ALFA embed | ALFA TF-IDF | NL2 exact | NL2 template | NL2 syntax |
+|---|---:|---:|---:|---:|---:|---:|
+| cross-soup | 3.887 | **94/294** | **69/300** | **49/606** | **98/606** | **600/606** |
+| `base005` (5%) | 3.777 | 91/292 | 64/300 | 48/606 | 88/606 | 596/606 |
+| `base010` (10%) | **3.678** | 84/295 | 59/300 | 42/606 | 79/606 | 590/606 |
+
+`base005` **soddisfa la regola pre-registrata scritta** (L2 3.777 < 3.887,
+dev +0.0016 nats, ALFA embed 91 vs 93, p=0.82), ma perde significativamente
+NL2Bash template (88 vs 98, p=0.041). `base010` è il campione di retention
+(L2 3.678, HellaSwag 36.60, ARC-C 27.30) ma perde 3.5 pp ALFA embed e
+significativamente su TF-IDF e NL2Bash. Quindi: **Pareto su ALFA+retention al
+5%, non free lunch su tutti i task**. Il cross-soup resta il task-specialist;
+`base005` è l'alternativa retention-first; `base010` è retention-only.
+
 ---
 
 ## 5. Esperimento di controllo — 5 epoche complete
@@ -479,10 +513,12 @@ potrebbe cambiare, e non è stato testato.
   nuovo modello consigliato, ma va ri-valutato con il proxy primario e con la
   retention dichiarata (L2 3.887 vs 3.734 del curated 1ep: trade-off, non
   free lunch).
-- In alternativa, un run `5ep` completo con patience 0 è il controllo che
-  manca al report multi-epoca; se batte il 2ep, è un risultato migliore e
-  pulito, altrimenti chiude la questione con un negativo ben controllato.
-  La Sezione 5 riporta il run di controllo eseguito in questa revisione.
+- Il follow-up base-anchored (Sezione 4.6) è la variante retention-first:
+  `base005` porta L2 a 3.777 con ALFA invariato, al costo di NL2Bash template
+  (88 vs 98). Non è il default; è la scelta giusta se il criterio primario è
+  la retention.
+- Il run `5ep` completo con patience 0 (Sezione 5) non batte il 2ep
+  (0.9737 vs 0.9368) e chiude la questione con un negativo ben controllato.
 
 ---
 
@@ -501,4 +537,11 @@ bash scripts/eval_cross_soup.sh
 
 # Retention (se eseguita)
 bash scripts/eval_cross_retention.sh
+
+# Base anchor: griglia, checkpoint, valutazione, retention
+~/.venvs/sft-cuda/bin/python scripts/soup_base_anchor_search.py
+~/.venvs/sft-cuda/bin/python scripts/soup_base_anchor_make.py \
+  --weights 0.05 0.19 0.76 --out runs/base_anchor_soup/base005.pt
+bash scripts/eval_model_full.sh base005 runs/base_anchor_soup/base005.pt
+bash scripts/eval_base_anchor_retention.sh base005 base010
 ```
