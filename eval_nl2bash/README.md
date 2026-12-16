@@ -278,6 +278,13 @@ python -m eval_nl2bash.ifeval_eval score --baseline echo --out eval_nl2bash/resu
 python -m eval_nl2bash.ifeval_eval compare --a <dirA>/ifeval/responses.jsonl --b <dirB>/ifeval/responses.jsonl --out <cmp>.json
 ```
 
+With `--model-kind sft` every IFEval prompt is wrapped in the training chat template, including
+its fixed prefix `Write a bash command for: ` (`prompting.sft_prompt_ids`). This was chosen in the
+frozen protocol because it is the only format the SFT models were trained on. The SFT scores
+therefore measure instruction following under the NL->Bash prompt; they do not separate the effect
+of fine-tuning from that of the prefix. With `--model-kind base` the prompt is `<|bos|>` + the
+raw IFEval prompt.
+
 Generation needs CUDA (KVGenerator, BF16); `--limit` allows a CPU/MPS smoke test only.
 Read every number against the trivial floors in `results/ifeval/`. An empty answer scores 0.
 An echo of the prompt scores 24.95% prompt-level strict and 36.09% instruction-level strict.

@@ -124,7 +124,11 @@
       "runs/eval_nl2bash/report_control/report.json",
       "runs/eval_nl2bash/report_control/result_eval.json",
       "docs/sft/report.md",
-      "docs/sft/experiment-ledger.md"
+      "docs/sft/experiment-ledger.md",
+      "docs/sft/eval/proxy_rescore.json",
+      "docs/sft/eval/seed_summary.json",
+      "eval_nl2bash/results/ifeval/control_s1337.json",
+      "eval_nl2bash/results/calibration/calibration.json"
     ],
     "test_set_status": "Public development benchmarks: icalfa-aligned InterCode-ALFA test (300) and NL2Bash official test (606). Not an instructor-held-out private test. Models selected on dev only; tests used for final evaluation.",
     "metrics": {
@@ -217,7 +221,57 @@
             77,
             288
           ],
-          "backend": "ollama-legacy, icalfa 0.3.6, mxbai-embed-large"
+          "backend": "ollama-legacy, icalfa 0.3.6, mxbai-embed-large",
+          "superseded_by": "embed_proxy"
+        },
+        "embed_proxy": {
+          "role": "primary embed result (legacy block 'embed' is superseded)",
+          "backend": "ollama-truncate-proxy/1, icalfa 0.3.6, mxbai-embed-large",
+          "excluding_errors": {
+            "n": 299,
+            "correct": 79,
+            "accuracy": 0.26421404682274247,
+            "ci95": [
+              0.2140468227424749,
+              0.31438127090301005
+            ]
+          },
+          "errors_as_wrong": {
+            "n": 300,
+            "correct": 79,
+            "accuracy": 0.2633333333333333,
+            "ci95": [
+              0.21333333333333335,
+              0.31333333333333335
+            ]
+          },
+          "benchmark_errors": [
+            185
+          ],
+          "by_difficulty_correct": [
+            18,
+            29,
+            32
+          ],
+          "excluding_revised_rows": {
+            "n": 294,
+            "correct": 78,
+            "accuracy": 0.2653061224489796,
+            "ci95": [
+              0.21428571428571427,
+              0.3163265306122449
+            ]
+          },
+          "audit_clean": {
+            "n": 287,
+            "correct": 74,
+            "accuracy": 0.2578397212543554,
+            "ci95": [
+              0.20905923344947736,
+              0.31010452961672474
+            ]
+          },
+          "source": "docs/sft/eval/proxy_rescore.json"
         }
       },
       "retention_and_l2": {
@@ -286,6 +340,354 @@
           "control_ce": 1.0255301843274185
         },
         "source": "docs/sft/eval/audit-clean.json"
+      },
+      "seed_replication": {
+        "design": "pre-registered, LEDGER entries 85-86; seeds 1337, 1338, 1339, 1340, 1341",
+        "unit": "seed; Welch 95% t-interval on mean(curated) - mean(control)",
+        "arms": {
+          "embed": {
+            "curated": {
+              "n": 5,
+              "mean": 0.252,
+              "sd": 0.013038404810405304,
+              "min": 0.23666666666666666,
+              "max": 0.27
+            },
+            "control": {
+              "n": 5,
+              "mean": 0.23950947603121517,
+              "sd": 0.024869689803066954,
+              "min": 0.2,
+              "max": 0.26421404682274247
+            }
+          },
+          "tfidf": {
+            "curated": {
+              "n": 5,
+              "mean": 0.15466666666666667,
+              "sd": 0.020763215336529917,
+              "min": 0.13333333333333333,
+              "max": 0.18666666666666668
+            },
+            "control": {
+              "n": 5,
+              "mean": 0.15144704570791528,
+              "sd": 0.022799466538618838,
+              "min": 0.12666666666666668,
+              "max": 0.1705685618729097
+            }
+          },
+          "dev_ce": {
+            "curated": {
+              "n": 5,
+              "mean": 1.0343645193573678,
+              "sd": 0.0058061722355269045,
+              "min": 1.0266701089792052,
+              "max": 1.0424393198605166
+            },
+            "control": {
+              "n": 5,
+              "mean": 0.9588806945789324,
+              "sd": 0.005244698863531597,
+              "min": 0.9530240319024471,
+              "max": 0.9657741938340904
+            }
+          },
+          "alfa_ce": {
+            "curated": {
+              "n": 5,
+              "mean": 0.933426304472157,
+              "sd": 0.00897765550010466,
+              "min": 0.9195755448184669,
+              "max": 0.9416631761288374
+            },
+            "control": {
+              "n": 5,
+              "mean": 0.8954089857393038,
+              "sd": 0.006451493527125981,
+              "min": 0.8852906348989547,
+              "max": 0.902637148001853
+            }
+          },
+          "l2_ce": {
+            "curated": {
+              "n": 5,
+              "mean": 3.751436549425125,
+              "sd": 0.02024161809077091,
+              "min": 3.725795529782772,
+              "max": 3.769724927842617
+            },
+            "control": {
+              "n": 5,
+              "mean": 3.631320598721504,
+              "sd": 0.01660758759137135,
+              "min": 3.619884617626667,
+              "max": 3.6598831117153168
+            }
+          },
+          "hellaswag_acc_norm": {
+            "curated": {
+              "n": 5,
+              "mean": 0.3569806811392153,
+              "sd": 0.0014793841096238886,
+              "min": 0.3549093806014738,
+              "max": 0.35839474208325034
+            },
+            "control": {
+              "n": 5,
+              "mean": 0.3617008564031069,
+              "sd": 0.0015369178745843885,
+              "min": 0.3593905596494722,
+              "max": 0.3630750846444931
+            }
+          }
+        },
+        "curated_minus_control": {
+          "embed": {
+            "diff": 0.012490523968784834,
+            "ci95": [
+              -0.018182847401666827,
+              0.043163895339236494
+            ],
+            "df": 6.044413962350059,
+            "p": 0.3580482321424343
+          },
+          "tfidf": {
+            "diff": 0.00321962095875139,
+            "ci95": [
+              -0.028630185282679785,
+              0.035069427200182565
+            ],
+            "df": 7.930987930310675,
+            "p": 0.8213155971863721
+          },
+          "dev_ce": {
+            "diff": 0.0754838247784354,
+            "ci95": [
+              0.06740043491014701,
+              0.0835672146467238
+            ],
+            "df": 7.918653792188144,
+            "p": 2.5599352415639487e-08
+          },
+          "alfa_ce": {
+            "diff": 0.03801731873285319,
+            "ci95": [
+              0.026411215569678535,
+              0.04962342189602784
+            ],
+            "df": 7.261504412329284,
+            "p": 9.697304046563104e-05
+          },
+          "l2_ce": {
+            "diff": 0.12011595070362091,
+            "ci95": [
+              0.0929339313384763,
+              0.14729797006876552
+            ],
+            "df": 7.705963664242682,
+            "p": 9.204251435024347e-06
+          },
+          "hellaswag_acc_norm": {
+            "diff": -0.004720175263891624,
+            "ci95": [
+              -0.006920687743966656,
+              -0.0025196627838165926
+            ],
+            "df": 7.988382869882544,
+            "p": 0.0011289275172092772
+          }
+        },
+        "two_level_bootstrap_embed": {
+          "common_tasks": 299,
+          "diff": 0.010702341137123761,
+          "ci95": [
+            -0.030100334448160543,
+            0.05150501672240804
+          ]
+        },
+        "source": "docs/sft/eval/seed_summary.json"
+      },
+      "ifeval": {
+        "protocol": "LEDGER entry 87 (frozen before any model was run); deterministic scoring, LEDGER entry 98",
+        "dataset_revision": "966cd89545d6b6acfd7638bc708b98261ca58e84",
+        "n_prompts": 541,
+        "n_instructions": 834,
+        "decoding": "greedy, max 1,280 new tokens",
+        "prompt": "<|bos|><|user_start|>Write a bash command for: {prompt}<|user_end|><|assistant_start|>",
+        "prompt_note": "SFT checkpoints get the training chat template, including the fixed prefix 'Write a bash command for: '. The scores measure instruction following under the NL->Bash prompt; they do not separate the effect of fine-tuning from that of the prefix.",
+        "this_checkpoint": {
+          "prompt_level_strict": {
+            "n": 541,
+            "correct": 76,
+            "accuracy": 0.14048059149722736
+          },
+          "inst_level_strict": {
+            "n": 834,
+            "correct": 206,
+            "accuracy": 0.24700239808153476
+          },
+          "prompt_level_loose": {
+            "n": 541,
+            "correct": 76,
+            "accuracy": 0.14048059149722736
+          },
+          "inst_level_loose": {
+            "n": 834,
+            "correct": 207,
+            "accuracy": 0.24820143884892087
+          }
+        },
+        "base_raw_prompt": {
+          "prompt_level_strict": {
+            "n": 541,
+            "correct": 73,
+            "accuracy": 0.13493530499075784
+          },
+          "inst_level_strict": {
+            "n": 834,
+            "correct": 198,
+            "accuracy": 0.23741007194244604
+          },
+          "prompt_level_loose": {
+            "n": 541,
+            "correct": 76,
+            "accuracy": 0.14048059149722736
+          },
+          "inst_level_loose": {
+            "n": 834,
+            "correct": 202,
+            "accuracy": 0.2422062350119904
+          }
+        },
+        "floor_echo_of_prompt": {
+          "prompt_level_strict": {
+            "n": 541,
+            "correct": 135,
+            "accuracy": 0.24953789279112754
+          },
+          "inst_level_strict": {
+            "n": 834,
+            "correct": 301,
+            "accuracy": 0.3609112709832134
+          },
+          "prompt_level_loose": {
+            "n": 541,
+            "correct": 161,
+            "accuracy": 0.2975970425138632
+          },
+          "inst_level_loose": {
+            "n": 834,
+            "correct": 342,
+            "accuracy": 0.41007194244604317
+          }
+        },
+        "five_seed_means": {
+          "prompt_level_strict": {
+            "curated": {
+              "n": 5,
+              "mean": 0.13012939001848428,
+              "sd": 0.01707171887470435
+            },
+            "control": {
+              "n": 5,
+              "mean": 0.133086876155268,
+              "sd": 0.004334949870446794
+            }
+          },
+          "inst_level_strict": {
+            "curated": {
+              "n": 5,
+              "mean": 0.24556354916067144,
+              "sd": 0.016162606999764618
+            },
+            "control": {
+              "n": 5,
+              "mean": 0.2448441247002398,
+              "sd": 0.0025994584398895443
+            }
+          },
+          "prompt_level_loose": {
+            "curated": {
+              "n": 5,
+              "mean": 0.13012939001848428,
+              "sd": 0.01707171887470435
+            },
+            "control": {
+              "n": 5,
+              "mean": 0.133086876155268,
+              "sd": 0.004334949870446794
+            }
+          },
+          "inst_level_loose": {
+            "curated": {
+              "n": 5,
+              "mean": 0.24556354916067144,
+              "sd": 0.015734412184483695
+            },
+            "control": {
+              "n": 5,
+              "mean": 0.24508393285371702,
+              "sd": 0.0028876725608614658
+            }
+          }
+        },
+        "sources": [
+          "eval_nl2bash/results/ifeval/control_s1337.json",
+          "eval_nl2bash/results/ifeval/base.json",
+          "eval_nl2bash/results/ifeval/baseline_echo.json",
+          "docs/sft/eval/seed_summary.json"
+        ]
+      },
+      "human_calibration": {
+        "design": "blind two-annotator labelling of 100 stratified curated/control ALFA predictions; rubric eval_nl2bash/calibration/RUBRIC.md, frozen before sampling",
+        "units": 100,
+        "inter_annotator": {
+          "raw_agreement": 0.89,
+          "cohen_kappa": 0.6753246753246753
+        },
+        "judge_vs_human": {
+          "embed": {
+            "kappa": 0.5388087676776326,
+            "precision": 0.5836930455635491,
+            "sensitivity": 0.7110532745525043,
+            "specificity": 0.8716632167531384,
+            "agreement": 0.8392276749798874,
+            "kappa_ci95": [
+              0.35286074134781065,
+              0.7083114883736205
+            ],
+            "precision_ci95": [
+              0.40863309352517985,
+              0.7419664268585131
+            ]
+          },
+          "tfidf": {
+            "kappa": 0.5515054718247813,
+            "precision": 0.712087912087912,
+            "sensitivity": 0.5679077920008497,
+            "specificity": 0.9418935992903035,
+            "agreement": 0.8663663180477339,
+            "kappa_ci95": [
+              0.34569262014197205,
+              0.7482810518719957
+            ],
+            "precision_ci95": [
+              0.46813186813186813,
+              0.9032967032967033
+            ]
+          }
+        },
+        "this_arm": {
+          "embed_judge_accuracy": 0.26421404682274247,
+          "human_accuracy_estimate": 0.28320664842403975,
+          "human_accuracy_ci95": [
+            0.1897416676277246,
+            0.39269788182831655
+          ],
+          "labelled_units": 56
+        },
+        "source": "eval_nl2bash/results/calibration/calibration.json"
       }
     }
   },
@@ -327,16 +729,20 @@
     "trainer rejects test split names; model selection used dev only"
   ],
   "limitations": [
-    "Single seed (1337); no replicate seeds, so arm differences are preliminary.",
+    "This record describes the seed-1337 checkpoint. The arm comparison was replicated with five seeds per arm (metrics.seed_replication): embed 25.20% curated vs 23.95% control, difference +1.25 pp, Welch 95% CI [-1.82, +4.32]. Single-checkpoint numbers here are one draw of that distribution.",
     "The ablation tests the full curation bundle, not individual filters; arms differ in example count and near-duplicate exposure.",
     "ALFA and NL2Bash are public development benchmarks, not an instructor-held-out private test.",
     "Base uses a 5-shot plain-text prompt; SFT uses the training chat template.",
-    "Decontamination is lexical (exact and character n-gram); semantic duplicates may survive.",
-    "icalfa embed used the legacy 512-token Ollama endpoint without the truncating proxy; benchmark errors are curated 3, control 7, base 3. They are excluded from the primary denominator and counted as wrong in the errors-as-wrong column.",
+    "Decontamination is lexical (exact and character n-gram); semantic duplicates may survive. Near-duplicate removal uses the pipeline's word-token thresholds (prompt 0.80, command 0.90) against the held-out data; inside the training pool only exact normalized duplicate pairs are removed. A stricter character-3gram audit still flags residual neighbours; they were kept and measured (metrics.audit_clean and metrics.icalfa.embed_proxy.audit_clean), and the conclusions do not change.",
+    "The legacy icalfa embed block (512-token Ollama endpoint; benchmark errors curated 3, control 7, base 3) is kept for history. The primary embed numbers are the truncating-proxy re-score (metrics.icalfa.embed_proxy), with 1 benchmark error for this arm (task 185, an icalfa bug, not a length error).",
     "BF16 generation is not bitwise stable; 44/300 ALFA predictions changed between two runs of the same checkpoint and prompts.",
     "Both SFT arms forget on retention and frozen L2 CE relative to base; control forgets less than curated.",
     "Base pretraining contamination is unknown and cannot be removed here.",
     "Single-turn template, no system role, one domain (NL to Bash).",
-    "No human evaluation; functional scores are automatic judge outputs."
+    "Functional scores are automatic judge outputs; a blind two-annotator calibration on 100 units finds moderate agreement with humans (kappa embed 0.54, TF-IDF 0.55; embed precision 0.58), so they are estimates, not measured functional accuracy (metrics.human_calibration).",
+    "IFEval prompts for this checkpoint use the training chat template, whose prefix is 'Write a bash command for: ' (pre-registered, LEDGER entry 87). IFEval therefore measures instruction following under the NL->Bash prompt and cannot separate fine-tuning from the prefix."
+  ],
+  "record_updates": [
+    "Evaluation fields extended by eval_nl2bash/update_result_records.py from the committed proxy re-score, seed replication, IFEval and human-calibration artefacts; the original seed-1337 fields are unchanged."
   ]
 }
