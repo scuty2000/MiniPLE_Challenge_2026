@@ -1,0 +1,14 @@
+{
+  "name": "miniple-slidev",
+  "private": true,
+  "scripts": {
+    "dev": "slidev slides.md",
+    "build": "slidev build slides.md",
+    "verify": "node scripts/verify-deck.mjs"
+  },
+  "devDependencies": {
+    "@slidev/cli": "latest",
+    "@slidev/theme-default": "latest",
+    "playwright-core": "latest"
+  }
+}
