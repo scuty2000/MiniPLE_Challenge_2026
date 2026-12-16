@@ -54,15 +54,34 @@ print/export.
 ## Verification
 
 `scripts/verify-deck.mjs` starts Slidev and uses `playwright-core` with an
-existing Chromium build (override with `CHROMIUM_PATH`). It checks page errors,
-horizontal overflow and viewport clipping and writes screenshots:
+existing Chromium build. It checks page errors, horizontal overflow and
+viewport clipping and writes screenshots. The local Chromium executable is
+`/home/scutigliani/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`
+(with a fallback to Chromium 1248); override it with `CHROMIUM_PATH` if needed.
 
 ```bash
 node scripts/verify-deck.mjs --all --themes light,dark,terminal --clicks 99 --out /tmp/opencode/miniple-slidev-shots
 node scripts/verify-deck.mjs --slides 1,4,11 --themes light,dark,terminal --clicks 99
-node scripts/verify-deck.mjs --check-theme --url http://localhost:4173
+node scripts/verify-deck.mjs --slides 1 --check-theme
 ```
 
 `--clicks N` sets the animation step for the capture (default 99 shows every
 slide at its final state); `--all` expects the full 21-slide deck. `--check-theme`
-exercises the theme switcher, `?theme=` query override and localStorage.
+exercises the theme switcher, `?theme=` query override and localStorage; pass
+`--url` to target an already-running server with SPA fallback.
+For the final static build, the audit was `npm run build`, a smoke test of
+`dist/` served with `python3 -m http.server 4173 --directory dist` on `/` and
+`/?theme=terminal` (layout present, no page errors, terminal class applied),
+and `--all` producing 63 screenshots (21 slides × 3 themes) with no overflow
+or page errors.
+
+## PDF export limitation
+
+`npx slidev export slides.md --format pdf --output /tmp/opencode/miniple-slidev.pdf`
+does not run in this environment: Slidev's exporter is powered by Playwright
+and fails with `The exporting for Slidev is powered by Playwright, please
+install it via npm i -D playwright-chromium`. Only `playwright-core` (used by
+the verification script) and a Chromium binary are installed. The static HTML
+build in `dist/` is the deliverable; PDF export can be enabled by installing
+`playwright-chromium` and rerunning the command (the theme switcher is hidden
+in print/export, and the HLC footer is hidden on cover, section and end slides).

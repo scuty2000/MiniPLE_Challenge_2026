@@ -1,7 +1,7 @@
 # MiniPLE Challenge: presentazione HTML Slidev a tre temi
 
 Data: 2026-12-16
-Stato: proposta, in attesa di approvazione
+Stato: implementata (2026-12-16)
 
 ## Intento
 
