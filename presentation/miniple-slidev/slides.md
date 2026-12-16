@@ -442,3 +442,136 @@ Does the NL→Bash SFT also make the model better at general instructions? IFEva
 [click] Prompt-level strict accuracy: Base 13.5%, Curated 13.0%, Control 13.3%. Neither SFT arm beats the base model; both are slightly below it.
 [click] The echo floor — trivially echoing the prompt's instructions — scores 25.0%, far above all three models. The reason is behavioural: the base model rarely stops (481/541 generations run to the 1,280-token limit) and satisfies some instructions by chance; the SFT checkpoints answer 540–541 of 541 prompts with one line, usually a command name, even for “write an email”. Fine-tuning and the training prefix “Write a bash command for:” are confounded, so this protocol cannot separate their contributions. The verdict is Bash specialist, not general instruction follower.
 -->
+
+---
+clicks: 3
+---
+
+<div class="kicker">Conclusions</div>
+
+# Skill, tie, cost: what we learned
+
+<ConclusionCards :step="$clicks" />
+
+<div class="cite">docs/sft/report.md · seed 1337 and five-seed scopes reported separately · judge scores are estimates</div>
+
+<!--
+Three takeaways, in order of the question we asked: skill, tie, cost.
+[click] SFT works on NL→Bash. Against the 50B base model at 2.0% on the ALFA embed judge, fine-tuning lifts functional pass rates into the ~24–27% range across arms and seeds: seed 1337 reaches 27.0% curated / 26.4% control, and the five-seed means are 25.2% curated / 24.0% control. Report both scopes and remember the judge is an estimate.
+[click] The core comparison is a tie: curated versus control shows no significant functional difference. Seed 1337 is +0.6 pp (two tasks); the pre-registered five-seed difference is +1.25 pp with 95% CI [−1.82, +4.32], which crosses zero. Control keeps lower dev, ALFA and L2 cross-entropy. There is no support for a curated advantage; the result is negative/inconclusive for the pre-specified bundle, and the post-hoc factorial is mechanism evidence rather than a win.
+[click] Specialization costs retention in both arms: frozen general-text CE rises from 2.80 to 3.62–3.73 (+29–33%), HellaSwag falls from 39.1% to ~36%, and IFEval does not improve. The upside is format: ~96–98% syntax-valid Bash-like outputs. That trade-off, with calibrated uncertainty, is the honest summary.
+-->
+
+---
+---
+
+<div class="kicker">Limits &amp; next steps</div>
+
+# What remains open
+
+<div class="limits-grid">
+  <div class="col-panel">
+    <div class="col-head">
+      <div class="col-title">Limits of this evidence</div>
+      <span class="col-tag">honest scope</span>
+    </div>
+    <ul class="col-list">
+      <li>
+        <span class="num">01</span>
+        <div>
+          <b>Public tests; lexical-only decontamination</b>
+          <small>ALFA and NL2Bash tests are public. Cleaning is lexical only; audit-clean sensitivity checks reduce this risk but do not eliminate semantic near duplicates.</small>
+        </div>
+      </li>
+      <li>
+        <span class="num">02</span>
+        <div>
+          <b>Judges agree only moderately with humans</b>
+          <small>Cohen’s κ 0.54 / 0.55; embed precision 58.4%. Functional accuracies are judge scores, not measured ground truth.</small>
+        </div>
+      </li>
+      <li>
+        <span class="num">03</span>
+        <div>
+          <b>Factorial is post-hoc and one seed</b>
+          <small>Mechanism evidence for quality × cap, not a confirmatory comparison or a claim that curation is harmful.</small>
+        </div>
+      </li>
+      <li>
+        <span class="num">04</span>
+        <div>
+          <b>IFEval confounds prefix and fine-tuning</b>
+          <small>“Write a bash command for:” is part of the prompt, so command-like answers cannot be attributed to fine-tuning alone.</small>
+        </div>
+      </li>
+    </ul>
+  </div>
+
+  <div class="col-panel">
+    <div class="col-head">
+      <div class="col-title">Where to go next</div>
+      <span class="col-tag accent">next steps</span>
+    </div>
+    <ul class="col-list">
+      <li>
+        <span class="num">01</span>
+        <div>
+          <b>Reasoning before command</b>
+          <small>Generate a short plan before the Bash line; check assumptions before execution.</small>
+        </div>
+      </li>
+      <li>
+        <span class="num">02</span>
+        <div>
+          <b>More epochs and more seeds</b>
+          <small>Map the retention–specialization frontier and separate seed from backend noise.</small>
+        </div>
+      </li>
+      <li>
+        <span class="num">03</span>
+        <div>
+          <b>Learned reranker</b>
+          <small>Rank candidate commands with execution-grounded signals or a calibrated verifier instead of single-pass decoding.</small>
+        </div>
+      </li>
+      <li>
+        <span class="num">04</span>
+        <div>
+          <b>Semantic decontamination + stronger judges</b>
+          <small>Search paraphrase-level leakage; combine execution with human-calibrated rubrics.</small>
+        </div>
+      </li>
+    </ul>
+  </div>
+</div>
+
+<div class="prelim-note">
+  <b>Preliminary pilots:</b> the 2-epoch runs in <span class="mono">runs/</span> are exploratory only and are not part of the final evidence — label them as pilots, not results.
+</div>
+
+<div class="cite">docs/sft/report.md · Limits and future work · docs/sft/experiment-ledger.md</div>
+
+<!--
+State the limits plainly before anyone asks. The tests are public and decontamination is lexical only, so semantic near neighbours can survive; we report audit-clean sensitivity checks rather than claiming perfect separation. The automatic judges agree only moderately with humans, so every functional accuracy is an estimate. The 2×2 factorial is post-hoc on one seed — mechanism evidence, not a confirmatory win. IFEval is confounded by the training prefix and the fine-tuning.
+Next steps follow from those limits: reasoning-before-command, more epochs and seeds to map the retention–specialization trade-off, a learned reranker over candidate commands, and semantic decontamination with stronger calibrated judges. Important for the record: the 2-epoch runs already present under runs/ are preliminary pilots only; do not report them as final results.
+-->
+
+---
+layout: end
+class: hlc-end
+---
+
+<div class="end-wrap">
+  <div class="end-kicker">MINIPLE CHALLENGE · TRACK E — INSTRUCTION TUNING</div>
+  <h1>Thank you</h1>
+  <div class="end-sub">Questions &amp; discussion</div>
+  <div class="end-rule"></div>
+  <div class="end-meta">Natural Language to Bash Commands · curated vs control SFT</div>
+  <div class="end-authors">Simone Mazzi · Luca Scutigliani · Alessio Marini</div>
+  <div class="end-links">Sapienza University of Rome · HLC Lab · docs/sft/report.md</div>
+</div>
+<img :src="'./hlc-stripes.png'" class="end-stripes" alt="">
+
+<!--
+Close by pointing the audience to docs/sft/report.md, the experiment ledger and the reproducible pipeline. Invite questions about the control, the calibrated judges, the seed replication and the limits — those are the parts that make the negative/inconclusive result credible.
+-->

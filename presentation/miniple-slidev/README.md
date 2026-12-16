@@ -2,7 +2,8 @@
 
 HTML version of `MiniPLE-Challenge-2026.pptx`, built with Slidev and the
 [hlc-slidev](https://github.com/DanieleSavino/hlc-slidev) HLC Lab / Sapienza
-theme (upstream commit `0f9d033`).
+theme (upstream commit `0f9d033`). The original PPTX and the frozen workbook
+references are left untouched.
 
 ## Commands
 
@@ -12,6 +13,30 @@ npm run dev       # live presentation at http://localhost:3030
 npm run build     # static HTML build in dist/
 npm run verify    # browser checks and screenshots
 ```
+
+## Deck structure (21 slides)
+
+The talk runs in three parts, followed by conclusions and limits:
+
+1. Cover + roadmap
+2. **Part 1 — Task & Data** (slides 3–8): execution example, 50B base model,
+   curated vs control hypothesis, data funnel, assistant-only chat mask
+3. **Part 2 — SFT** (slides 9–12): controlled setup, dev CE curves, functional
+   recall and retention summary
+4. **Part 3 — Evaluation** (slides 13–18): metric ladder, judge validation and
+   human calibration, five-seed replication, post-hoc factorial, IFEval
+5. **Closing** (slides 19–21): conclusion cards, limits & next steps, thank you
+
+Animated figures are Vue components in `components/` driven by click steps
+(`:step="$clicks"`); speaker notes include matching `[click]` cues. The
+presentation is driven with clicks, arrow keys or Space; press `o` for the
+overview and `p` for presenter mode. The 2-epoch runs in `runs/` are
+preliminary pilots and are explicitly labelled as such on slide 20.
+
+All displayed numbers are centralised in `data/report.ts` so slides and figures
+cannot drift apart. Sources: `docs/sft/report.md`, `docs/sft/experiment-ledger.md`,
+`docs/sft/eval/seed_summary.json`, `docs/sft/factorial/results.json`, and
+`eval_nl2bash/results/`.
 
 ## Themes
 
@@ -29,12 +54,15 @@ print/export.
 ## Verification
 
 `scripts/verify-deck.mjs` starts Slidev and uses `playwright-core` with an
-existing Chromium build (override with `CHROMIUM_PATH`). It checks page errors
-and horizontal overflow and writes screenshots:
+existing Chromium build (override with `CHROMIUM_PATH`). It checks page errors,
+horizontal overflow and viewport clipping and writes screenshots:
 
 ```bash
 node scripts/verify-deck.mjs --all --themes light,dark,terminal --clicks 99 --out /tmp/opencode/miniple-slidev-shots
+node scripts/verify-deck.mjs --slides 1,4,11 --themes light,dark,terminal --clicks 99
+node scripts/verify-deck.mjs --check-theme --url http://localhost:4173
 ```
 
-The deck is based on `docs/sft/report.md` and the experiment ledger; the
-original `presentation/MiniPLE-Challenge-2026.pptx` is left untouched.
+`--clicks N` sets the animation step for the capture (default 99 shows every
+slide at its final state); `--all` expects the full 21-slide deck. `--check-theme`
+exercises the theme switcher, `?theme=` query override and localStorage.
