@@ -325,8 +325,8 @@ clicks: 3
 
 <!--
 Now the functional question: how often does a command pass the automatic judge on the 300-task ALFA test?
-[click] On seed 1337, Base is 2.0% (6/300), Curated 27.0% (81/300), Control 26.4% (79/299). SFT is a large gain over the base checkpoint, but the seed-1337 curated-control margin is only 1.2 pp, or two tasks.
-[click] The pre-registered five-seed replication gives Curated 25.2% (sd 1.30) and Control 24.0% (sd 2.49): difference +1.25 pp, 95% CI [−1.82, +4.32], which includes zero. This is a tie; seed 1337 alone would overstate the curated margin.
+[click] On seed 1337, Base is 2.0% (6/300), Curated 27.0% (81/300), Control 26.4% (79/299). SFT is a large gain over the base checkpoint; the seed-1337 curated-control difference is only 0.6 pp (two tasks on 299 shared tasks).
+[click] The pre-registered five-seed replication gives Curated 25.2% (sd 1.30) and Control 24.0% (sd 2.49): difference +1.25 pp, 95% CI [−1.82, +4.32], which includes zero. This is a tie; seed 1337 was the best or second-best seed in both arms.
 [click] The retention check shows the cost of specialization in both arms: frozen general-text CE rises from 2.80 to 3.73 curated (+33.4%) and 3.62 control (+29.3%), which is a CE increase of +29–33%, not a percentage of knowledge forgotten. HellaSwag falls from 39.1% to 35.7% and 35.9% (about 3.2–3.4 pp). The same direction appears on ARC-Easy and the frozen L2 loss.
 -->
 
@@ -385,4 +385,60 @@ The functional score comes from an automatic judge, so the judge itself has to b
 [click] Oracle predictions built from the hand-verified test: gold gives 299/300 for both judges; bash2 gives a different correct command and embed accepts 255/300 (85.0%) versus 197/300 (65.7%) for TF-IDF; rotated gives a correct command for another task, where embed produces 10/300 false positives (3.3%) versus 2/300 (0.7%). Embed is more generous in both directions; TF-IDF is conservative.
 [click] Blind human calibration on 100 stratified predictions with two annotators: Cohen's κ is 0.54 for embed and 0.55 for TF-IDF — only moderate agreement. Embed precision is 58.4%, meaning about four in ten commands it accepts are rejected by humans. The annotators themselves agreed on 89/100 units (κ 0.675) and adjudicated 11 disagreements jointly.
 [click] Post-stratified human-estimated accuracy: curated 19.1% [11.0, 27.4] versus control 28.3% [19.0, 39.3]. Embed over-credits curated (27.0% judge vs 19.1% human). The +9.2 pp point estimate for control is post-hoc, its interval reaches zero, and per-annotator differences include zero; it is not evidence that control is better. The takeaway: judges are estimates, not ground truth, and the human labels give no support for a curated advantage.
+-->
+
+---
+clicks: 3
+---
+
+<div class="kicker">Part 3 · Seed replication</div>
+
+# Five seeds confirm a tie, not a win
+
+<SeedScatter :step="$clicks" />
+
+<div class="cite">docs/sft/eval/seed_summary.json · five seeds per arm · ALFA embed judge · Welch 95% CI</div>
+
+<!--
+To check whether seed 1337 was a fluke, four more seeds per arm were run under a pre-registered replication plan, all evaluated the same way.
+[click] Each point is one seed's ALFA embed-judge pass rate: curated 27.0, 26.0, 23.7, 24.7, 24.7; control 26.4, 20.0, 23.7, 24.0, 25.7. Seed 1337 was fixed by the protocol and was the best or second-best seed in both arms — about 1.8 and 2.5 pp above its own five-seed mean — so it is not a neutral single draw even though it was not selected.
+[click] The five-seed means are 25.20% (sd 1.30) for curated and 23.95% (sd 2.49) for control: a +1.25 pp difference. Seed-to-seed spread (control range 20.0–26.4%) is as large as the effect the single-seed comparison tried to resolve.
+[click] The pre-registered Welch 95% CI is [−1.82, +4.32] with p = 0.36; the interval crosses the zero line. Under the pre-registered rule the two arms are not distinguishable: the data exclude a curated advantage larger than about 4.3 pp and a control advantage larger than about 1.8 pp. A sensitivity check excluding seed 1337 (the eight new runs used FlashAttention + Liger instead of SDPA + chunked CE) gives +1.42 pp [−2.18, +5.01] — same conclusion.
+-->
+
+---
+clicks: 3
+---
+
+<div class="kicker">Part 3 · Factorial analysis</div>
+
+# The curation bundle is not one mechanism
+
+<FactorialMatrix :step="$clicks" />
+
+<div class="cite">docs/sft/factorial/results.json · post-hoc 2×2 factorial · one seed · docs/sft/report.md</div>
+
+<!--
+A post-hoc 2×2 factorial asks which part of the curation bundle does the work. It is one seed, not pre-registered, and it should be read as mechanism evidence rather than a new confirmatory test.
+[click] Labels reveal the four arms: quality filters off/on as rows, utility cap off/on as columns — Control, Cap-only, Quality-only, Curated.
+[click] Values: on embed / ALFA CE, Control is 26.4% / 0.9026; Cap-only 24.0% / 0.9336; Quality-only 24.0% / 0.8874; Curated 27.0% / 0.9407. Both single components are below control on the primary embed judge; quality-only has the best ALFA CE but tied-lowest embed; curated has the best embed but worst ALFA CE. The combination is best on embed but not significantly above control (80 vs 79 shared tasks, p = 1.0).
+[click] Interactions: embed +5.4 pp [−2.3, +13.0] includes zero; TF-IDF +9.7 pp [+3.1, +16.6] excludes zero; ALFA CE +0.0250 nats [+0.0046, +0.0459] excludes zero. Verdict: the combination recovers ALFA function relative to its components — a synergy on function — but it is not a win over control, and it is post-hoc on one seed.
+-->
+
+---
+clicks: 2
+---
+
+<div class="kicker">Part 3 · General instruction following</div>
+
+# A Bash specialist, not a general assistant
+
+<IfEvalChart :step="$clicks" />
+
+<div class="cite">IFEval · 541 prompts · prompt-level strict accuracy · docs/sft/report.md</div>
+
+<!--
+Does the NL→Bash SFT also make the model better at general instructions? IFEval tests 541 prompts that ask for things well outside Bash.
+[click] Prompt-level strict accuracy: Base 13.5%, Curated 13.0%, Control 13.3%. Neither SFT arm beats the base model; both are slightly below it.
+[click] The echo floor — trivially echoing the prompt's instructions — scores 25.0%, far above all three models. The reason is behavioural: the base model rarely stops (481/541 generations run to the 1,280-token limit) and satisfies some instructions by chance; the SFT checkpoints answer 540–541 of 541 prompts with one line, usually a command name, even for “write an email”. Fine-tuning and the training prefix “Write a bash command for:” are confounded, so this protocol cannot separate their contributions. The verdict is Bash specialist, not general instruction follower.
 -->

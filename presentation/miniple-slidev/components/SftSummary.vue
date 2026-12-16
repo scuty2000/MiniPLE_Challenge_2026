@@ -73,7 +73,7 @@ const fmt1 = (v: number) => v.toFixed(1)
           </div>
           <div class="seed-take">
             <b>No functional win</b>
-            <small>Seed 1337 alone overstates the curated margin.</small>
+            <small>Seed 1337 is +0.6 pp (2 tasks); five seeds: +1.25 pp, CI includes zero.</small>
           </div>
         </div>
       </div>
