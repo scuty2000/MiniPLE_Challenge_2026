@@ -178,4 +178,135 @@ html.theme-terminal .cite { font-family: var(--deck-mono); color: var(--deck-mut
 
 button { font-family: inherit; }
 
+/* ===== Static slide helpers: section dividers, roadmap, experiment question ===== */
+.slidev-layout.hlc-section {
+  background: transparent !important;
+  color: var(--deck-fg) !important;
+  padding: 58px 72px 58px !important;
+  display: flex !important;
+  flex-direction: column;
+  justify-content: center;
+}
+.hlc-section .sec-num {
+  font-family: var(--deck-mono);
+  font-size: 58px;
+  line-height: .95;
+  font-weight: 800;
+  color: var(--deck-accent);
+  letter-spacing: -.04em;
+  margin-bottom: 8px;
+}
+.hlc-section .kicker { margin-bottom: 4px !important; }
+.hlc-section h1 {
+  font-family: var(--deck-heading);
+  font-size: 44px !important;
+  line-height: 1.08 !important;
+  margin: 0 0 8px !important;
+}
+html.theme-terminal .hlc-section h1 { font-family: var(--deck-mono); }
+.hlc-section .sec-sub {
+  max-width: 640px;
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--deck-muted);
+}
+.hlc-section .sec-rule {
+  width: 72px;
+  height: 3px;
+  background: var(--deck-accent);
+  margin: 14px 0 0;
+  border-radius: 99px;
+}
+html.theme-terminal .hlc-section .kicker,
+html.theme-terminal .hlc-section .sec-sub { font-family: var(--deck-mono); }
+
+.roadmap-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 14px;
+}
+.roadmap-card {
+  border: 1px solid var(--deck-border);
+  border-top: 3px solid var(--deck-accent);
+  background: var(--deck-card);
+  border-radius: 8px;
+  padding: 12px 13px;
+  min-height: 172px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.roadmap-part {
+  font-family: var(--deck-mono);
+  font-size: 9px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--deck-accent);
+  font-weight: 700;
+}
+.roadmap-title { font-size: 16px; font-weight: 800; color: var(--deck-fg); line-height: 1.15; }
+.roadmap-desc { font-size: 11px; color: var(--deck-muted); line-height: 1.35; flex: 1; }
+.roadmap-list { margin: 0; padding-left: 14px; font-size: 10px; color: var(--deck-muted); line-height: 1.55; }
+.roadmap-question {
+  margin-top: 13px;
+  border-left: 3px solid var(--deck-accent);
+  background: var(--deck-card);
+  padding: 10px 13px;
+  border-radius: 0 6px 6px 0;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--deck-fg);
+}
+.roadmap-question b { color: var(--deck-accent); }
+
+.arms-slide { margin-top: 8px; display: flex; flex-direction: column; gap: 11px; }
+.arms-question {
+  font-size: 16px;
+  line-height: 1.32;
+  color: var(--deck-fg);
+  border-left: 3px solid var(--deck-accent);
+  padding-left: 12px;
+}
+.arms-question b { color: var(--deck-accent); }
+.arms-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.arm-big {
+  border: 1px solid var(--deck-border);
+  border-left: 4px solid var(--deck-accent);
+  background: var(--deck-card);
+  border-radius: 8px;
+  padding: 11px 13px;
+}
+.arm-big.control { border-left-color: var(--deck-muted); }
+.arm-big-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.arm-big-name { font-size: 16px; font-weight: 800; color: var(--deck-fg); }
+.arm-big-count { font-family: var(--deck-mono); font-size: 11px; color: var(--deck-accent); font-weight: 700; }
+.arm-big.control .arm-big-count { color: var(--deck-muted); }
+.arm-big-sub { font-size: 10.5px; color: var(--deck-muted); margin-top: 2px; }
+.arm-big ul { margin: 8px 0 0; padding-left: 15px; font-size: 10.5px; color: var(--deck-fg); line-height: 1.5; }
+.fixed-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  border: 1px solid var(--deck-border);
+  background: var(--deck-card);
+  border-radius: 6px;
+  padding: 7px 10px;
+  font-size: 10px;
+  color: var(--deck-muted);
+}
+.fixed-strip b { color: var(--deck-fg); }
+.fixed-strip .tag-mini {
+  font-family: var(--deck-mono);
+  font-size: 8.5px;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--deck-accent);
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  padding: 2px 5px;
+  font-weight: 700;
+}
+
 /* banner / card helpers used by figures */
