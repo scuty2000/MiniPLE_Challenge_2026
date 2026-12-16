@@ -58,6 +58,16 @@ function findChromium() {
   return found
 }
 
+async function portInUse(port) {
+  const net = await import('node:net')
+  return new Promise((resolve) => {
+    const sock = net.connect({ port, host: 'localhost' })
+    sock.once('connect', () => { sock.destroy(); resolve(true) })
+    sock.once('error', () => resolve(false))
+    sock.setTimeout(500, () => { sock.destroy(); resolve(false) })
+  })
+}
+
 async function waitForServer(url, timeoutMs = 60000) {
   const start = Date.now()
   let lastErr
@@ -80,23 +90,30 @@ async function main() {
   const slideNumbers = args.all ? Array.from({ length: 21 }, (_, i) => i + 1) : args.slides.split(',').map(s => Number(s.trim())).filter(Boolean)
 
   let server
+  let browser
   let serverLog = ''
+  let shuttingDown = false
   try {
     if (!args.url) {
+      if (await portInUse(args.port)) {
+        throw new Error(`Port ${args.port} is already in use. Stop the existing Slidev server or pass --port/--url.`)
+      }
       serverLog = path.join(args.out, 'slidev-server.log')
       const fd = await import('node:fs').then(fs => fs.openSync(serverLog, 'w'))
-      server = spawn('npx', ['slidev', 'slides.md', '--port', String(args.port)], {
+      const bin = path.join(deckDir, 'node_modules', '.bin', 'slidev')
+      server = spawn(bin, ['slides.md', '--port', String(args.port)], {
         cwd: deckDir,
         env: { ...process.env, BROWSER: 'none' },
         stdio: ['ignore', fd, fd],
+        detached: true,
       })
       server.on('exit', (code) => {
-        if (code && code !== 0) console.warn(`Slidev exited with code ${code}`)
+        if (!shuttingDown && code && code !== 0) console.warn(`Slidev exited with code ${code}`)
       })
       await waitForServer(baseUrl)
     }
 
-    const browser = await chromium.launch({
+    browser = await chromium.launch({
       executablePath: findChromium(),
       headless: true,
       args: ['--disable-dev-shm-usage'],
@@ -115,7 +132,7 @@ async function main() {
         pageErrors.length = 0
         const url = `${baseUrl}/${n}?theme=${encodeURIComponent(theme)}&clicks=${args.clicks}`
         await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 })
-        await page.waitForSelector('.slidev-layout', { timeout: 60000 })
+        await page.locator('.slidev-layout:visible').first().waitFor({ state: 'visible', timeout: 60000 })
         await page.waitForTimeout(900)
 
         const audit = await page.evaluate(() => {
@@ -153,7 +170,7 @@ async function main() {
       const errs = []
       page2.on('pageerror', err => errs.push(String(err)))
       await page2.goto(`${baseUrl}/1?theme=terminal`, { waitUntil: 'domcontentloaded', timeout: 60000 })
-      await page2.waitForSelector('.slidev-layout', { timeout: 60000 })
+      await page2.locator('.slidev-layout:visible').first().waitFor({ state: 'visible', timeout: 60000 })
       await page2.waitForTimeout(700)
       const hasTerminal = await page2.evaluate(() => document.documentElement.classList.contains('theme-terminal'))
       if (!hasTerminal) failures.push('theme check: ?theme=terminal did not set html.theme-terminal')
@@ -171,11 +188,17 @@ async function main() {
       await page2.waitForTimeout(300)
       const afterKey = await page2.evaluate(() => document.documentElement.className)
       if (beforeKey === afterKey) failures.push(`theme check: pressing t did not change html class (${beforeKey})`)
+      // query parameter must override a conflicting localStorage value
+      await page2.evaluate(() => localStorage.setItem('miniple-theme', 'light'))
+      await page2.goto(`${baseUrl}/1?theme=terminal&clicks=99`, { waitUntil: 'domcontentloaded', timeout: 60000 })
+      await page2.locator('.slidev-layout:visible').first().waitFor({ state: 'visible', timeout: 60000 })
+      await page2.waitForTimeout(500)
+      const queryWins = await page2.evaluate(() => document.documentElement.classList.contains('theme-terminal'))
+      if (!queryWins) failures.push('theme check: ?theme=terminal did not override localStorage')
       if (errs.length) failures.push(`theme check page errors: ${errs.join(' | ')}`)
       await page2.close()
     }
 
-    await browser.close()
     if (failures.length) {
       console.error(`\nFAILED (${failures.length}):\n- ${failures.join('\n- ')}`)
       process.exitCode = 1
@@ -190,10 +213,12 @@ async function main() {
     }
     process.exitCode = 1
   } finally {
-    if (server && !server.killed) {
-      server.kill('SIGTERM')
+    if (browser) await browser.close().catch(() => {})
+    if (server && server.pid) {
+      shuttingDown = true
+      try { process.kill(-server.pid, 'SIGTERM') } catch {}
       await new Promise(r => setTimeout(r, 600))
-      if (!server.killed) server.kill('SIGKILL')
+      try { process.kill(-server.pid, 'SIGKILL') } catch {}
     }
   }
 }

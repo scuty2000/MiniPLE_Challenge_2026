@@ -41,4 +41,141 @@ html.dark .slidev-layout h1 { color: #ffffff; }
 .hlc-cover .c-author { position: absolute; left: 44.1px; top: 457.7px; font-size: 16.3px; color: #fff; line-height: 19.8px; }
 .hlc-cover .c-contrib { position: absolute; left: 44.1px; top: 477.5px; font-size: 12.25px; color: #bcd8e8; line-height: 14.9px; }
 
+/* ===== Deck semantic tokens: HLC Light / HLC Dark / MiniPLE Terminal ===== */
+:root {
+  --deck-bg: #ffffff;
+  --deck-fg: #123447;
+  --deck-muted: #5d7588;
+  --deck-card: #f1f5f9;
+  --deck-card-strong: #e2eaf0;
+  --deck-border: #d3e0e8;
+  --deck-accent: #2f6584;
+  --deck-accent-2: #1d4763;
+  --deck-ok: #059669;
+  --deck-bad: #dc2626;
+  --deck-grid: rgba(18, 52, 71, .14);
+  --deck-code-bg: #0f2a44;
+  --deck-code-fg: #f8fafc;
+  --deck-footer-bg: #1d4763;
+  --deck-footer-fg: #bcd8e8;
+  --deck-mono: 'DejaVu Sans Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --deck-serif: 'HLC Gothic', sans-serif;
+  --deck-heading: 'HLC Gothic', sans-serif;
+  --switch-bg: rgba(241, 245, 249, .92);
+  --switch-fg: #5d7588;
+  --switch-active-bg: #1d4763;
+  --switch-active-fg: #ffffff;
+}
+html.dark {
+  --deck-bg: #0b1d31;
+  --deck-fg: #e8f1f7;
+  --deck-muted: #a9c4d6;
+  --deck-card: #1e293b;
+  --deck-card-strong: #263b52;
+  --deck-border: #2c4a61;
+  --deck-accent: #86b4cf;
+  --deck-accent-2: #60a5fa;
+  --deck-ok: #34d399;
+  --deck-bad: #f87171;
+  --deck-grid: rgba(232, 241, 247, .14);
+  --deck-code-bg: #071624;
+  --deck-code-fg: #e8f1f7;
+  --deck-footer-bg: #1d4763;
+  --deck-footer-fg: #bcd8e8;
+  --switch-bg: rgba(30, 41, 59, .92);
+  --switch-fg: #a9c4d6;
+  --switch-active-bg: #60a5fa;
+  --switch-active-fg: #0b1d31;
+}
+html.theme-terminal {
+  --deck-bg: #040a06;
+  --deck-fg: #ecfdf3;
+  --deck-muted: #8fb39a;
+  --deck-card: #0a1a0f;
+  --deck-card-strong: #0f2717;
+  --deck-border: #2d6b43;
+  --deck-accent: #33ff66;
+  --deck-accent-2: #2d6b43;
+  --deck-ok: #33ff66;
+  --deck-bad: #ff6b6b;
+  --deck-grid: rgba(51, 255, 102, .14);
+  --deck-code-bg: #06110a;
+  --deck-code-fg: #d9ffe5;
+  --deck-footer-bg: #06110a;
+  --deck-footer-fg: #8fb39a;
+  --deck-heading: 'DejaVu Sans Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --switch-bg: rgba(6, 17, 10, .9);
+  --switch-fg: #8fb39a;
+  --switch-active-bg: #33ff66;
+  --switch-active-fg: #040a06;
+  /* keep HLC helper tokens aligned with the terminal palette */
+  --c-kicker: #33ff66;
+  --c-card: #0a1a0f;
+  --c-tint: #0f2717;
+  --c-dark: #06110a;
+  --c-dark-fg: #ecfdf3;
+  --c-accent: #33ff66;
+  --c-accent2: #2d6b43;
+}
+
+/* Background lives on the slide canvas behind the transparent layout, so the
+   global-bottom footer remains visible (layers: content > slide-bottom > global-bottom). */
+#slide-content {
+  background: var(--deck-bg);
+  transition: background-color .25s ease;
+}
+.slidev-layout:not(.hlc-cover) {
+  color: var(--deck-fg);
+  transition: color .25s ease;
+}
+.hlc-footer {
+  background: var(--deck-footer-bg);
+  color: var(--deck-footer-fg);
+  transition: background-color .25s ease, color .25s ease;
+}
+
+/* content primitives used by the deck slides and figures */
+:root,
+html.dark,
+html.theme-terminal {
+  --kicker-color: var(--deck-accent);
+}
+.kicker { color: var(--kicker-color) !important; }
+html.theme-terminal .kicker { font-family: var(--deck-mono) !important; letter-spacing: .04em; }
+html.theme-terminal .slidev-layout,
+html.theme-terminal .hlc-footer {
+  font-family: var(--deck-mono) !important;
+}
+html.theme-terminal .slidev-layout h1 {
+  font-family: var(--deck-mono);
+  color: #f4fff7;
+  letter-spacing: -.02em;
+}
+html.theme-terminal #slide-content {
+  background-color: #040a06;
+  background-image:
+    radial-gradient(circle at 16% 8%, rgba(51, 255, 102, .07), transparent 32%),
+    linear-gradient(rgba(51, 255, 102, .035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(51, 255, 102, .035) 1px, transparent 1px);
+  background-size: auto, 48px 48px, 48px 48px;
+}
+html.theme-terminal .slidev-layout.hlc-cover {
+  background: #040a06 !important;
+  color: #ecfdf3 !important;
+}
+html.theme-terminal .hlc-cover .c-kick { color: #33ff66; font-family: var(--deck-mono); letter-spacing: .04em; }
+html.theme-terminal .hlc-cover h1 { color: #33ff66 !important; font-family: var(--deck-mono); }
+html.theme-terminal .hlc-cover .c-place { color: #8fb39a; }
+html.theme-terminal .hlc-cover .c-contrib { color: #8fb39a; }
+html.theme-terminal .hlc-cover .c-stripes { opacity: .32; filter: grayscale(1) brightness(1.7); }
+html.theme-terminal .hlc-footer {
+  background: #06110a !important;
+  color: #8fb39a !important;
+  border-top: 1px solid var(--deck-border);
+}
+html.theme-terminal .hlc-footer .f-txt { letter-spacing: .02em; }
+html.theme-terminal .cite { font-family: var(--deck-mono); color: var(--deck-muted); }
+
+button { font-family: inherit; }
+
 /* banner / card helpers used by figures */
