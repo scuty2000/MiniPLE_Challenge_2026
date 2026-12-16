@@ -329,3 +329,60 @@ Now the functional question: how often does a command pass the automatic judge o
 [click] The pre-registered five-seed replication gives Curated 25.2% (sd 1.30) and Control 24.0% (sd 2.49): difference +1.25 pp, 95% CI [−1.82, +4.32], which includes zero. This is a tie; seed 1337 alone would overstate the curated margin.
 [click] The retention check shows the cost of specialization in both arms: frozen general-text CE rises from 2.80 to 3.73 curated (+33.4%) and 3.62 control (+29.3%), which is a CE increase of +29–33%, not a percentage of knowledge forgotten. HellaSwag falls from 39.1% to 35.7% and 35.9% (about 3.2–3.4 pp). The same direction appears on ARC-Easy and the frozen L2 loss.
 -->
+
+---
+layout: section
+class: hlc-section
+---
+
+<div class="sec-num">03</div>
+<div class="kicker">PART 3</div>
+
+# Evaluation
+
+<div class="sec-sub">A ladder of metrics, calibrated judges, seed replication, factorial analysis and IFEval.</div>
+<div class="sec-rule"></div>
+
+<!--
+Part 3 turns from training to evidence: what we measure, how far the judges can be trusted, whether the result replicates across seeds, what the factorial shows, and what happened outside Bash.
+-->
+
+---
+clicks: 5
+---
+
+<div class="kicker">Part 3 · Metrics</div>
+
+# Climb from string match to execution
+
+<MetricLadder :step="$clicks" />
+
+<div class="cite">docs/sft/report.md · metric definitions and limits · ALFA test (300 tasks) · dev assistant CE</div>
+
+<!--
+The evaluation uses a ladder of metrics, each answering a narrower or weaker question than it may appear.
+[click] Exact match checks string equality with the gold command; it is very strict and misses correct commands written differently.
+[click] Template match compares the bashlint syntactic tree while ignoring arguments; it still accepts wrong arguments, and 51/300 gold commands use utilities outside the grammar.
+[click] Syntax checks whether Bash can parse the command; high validity shows the output format was learned, not that the command is semantically right.
+[click] Masked CE is held-out assistant-token loss; control has lower dev CE, yet the functional comparison is a tie, so likelihood is not correctness.
+[click] icalfa runs the command in Docker and compares filesystem state and output with gold. It is the rung that checks behaviour, but it is still a noisy judge — which is why we validate it next. The ladder verdict is static match → execution judge.
+-->
+
+---
+clicks: 3
+---
+
+<div class="kicker">Part 3 · Evaluation validity</div>
+
+# Validate the judge before trusting the score
+
+<JudgeCalibration :step="$clicks" />
+
+<div class="cite">Linux oracle row · blind two-annotator calibration · eval_nl2bash/results/calibration/ · docs/sft/report.md</div>
+
+<!--
+The functional score comes from an automatic judge, so the judge itself has to be validated before we trust the comparison.
+[click] Oracle predictions built from the hand-verified test: gold gives 299/300 for both judges; bash2 gives a different correct command and embed accepts 255/300 (85.0%) versus 197/300 (65.7%) for TF-IDF; rotated gives a correct command for another task, where embed produces 10/300 false positives (3.3%) versus 2/300 (0.7%). Embed is more generous in both directions; TF-IDF is conservative.
+[click] Blind human calibration on 100 stratified predictions with two annotators: Cohen's κ is 0.54 for embed and 0.55 for TF-IDF — only moderate agreement. Embed precision is 58.4%, meaning about four in ten commands it accepts are rejected by humans. The annotators themselves agreed on 89/100 units (κ 0.675) and adjudicated 11 disagreements jointly.
+[click] Post-stratified human-estimated accuracy: curated 19.1% [11.0, 27.4] versus control 28.3% [19.0, 39.3]. Embed over-credits curated (27.0% judge vs 19.1% human). The +9.2 pp point estimate for control is post-hoc, its interval reaches zero, and per-annotator differences include zero; it is not evidence that control is better. The takeaway: judges are estimates, not ground truth, and the human labels give no support for a curated advantage.
+-->
