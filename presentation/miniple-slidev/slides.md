@@ -218,3 +218,114 @@ The model sees a single-turn chat template with frozen special tokens.
 [click] Only the command tokens and the closing <|assistant_end|> token are supervised; the loss is shifted by one position and token-weighted across microbatches.
 [click] Both arms use one epoch, effective batch 32, AdamW 1e-4 for embeddings/norms and Muon 2e-4 for hidden matrices, BF16 on one RTX 3090. A full run costs about 0.06–0.08 GPU-hours.
 -->
+
+---
+layout: section
+class: hlc-section
+---
+
+<div class="sec-num">02</div>
+<div class="kicker">PART 2</div>
+
+# SFT
+
+<div class="sec-sub">One controlled recipe, two token-matched runs, and what changes in the model.</div>
+<div class="sec-rule"></div>
+
+<!--
+Part 2 covers the supervised fine-tuning stage: the controlled training setup, the dev curves, and the trade-off between a new skill and retained capability.
+-->
+
+---
+---
+
+<div class="kicker">Part 2 · Controlled setup</div>
+
+# One recipe, two runs, matched tokens
+
+<div class="arms-slide">
+  <div class="arms-grid">
+    <div class="arm-big">
+      <div class="arm-big-head">
+        <div class="arm-big-name">Curated</div>
+        <div class="arm-big-count">872 unique updates · 0.0793 GPU-h</div>
+      </div>
+      <div class="arm-big-sub">892 executed updates including a documented 20-update restart replay</div>
+      <ul>
+        <li>27,899 examples · 489,884 assistant tokens · one epoch</li>
+        <li>More, shorter examples → 97 more unique updates for the same token budget</li>
+        <li>Active compute ≈ 285 s on one RTX 3090</li>
+      </ul>
+    </div>
+    <div class="arm-big control">
+      <div class="arm-big-head">
+        <div class="arm-big-name">Control</div>
+        <div class="arm-big-count">775 updates · 0.0614 GPU-h</div>
+      </div>
+      <div class="arm-big-sub">No restart · no replay</div>
+      <ul>
+        <li>24,777 examples · 489,875 assistant tokens · one epoch</li>
+        <li>Fewer, longer examples → 775 updates at the same assistant tokens</li>
+        <li>Active compute ≈ 221 s on one RTX 3090</li>
+      </ul>
+    </div>
+  </div>
+  <div class="fixed-strip">
+    <span class="tag-mini">shared recipe</span>
+    <span>1 epoch · no packing</span>
+    <span>· batch 32 (micro 8 × accum 4)</span>
+    <span>· AdamW 1e-4 / Muon 2e-4</span>
+    <span>· warmup 50 + linear decay</span>
+    <span>· BF16 · max seq 2048</span>
+    <span>· seed 1337 · RTX 3090</span>
+  </div>
+  <div class="roadmap-question">
+    <b>Budget is assistant tokens, not wall-clock:</b> curated has 3,122 more examples and 12.5% more unique updates, so its compute cost is reported rather than hidden. The 20 replayed updates add 27,165 input tokens (+2.29%) and 11,069 assistant targets (+2.26%).
+  </div>
+</div>
+
+<div class="cite">docs/sft/experiment-ledger.md · T1/T2 · active compute only; restart downtime excluded</div>
+
+<!--
+Both arms use the identical optimizer, schedule, batch geometry, tokenizer, template, seed and single RTX 3090. Only the selected training rows differ.
+Curated needs 872 unique updates versus 775 for control because its 27,899 examples are shorter on average while the assistant-token budget is matched; active compute is 0.0793 versus 0.0614 GPU-hours, which is disclosed rather than presented as a speed result.
+The curated run was interrupted after step 620 but had saved step 600; resuming replayed 20 updates (640 examples, 27,165 input tokens, 11,069 assistant targets). The canonical checkpoint is step 872; all 892 executed updates are counted in exposures and compute.
+-->
+
+---
+clicks: 3
+---
+
+<div class="kicker">Part 2 · Training curves</div>
+
+# Control stays lower on held-out CE
+
+<DevCurves :step="$clicks" />
+
+<div class="cite">Dev assistant CE · docs/sft/report.md · T1/T2 curves from experiment-ledger</div>
+
+<!--
+We track held-out assistant cross-entropy on dev throughout SFT: lower is better, and the x-axis counts assistant tokens seen. This ranks likelihoods of the fixed dev set; it is not functional accuracy.
+[click] Curated drops steeply and ends at 1.027 dev CE after 872 updates.
+[click] Control ends lower at 0.960 dev CE after 775 updates; it sits below curated at every matched budget.
+[click] The final gap is 0.067 nats in control's favour. Remember: lower dev CE does not settle NL→Bash correctness, where the functional comparison is a tie.
+-->
+
+---
+clicks: 3
+---
+
+<div class="kicker">Part 2 · What changed</div>
+
+# SFT works; curation is a tie
+
+<SftSummary :step="$clicks" />
+
+<div class="cite">ALFA embed judge · 300 tasks (299 shared) · five-seed replication · frozen L2 CE &amp; HellaSwag · docs/sft/report.md</div>
+
+<!--
+Now the functional question: how often does a command pass the automatic judge on the 300-task ALFA test?
+[click] On seed 1337, Base is 2.0% (6/300), Curated 27.0% (81/300), Control 26.4% (79/299). SFT is a large gain over the base checkpoint, but the seed-1337 curated-control margin is only 1.2 pp, or two tasks.
+[click] The pre-registered five-seed replication gives Curated 25.2% (sd 1.30) and Control 24.0% (sd 2.49): difference +1.25 pp, 95% CI [−1.82, +4.32], which includes zero. This is a tie; seed 1337 alone would overstate the curated margin.
+[click] The retention check shows the cost of specialization in both arms: frozen general-text CE rises from 2.80 to 3.73 curated (+33.4%) and 3.62 control (+29.3%), which is a CE increase of +29–33%, not a percentage of knowledge forgotten. HellaSwag falls from 39.1% to 35.7% and 35.9% (about 3.2–3.4 pp). The same direction appears on ARC-Easy and the frozen L2 loss.
+-->
