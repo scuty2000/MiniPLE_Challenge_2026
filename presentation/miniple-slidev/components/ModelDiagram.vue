@@ -194,4 +194,7 @@ const edges: [number, number][] = [
   font-size: 16px;
   font-weight: 700;
 }
+@media (prefers-reduced-motion: reduce) {
+  .edge.live { animation: none; }
+}
 </style>

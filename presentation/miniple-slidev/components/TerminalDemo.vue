@@ -184,4 +184,7 @@ withDefaults(defineProps<{ step?: number }>(), { step: 0 })
   transition: opacity .35s ease;
 }
 .hint.show { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .caret.blink { animation: none; }
+}
 </style>

@@ -46,15 +46,17 @@ function currentDomTheme(): Theme {
   return 'light'
 }
 
+function persistTheme(next: Theme) {
+  try { window.localStorage.setItem(STORAGE_KEY, next) } catch {}
+}
+
 function applyTheme(next: Theme, persist = true) {
   theme.value = next
   const html = document.documentElement
   html.classList.remove('dark', 'theme-terminal')
   if (next === 'dark') html.classList.add('dark')
   if (next === 'terminal') html.classList.add('theme-terminal')
-  if (persist) {
-    try { window.localStorage.setItem(STORAGE_KEY, next) } catch {}
-  }
+  if (persist) persistTheme(next)
 }
 
 function cycleTheme() {
@@ -67,25 +69,39 @@ function onKeydown(event: KeyboardEvent) {
   if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return
   const target = event.target as HTMLElement | null
   if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) return
-  if (event.key.toLowerCase() === 't') {
+  const key = event.key.toLowerCase()
+  if (key === 't') {
+    if (event.repeat) return
     event.preventDefault()
     cycleTheme()
+    return
+  }
+  // Slidev's native `d` toggles HLC Light/Dark. From Terminal, make it exit to
+  // HLC Dark instead of leaving a mixed `theme-terminal dark` state.
+  if (key === 'd' && theme.value === 'terminal') {
+    if (event.repeat) return
+    event.preventDefault()
+    event.stopImmediatePropagation()
+    applyTheme('dark')
   }
 }
 
 onMounted(() => {
-  const initial = readQueryTheme() ?? readStoredTheme() ?? 'light'
+  const initial = readQueryTheme() ?? readStoredTheme() ?? currentDomTheme()
   applyTheme(initial, readQueryTheme() === null)
   observer = new MutationObserver(() => {
-    theme.value = currentDomTheme()
+    const dom = currentDomTheme()
+    theme.value = dom
+    // Persist native `d` toggles too, so a reload keeps the chosen HLC mode.
+    persistTheme(dom)
   })
   observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
-  window.addEventListener('keydown', onKeydown)
+  window.addEventListener('keydown', onKeydown, true)
 })
 
 onBeforeUnmount(() => {
   observer?.disconnect()
-  window.removeEventListener('keydown', onKeydown)
+  window.removeEventListener('keydown', onKeydown, true)
 })
 </script>
 
@@ -121,7 +137,7 @@ onBeforeUnmount(() => {
   font-family: var(--deck-serif);
   font-size: 10px;
   line-height: 1;
-  opacity: .58;
+  opacity: .9;
   transition: opacity .18s ease, background-color .25s ease, border-color .25s ease;
   backdrop-filter: blur(4px);
   user-select: none;

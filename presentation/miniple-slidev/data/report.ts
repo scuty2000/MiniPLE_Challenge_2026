@@ -1,10 +1,12 @@
 /**
  * Numbers and labels shown in the deck. Source of truth:
- *   docs/sft/report.md (Tables III, VIII, IX, XI–XIV-i)
+ *   docs/sft/report.md (Tables III, VIII, IX, XI–XIV-i, XX–XXII)
  *   docs/sft/experiment-ledger.md
  *   docs/sft/eval/seed_summary.json
- *   docs/sft/factorial/results.json
+ *   docs/sft/eval/proxy_rescore.json (primary factorial proxy re-score)
  *   eval_nl2bash/results/phase1/ and results/calibration/
+ * docs/sft/factorial/results.json contains the legacy-endpoint factorial
+ * numbers, not the primary proxy re-score used on the slides.
  * Keep presentation rounding here so slides and figures cannot drift apart.
  */
 

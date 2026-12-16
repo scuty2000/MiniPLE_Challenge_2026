@@ -133,12 +133,14 @@ async function main() {
         const url = `${baseUrl}/${n}?theme=${encodeURIComponent(theme)}&clicks=${args.clicks}`
         await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 })
         await page.locator('.slidev-layout:visible').first().waitFor({ state: 'visible', timeout: 60000 })
-        await page.waitForTimeout(900)
+        await page.evaluate(() => document.fonts.ready)
+        await page.waitForTimeout(600)
 
         const audit = await page.evaluate(() => {
           const vw = window.innerWidth
           const vh = window.innerHeight
           const overflowX = document.documentElement.scrollWidth > document.documentElement.clientWidth + 1
+          const overflowY = document.documentElement.scrollHeight > document.documentElement.clientHeight + 1
           const bad = []
           const skip = '.theme-switch, .slidev-nav-controls, .slidev-presenter, [data-print]'
           for (const el of document.querySelectorAll('body *')) {
@@ -152,11 +154,12 @@ async function main() {
               bad.push(`${el.tagName.toLowerCase()}.${cls} rect=(${r.left.toFixed(1)},${r.top.toFixed(1)},${r.right.toFixed(1)},${r.bottom.toFixed(1)})`)
             }
           }
-          return { vw, vh, overflowX, bad: bad.slice(0, 12), badCount: bad.length }
+          return { vw, vh, overflowX, overflowY, bad: bad.slice(0, 12), badCount: bad.length }
         })
 
         if (pageErrors.length) failures.push(`${theme} slide ${n}: page errors: ${pageErrors.join(' | ')}`)
         if (audit.overflowX) failures.push(`${theme} slide ${n}: document horizontal overflow`)
+        if (audit.overflowY) failures.push(`${theme} slide ${n}: document vertical overflow`)
         if (audit.badCount) failures.push(`${theme} slide ${n}: ${audit.badCount} element(s) outside viewport: ${audit.bad.join('; ')}`)
 
         const shot = path.join(args.out, `${theme}-s${String(n).padStart(2, '0')}.png`)
@@ -180,6 +183,11 @@ async function main() {
         await page2.waitForTimeout(300)
         const isDark = await page2.evaluate(() => document.documentElement.classList.contains('dark') && !document.documentElement.classList.contains('theme-terminal'))
         if (!isDark) failures.push('theme check: clicking HLC Dark did not set html.dark')
+        await page2.goto(`${baseUrl}/1`, { waitUntil: 'domcontentloaded', timeout: 60000 })
+        await page2.locator('.slidev-layout:visible').first().waitFor({ state: 'visible', timeout: 60000 })
+        await page2.waitForTimeout(500)
+        const darkPersisted = await page2.evaluate(() => document.documentElement.classList.contains('dark') && !document.documentElement.classList.contains('theme-terminal'))
+        if (!darkPersisted) failures.push('theme check: HLC Dark did not persist across reload')
       } else {
         failures.push('theme check: HLC Dark button not found')
       }
@@ -188,6 +196,19 @@ async function main() {
       await page2.waitForTimeout(300)
       const afterKey = await page2.evaluate(() => document.documentElement.className)
       if (beforeKey === afterKey) failures.push(`theme check: pressing t did not change html class (${beforeKey})`)
+      // native d from Terminal must exit to HLC Dark, and the choice must persist
+      await page2.goto(`${baseUrl}/1?theme=terminal&clicks=99`, { waitUntil: 'domcontentloaded', timeout: 60000 })
+      await page2.locator('.slidev-layout:visible').first().waitFor({ state: 'visible', timeout: 60000 })
+      await page2.waitForTimeout(500)
+      await page2.keyboard.press('d')
+      await page2.waitForTimeout(400)
+      const exitedTerminal = await page2.evaluate(() => !document.documentElement.classList.contains('theme-terminal') && document.documentElement.classList.contains('dark'))
+      if (!exitedTerminal) failures.push('theme check: native d from Terminal did not exit to HLC Dark')
+      await page2.goto(`${baseUrl}/1`, { waitUntil: 'domcontentloaded', timeout: 60000 })
+      await page2.locator('.slidev-layout:visible').first().waitFor({ state: 'visible', timeout: 60000 })
+      await page2.waitForTimeout(500)
+      const dPersisted = await page2.evaluate(() => document.documentElement.classList.contains('dark') && !document.documentElement.classList.contains('theme-terminal'))
+      if (!dPersisted) failures.push('theme check: native d choice did not persist across reload')
       // query parameter must override a conflicting localStorage value
       await page2.evaluate(() => localStorage.setItem('miniple-theme', 'light'))
       await page2.goto(`${baseUrl}/1?theme=terminal&clicks=99`, { waitUntil: 'domcontentloaded', timeout: 60000 })

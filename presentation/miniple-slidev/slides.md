@@ -325,7 +325,7 @@ clicks: 3
 
 <!--
 Now the functional question: how often does a command pass the automatic judge on the 300-task ALFA test?
-[click] On seed 1337, Base is 2.0% (6/300), Curated 27.0% (81/300), Control 26.4% (79/299). SFT is a large gain over the base checkpoint; the seed-1337 curated-control difference is only 0.6 pp (two tasks on 299 shared tasks).
+[click] On seed 1337, Base is 2.0% (6/300), Curated 27.0% (81/300), Control 26.4% (79/299). SFT is a large gain over the base checkpoint; the seed-1337 curated-control difference is only 0.6 pp (81/300 vs 79/299; 80 vs 79 on the 299 shared tasks, a one-task gap).
 [click] The pre-registered five-seed replication gives Curated 25.2% (sd 1.30) and Control 24.0% (sd 2.49): difference +1.25 pp, 95% CI [−1.82, +4.32], which includes zero. This is a tie; seed 1337 was the best or second-best seed in both arms.
 [click] The retention check shows the cost of specialization in both arms: frozen general-text CE rises from 2.80 to 3.73 curated (+33.4%) and 3.62 control (+29.3%), which is a CE increase of +29–33%, not a percentage of knowledge forgotten. HellaSwag falls from 39.1% to 35.7% and 35.9% (about 3.2–3.4 pp). The same direction appears on ARC-Easy and the frozen L2 loss.
 -->
@@ -416,7 +416,7 @@ clicks: 3
 
 <FactorialMatrix :step="$clicks" />
 
-<div class="cite">docs/sft/factorial/results.json · post-hoc 2×2 factorial · one seed · docs/sft/report.md</div>
+<div class="cite">docs/sft/report.md (Table XXII) · docs/sft/eval/proxy_rescore.json · post-hoc 2×2 factorial · one seed</div>
 
 <!--
 A post-hoc 2×2 factorial asks which part of the curation bundle does the work. It is one seed, not pre-registered, and it should be read as mechanism evidence rather than a new confirmatory test.
@@ -458,7 +458,7 @@ clicks: 3
 <!--
 Three takeaways, in order of the question we asked: skill, tie, cost.
 [click] SFT works on NL→Bash. Against the 50B base model at 2.0% on the ALFA embed judge, fine-tuning lifts functional pass rates into the ~24–27% range across arms and seeds: seed 1337 reaches 27.0% curated / 26.4% control, and the five-seed means are 25.2% curated / 24.0% control. Report both scopes and remember the judge is an estimate.
-[click] The core comparison is a tie: curated versus control shows no significant functional difference. Seed 1337 is +0.6 pp (two tasks); the pre-registered five-seed difference is +1.25 pp with 95% CI [−1.82, +4.32], which crosses zero. Control keeps lower dev, ALFA and L2 cross-entropy. There is no support for a curated advantage; the result is negative/inconclusive for the pre-specified bundle, and the post-hoc factorial is mechanism evidence rather than a win.
+[click] The core comparison is a tie: curated versus control shows no significant functional difference. Seed 1337 is +0.6 pp (81/300 vs 79/299; 80 vs 79 on the 299 shared tasks); the pre-registered five-seed difference is +1.25 pp with 95% CI [−1.82, +4.32], which crosses zero. Control keeps lower dev, ALFA and L2 cross-entropy. There is no support for a curated advantage; the result is negative/inconclusive for the pre-specified bundle, and the post-hoc factorial is mechanism evidence rather than a win.
 [click] Specialization costs retention in both arms: frozen general-text CE rises from 2.80 to 3.62–3.73 (+29–33%), HellaSwag falls from 39.1% to ~36%, and IFEval does not improve. The upside is format: ~96–98% syntax-valid Bash-like outputs. That trade-off, with calibrated uncertainty, is the honest summary.
 -->
 

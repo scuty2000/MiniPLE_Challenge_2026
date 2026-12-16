@@ -39,6 +39,7 @@ const zeroX = ciX(0)
 const diffX = ciX(seeds.diff)
 const loX = ciX(seeds.ci[0])
 const hiX = ciX(seeds.ci[1])
+const fmtSigned = (v: number) => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(2)}`
 </script>
 
 <template>
@@ -139,7 +140,7 @@ const hiX = ciX(seeds.ci[1])
 
       <div class="diff-card" :class="{ show: step >= 3 }">
         <div class="diff-k">Curated − control · Welch 95% CI</div>
-        <div class="diff-v">+{{ seeds.diff.toFixed(2) }} pp <span>[−1.82, +4.32]</span></div>
+        <div class="diff-v">+{{ seeds.diff.toFixed(2) }} pp <span>[{{ fmtSigned(seeds.ci[0]) }}, {{ fmtSigned(seeds.ci[1]) }}]</span></div>
         <svg :viewBox="`0 0 ${ciW} 42`" class="ci-plot" aria-label="Difference confidence interval">
           <line :x1="ciPad" :x2="ciW - ciPad" y1="24" y2="24" class="ci-axis" />
           <line :x1="zeroX" :x2="zeroX" y1="5" y2="30" class="zero-line" />
@@ -148,8 +149,8 @@ const hiX = ciX(seeds.ci[1])
           <line :x1="loX" :x2="loX" y1="18" y2="30" class="ci-bar" />
           <line :x1="hiX" :x2="hiX" y1="18" y2="30" class="ci-bar" />
           <circle :cx="diffX" cy="24" r="5.2" class="diff-dot" />
-          <text :x="loX" y="12" text-anchor="middle" class="ci-label">−1.82</text>
-          <text :x="hiX" y="12" text-anchor="middle" class="ci-label">+4.32</text>
+          <text :x="loX" y="12" text-anchor="middle" class="ci-label">{{ fmtSigned(seeds.ci[0]) }}</text>
+          <text :x="hiX" y="12" text-anchor="middle" class="ci-label">{{ fmtSigned(seeds.ci[1]) }}</text>
         </svg>
         <div class="diff-verdict">
           CI includes zero · <b>p = {{ seeds.p.toFixed(2) }}</b> → <span>no distinguishable win</span>

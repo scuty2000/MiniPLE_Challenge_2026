@@ -15,6 +15,7 @@ const cePct = (value: number) => `${Math.min(100, (value / 4.2) * 100).toFixed(1
 const hsPct = (value: number) => `${Math.min(100, (value / 50) * 100).toFixed(1)}%`
 const fmt2 = (v: number) => v.toFixed(2)
 const fmt1 = (v: number) => v.toFixed(1)
+const fmtSigned = (v: number) => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(2)}`
 </script>
 
 <template>
@@ -58,22 +59,22 @@ const fmt1 = (v: number) => v.toFixed(1)
       <div class="seed-row" :class="{ show: step >= 2 }">
         <div class="seed-head">
           <span class="seed-kick">Five seeds · pre-registered replication</span>
-          <span class="seed-ci">Δ +{{ seeds.diff.toFixed(2) }} pp · 95% CI [−1.82, +4.32] · includes zero → tie</span>
+          <span class="seed-ci">Δ +{{ seeds.diff.toFixed(2) }} pp · 95% CI [{{ fmtSigned(seeds.ci[0]) }}, {{ fmtSigned(seeds.ci[1]) }}] · includes zero → tie</span>
         </div>
         <div class="seed-cards">
           <div class="seed-card curated">
             <span>Curated mean</span>
             <b>{{ fmt1(seeds.curatedMean) }}%</b>
-            <small>sd {{ fmt2(seeds.curatedSd) }} · seed 1337 is 27.0</small>
+            <small>sd {{ fmt2(seeds.curatedSd) }} · seed 1337 is {{ fmt1(sftImpact.curated.embedSeed1337) }}</small>
           </div>
           <div class="seed-card control">
             <span>Control mean</span>
             <b>{{ fmt1(seeds.controlMean) }}%</b>
-            <small>sd {{ fmt2(seeds.controlSd) }} · seed 1337 is 26.4</small>
+            <small>sd {{ fmt2(seeds.controlSd) }} · seed 1337 is {{ fmt1(sftImpact.control.embedSeed1337) }}</small>
           </div>
           <div class="seed-take">
             <b>No functional win</b>
-            <small>Seed 1337 is +0.6 pp (2 tasks); five seeds: +1.25 pp, CI includes zero.</small>
+            <small>Seed 1337 is +0.6 pp; five seeds: +1.25 pp, CI includes zero.</small>
           </div>
         </div>
       </div>

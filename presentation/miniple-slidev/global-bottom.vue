@@ -1,4 +1,4 @@
-<!-- logos use :src="./…" (page-relative, not rewritten by Vite) so they also load from the double-clickable build.
+<!-- logos use :src="./…" (page-relative, not rewritten by Vite) so they resolve when dist/ is served from its root over HTTP.
      HLC Lab footer, only for decks that set `hlcFooter: <text>` in the headmatter; hidden on cover/section slides -->
 <template>
   <footer

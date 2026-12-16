@@ -22,7 +22,7 @@ The talk runs in three parts, followed by conclusions and limits:
 2. **Part 1 — Task & Data** (slides 3–8): execution example, 50B base model,
    curated vs control hypothesis, data funnel, assistant-only chat mask
 3. **Part 2 — SFT** (slides 9–12): controlled setup, dev CE curves, functional
-   recall and retention summary
+   pass rate and retention summary
 4. **Part 3 — Evaluation** (slides 13–18): metric ladder, judge validation and
    human calibration, five-seed replication, post-hoc factorial, IFEval
 5. **Closing** (slides 19–21): conclusion cards, limits & next steps, thank you
@@ -33,10 +33,14 @@ presentation is driven with clicks, arrow keys or Space; press `o` for the
 overview and `p` for presenter mode. The 2-epoch runs in `runs/` are
 preliminary pilots and are explicitly labelled as such on slide 20.
 
-All displayed numbers are centralised in `data/report.ts` so slides and figures
-cannot drift apart. Sources: `docs/sft/report.md`, `docs/sft/experiment-ledger.md`,
-`docs/sft/eval/seed_summary.json`, `docs/sft/factorial/results.json`, and
-`eval_nl2bash/results/`.
+Report numbers are centralised in `data/report.ts` and consumed by the figures;
+a few display strings (CI bounds, rounded percentages) are still inlined in
+components and kept in sync with the same sources. Sources:
+`docs/sft/report.md` (including Tables XX–XXII for the factorial),
+`docs/sft/experiment-ledger.md`, `docs/sft/eval/seed_summary.json`,
+`docs/sft/eval/proxy_rescore.json` (primary proxy re-score used by the
+factorial slide), and `eval_nl2bash/results/`. `docs/sft/factorial/results.json`
+holds the legacy-endpoint numbers and is cited only as the earlier run.
 
 ## Themes
 
@@ -48,7 +52,8 @@ The deck ships with three selectable themes:
 
 Use the small switcher in the top-right corner, press `t` to cycle, or add
 `?theme=light`, `?theme=dark`, or `?theme=terminal` to the URL. The native
-`d` shortcut still toggles HLC Light / HLC Dark. The switcher is hidden in
+`d` shortcut toggles HLC Light / HLC Dark and, from Terminal, exits to HLC
+Dark; the choice is persisted across reloads. The switcher is hidden in
 print/export.
 
 ## Verification
@@ -67,13 +72,19 @@ node scripts/verify-deck.mjs --slides 1 --check-theme
 
 `--clicks N` sets the animation step for the capture (default 99 shows every
 slide at its final state); `--all` expects the full 21-slide deck. `--check-theme`
-exercises the theme switcher, `?theme=` query override and localStorage; pass
-`--url` to target an already-running server with SPA fallback.
+exercises the theme switcher, `?theme=` query override, reload persistence,
+native `d` behavior and localStorage; pass `--url` to target an already-running
+server with SPA fallback.
 For the final static build, the audit was `npm run build`, a smoke test of
 `dist/` served with `python3 -m http.server 4173 --directory dist` on `/` and
 `/?theme=terminal` (layout present, no page errors, terminal class applied),
 and `--all` producing 63 screenshots (21 slides × 3 themes) with no overflow
 or page errors.
+
+`dist/` must be served over HTTP: opening `dist/index.html` directly with
+`file://` fails because the built asset URLs are absolute and browser file
+rules block them. `python3 -m http.server` has no SPA fallback, so use a
+server with history fallback if you need deep links to individual slides.
 
 ## PDF export limitation
 
