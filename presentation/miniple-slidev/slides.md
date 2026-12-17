@@ -190,7 +190,7 @@ clicks: 5
 
 <DataFunnel :step="$clicks" />
 
-<div class="cite">Frozen splits · docs/sft/report.md Tables III–IV · dev/test never used for training or checkpoint selection</div>
+<div class="cite">Frozen splits · dev/test never used for training or checkpoint selection</div>
 
 <!--
 Both arms start from exactly the same cleaned pool.
@@ -303,7 +303,7 @@ clicks: 3
 
 <DevCurves :step="$clicks" />
 
-<div class="cite">Dev assistant CE · docs/sft/report.md · T1/T2 curves from experiment-ledger</div>
+<div class="cite">Dev assistant CE · T1/T2 curves from experiment-ledger</div>
 
 <!--
 We track held-out assistant cross-entropy on dev throughout SFT: lower is better, and the x-axis counts assistant tokens seen. This ranks likelihoods of the fixed dev set; it is not functional accuracy.
@@ -322,7 +322,7 @@ clicks: 3
 
 <SftSummary :step="$clicks" />
 
-<div class="cite">ALFA embed judge · 300 tasks (299 shared) · five-seed replication · frozen L2 CE &amp; HellaSwag · docs/sft/report.md</div>
+<div class="cite">ALFA embed judge · 300 tasks (299 shared) · five-seed replication · frozen L2 CE &amp; HellaSwag</div>
 
 <!--
 Now the functional question: how often does a command pass the automatic judge on the 300-task ALFA test?
@@ -358,7 +358,7 @@ clicks: 5
 
 <MetricLadder :step="$clicks" />
 
-<div class="cite">docs/sft/report.md · metric definitions and limits · ALFA test (300 tasks) · dev assistant CE</div>
+<div class="cite">Metric definitions and limits · ALFA test (300 tasks) · dev assistant CE</div>
 
 <!--
 The evaluation uses a ladder of metrics, each answering a narrower or weaker question than it may appear.
@@ -379,7 +379,7 @@ clicks: 3
 
 <JudgeCalibration :step="$clicks" />
 
-<div class="cite">Linux oracle row · blind two-annotator calibration · eval_nl2bash/results/calibration/ · docs/sft/report.md</div>
+<div class="cite">Linux oracle row · blind two-annotator calibration · eval_nl2bash/results/calibration/</div>
 
 <!--
 The functional score comes from an automatic judge, so the judge itself has to be validated before we trust the comparison.
@@ -417,7 +417,7 @@ clicks: 3
 
 <FactorialMatrix :step="$clicks" />
 
-<div class="cite">docs/sft/report.md (Table XXII) · docs/sft/eval/proxy_rescore.json · post-hoc 2×2 factorial · one seed</div>
+<div class="cite">docs/sft/eval/proxy_rescore.json · post-hoc 2×2 factorial · one seed</div>
 
 <!--
 A post-hoc 2×2 factorial asks which part of the curation bundle does the work. It is one seed, not pre-registered, and it should be read as mechanism evidence rather than a new confirmatory test.
@@ -436,7 +436,7 @@ clicks: 2
 
 <IfEvalChart :step="$clicks" />
 
-<div class="cite">IFEval · 541 prompts · prompt-level strict accuracy · docs/sft/report.md</div>
+<div class="cite">IFEval · 541 prompts · prompt-level strict accuracy</div>
 
 <!--
 Does the NL→Bash SFT also make the model better at general instructions? IFEval tests 541 prompts that ask for things well outside Bash.
@@ -454,7 +454,7 @@ clicks: 3
 
 <ConclusionCards :step="$clicks" />
 
-<div class="cite">docs/sft/report.md · seed 1337 and five-seed scopes reported separately · judge scores are estimates</div>
+<div class="cite">Seed 1337 and five-seed scopes reported separately · judge scores are estimates</div>
 
 <!--
 Three takeaways, in order of the question we asked: skill, tie, cost.
@@ -550,7 +550,7 @@ Three takeaways, in order of the question we asked: skill, tie, cost.
   <b>Preliminary pilots:</b> the 2-epoch runs in <span class="mono">runs/</span> are exploratory only and are not part of the final evidence — label them as pilots, not results.
 </div>
 
-<div class="cite">docs/sft/report.md · Limits and future work · docs/sft/experiment-ledger.md</div>
+<div class="cite">Limits and future work · docs/sft/experiment-ledger.md</div>
 
 <!--
 State the limits plainly before anyone asks. The tests are public and decontamination is lexical only, so semantic near neighbours can survive; we report audit-clean sensitivity checks rather than claiming perfect separation. The automatic judges agree only moderately with humans, so every functional accuracy is an estimate. The 2×2 factorial is post-hoc on one seed — mechanism evidence, not a confirmatory win. IFEval is confounded by the training prefix and the fine-tuning.
@@ -569,9 +569,9 @@ class: hlc-end
   <div class="end-rule"></div>
   <div class="end-meta">Natural Language to Bash Commands · curated vs control SFT</div>
   <div class="end-authors">Simone Mazzi · Luca Scutigliani · Alessio Marini</div>
-  <div class="end-links">Sapienza University of Rome · docs/sft/report.md</div>
+  <div class="end-links">Sapienza University of Rome</div>
 </div>
 
 <!--
-Close by pointing the audience to docs/sft/report.md, the experiment ledger and the reproducible pipeline. Invite questions about the control, the calibrated judges, the seed replication and the limits — those are the parts that make the negative/inconclusive result credible.
+Close by pointing the audience to the experiment ledger and the reproducible pipeline. Invite questions about the control, the calibrated judges, the seed replication and the limits — those are the parts that make the negative/inconclusive result credible.
 -->

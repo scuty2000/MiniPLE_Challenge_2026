@@ -26,8 +26,9 @@
 .slidev-layout.default > h1 + * { margin-top: auto !important; }
 .slidev-layout.default > :last-child:not(.cite) { margin-bottom: auto !important; }
 .slidev-layout.default:has(> .cite) > :nth-last-child(2) { margin-bottom: auto !important; }
-/* Keep the centered body clear of the absolutely positioned source line. */
-.slidev-layout.default:has(> .cite) { padding-bottom: 82px !important; }
+/* Extra bottom padding shifts the centered body to the vertical center of the slide
+   while keeping the source line clear of dense content. */
+.slidev-layout.default { padding-bottom: 113px !important; }
 .slidev-layout h1 { font-family: var(--deck-mono); font-size: 30.6px !important; font-weight: 700; line-height: 1.21; color: #f4fff7; letter-spacing: -.02em; margin: 0 0 1rem; }
 .kicker { font-size: 14.3px !important; line-height: 1.22; margin-bottom: .05rem !important; font-family: var(--deck-mono) !important; letter-spacing: .04em; }
 .cite { left: 44px !important; bottom: 48px !important; font-family: var(--deck-mono); color: var(--deck-muted); }
