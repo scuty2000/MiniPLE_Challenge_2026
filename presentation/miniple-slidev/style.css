@@ -17,6 +17,17 @@
    PDF is 960×540 pt, the canvas 980 px wide → 1 pt = 1.0208 px. */
 .slidev-layout, .hlc-footer { font-family: var(--deck-mono) !important; }
 .slidev-layout { padding: 42.8px 44px 40px !important; color: var(--deck-fg); }
+/* Pin kicker + title at the top and center the body between the title and the footer. */
+.slidev-layout.default {
+  display: flex !important;
+  flex-direction: column;
+  justify-content: flex-start;
+}
+.slidev-layout.default > h1 + * { margin-top: auto !important; }
+.slidev-layout.default > :last-child:not(.cite) { margin-bottom: auto !important; }
+.slidev-layout.default:has(> .cite) > :nth-last-child(2) { margin-bottom: auto !important; }
+/* Keep the centered body clear of the absolutely positioned source line. */
+.slidev-layout.default:has(> .cite) { padding-bottom: 82px !important; }
 .slidev-layout h1 { font-family: var(--deck-mono); font-size: 30.6px !important; font-weight: 700; line-height: 1.21; color: #f4fff7; letter-spacing: -.02em; margin: 0 0 1rem; }
 .kicker { font-size: 14.3px !important; line-height: 1.22; margin-bottom: .05rem !important; font-family: var(--deck-mono) !important; letter-spacing: .04em; }
 .cite { left: 44px !important; bottom: 48px !important; font-family: var(--deck-mono); color: var(--deck-muted); }
