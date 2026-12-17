@@ -19,13 +19,24 @@ npm run verify    # browser checks and screenshots
 The talk runs in three parts, followed by conclusions and limits:
 
 1. Cover + roadmap
-2. **Part 1 — Task & Data** (slides 3–8): execution example, 50B base model,
-   curated vs control hypothesis, data funnel, assistant-only chat mask
-3. **Part 2 — SFT** (slides 9–12): controlled setup, dev CE curves, functional
-   pass rate and retention summary
+2. **Part 1 — Task & Data** (slides 3–7): execution example, 50B base model,
+   curated vs control hypothesis, data funnel
+3. **Part 2 — SFT** (slides 8–12): training format and assistant-only chat
+   mask, controlled setup, dev CE curves, functional pass rate and retention
+   summary
 4. **Part 3 — Evaluation** (slides 13–18): metric ladder, judge validation and
    human calibration, five-seed replication, post-hoc factorial, IFEval
 5. **Closing** (slides 19–21): conclusion cards, limits & next steps, thank you
+
+## Presenter split (7 / 7 / 7)
+
+The deck is divided into three equal speaker blocks for the three presenters:
+
+- **Segment 1 — slides 1–7**: cover, roadmap and Part 1 (Task & Data);
+- **Segment 2 — slides 8–14**: Part 2 (training format, controlled setup, dev
+  curves, summary) plus the Part 3 opener with the metric ladder;
+- **Segment 3 — slides 15–21**: judge validation, five-seed replication,
+  post-hoc factorial, IFEval, conclusions, limits and thank-you.
 
 Animated figures are Vue components in `components/` driven by click steps
 (`:step="$clicks"`); speaker notes include matching `[click]` cues. The cover

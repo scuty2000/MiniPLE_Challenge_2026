@@ -202,25 +202,6 @@ Both arms start from exactly the same cleaned pool.
 -->
 
 ---
-clicks: 3
----
-
-<div class="kicker">Part 1 · Training format</div>
-
-# Only the assistant tokens are supervised
-
-<ChatMask :step="$clicks" />
-
-<div class="cite">ChatTemplate · assistant-only shifted loss · exact token-weighted accumulation</div>
-
-<!--
-The model sees a single-turn chat template with frozen special tokens.
-[click] BOS, user/assistant role tokens, the request and padding are masked out: their labels are -1 and they never enter the loss.
-[click] Only the command tokens and the closing <|assistant_end|> token are supervised; the loss is shifted by one position and token-weighted across microbatches.
-[click] Both arms use one epoch, effective batch 32, AdamW 1e-4 for embeddings/norms and Muon 2e-4 for hidden matrices, BF16 on one RTX 3090. A full run costs about 0.06–0.08 GPU-hours.
--->
-
----
 layout: section
 class: hlc-section
 ---
@@ -234,7 +215,26 @@ class: hlc-section
 <div class="sec-rule"></div>
 
 <!--
-Part 2 covers the supervised fine-tuning stage: the controlled training setup, the dev curves, and the trade-off between a new skill and retained capability.
+Part 2 covers the supervised fine-tuning stage: the training format and loss mask, the controlled setup, the dev curves, and the trade-off between a new skill and retained capability.
+-->
+
+---
+clicks: 3
+---
+
+<div class="kicker">Part 2 · Training format</div>
+
+# Only the assistant tokens are supervised
+
+<ChatMask :step="$clicks" />
+
+<div class="cite">ChatTemplate · assistant-only shifted loss · exact token-weighted accumulation</div>
+
+<!--
+The model sees a single-turn chat template with frozen special tokens.
+[click] BOS, user/assistant role tokens, the request and padding are masked out: their labels are -1 and they never enter the loss.
+[click] Only the command tokens and the closing <|assistant_end|> token are supervised; the loss is shifted by one position and token-weighted across microbatches.
+[click] Both arms use one epoch, effective batch 32, AdamW 1e-4 for embeddings/norms and Muon 2e-4 for hidden matrices, BF16 on one RTX 3090. A full run costs about 0.06–0.08 GPU-hours.
 -->
 
 ---
