@@ -30,6 +30,7 @@
 .hlc-cover .c-place { position: absolute; left: 44.1px; top: 330.2px; font-size: 22.5px; color: #8fb39a; line-height: 27.3px; }
 .hlc-cover .c-author { position: absolute; left: 44.1px; top: 457.7px; font-size: 16.3px; color: #ecfdf3; line-height: 19.8px; }
 .hlc-cover .c-contrib { position: absolute; left: 44.1px; top: 477.5px; font-size: 12.25px; color: #8fb39a; line-height: 14.9px; }
+.hlc-cover .c-term { position: absolute; left: 576px; top: 132px; width: 360px; }
 
 /* ===== Deck semantic tokens: MiniPLE Terminal ===== */
 :root {

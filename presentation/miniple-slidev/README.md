@@ -28,7 +28,12 @@ The talk runs in three parts, followed by conclusions and limits:
 5. **Closing** (slides 19–21): conclusion cards, limits & next steps, thank you
 
 Animated figures are Vue components in `components/` driven by click steps
-(`:step="$clicks"`); speaker notes include matching `[click]` cues. The
+(`:step="$clicks"`); speaker notes include matching `[click]` cues. The cover
+also plays a self-running terminal window (`components/CoverTerminal.vue`):
+the request "print the system disk usage" is typed at the prompt, translated
+to `df -h` (shown with a tab-completion suggestion), followed by a mock
+`df -h` output. The sequence restarts every time slide 1 becomes active and
+jumps straight to the final state under reduced motion. The
 presentation is driven with clicks, arrow keys or Space; press `o` for the
 overview and `p` for presenter mode. The 2-epoch runs in `runs/` are
 preliminary pilots and are explicitly labelled as such on slide 20.
@@ -64,7 +69,9 @@ node scripts/verify-deck.mjs --slides 1,4,11 --clicks 99
 
 `--clicks N` sets the animation step for the capture (default 99 shows every
 slide at its final state); `--all` expects the full 21-slide deck; pass
-`--url` to target an already-running server with SPA fallback.
+`--url` to target an already-running server with SPA fallback. Captures run
+with `prefers-reduced-motion: reduce`, so the cover terminal is captured in
+its final state.
 For the final static build, the audit was `npm run build`, a smoke test of
 `dist/` served with `python3 -m http.server 4173 --directory dist` on `/`
 (layout present, no page errors), and `--all` producing 21 screenshots with no

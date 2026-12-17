@@ -113,7 +113,7 @@ async function main() {
       headless: true,
       args: ['--disable-dev-shm-usage'],
     })
-    const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 })
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1, reducedMotion: 'reduce' })
     const page = await context.newPage()
     const pageErrors = []
     page.on('pageerror', err => pageErrors.push(String(err)))

@@ -17,6 +17,7 @@ class: hlc-cover text-left
 <div class="c-place">Natural Language to Bash Commands</div>
 <div class="c-author">Simone Mazzi · Luca Scutigliani · Alessio Marini</div>
 <div class="c-contrib">Sapienza University of Rome · December 2026</div>
+<CoverTerminal class="c-term" />
 
 <!--
 Opening: we turn the supplied 50B-token MiniPLE checkpoint into a natural-language-to-Bash assistant and ask whether a curated training recipe beats a token-matched random control.
