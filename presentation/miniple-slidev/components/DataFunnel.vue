@@ -1,11 +1,7 @@
 <script setup lang="ts">
 /**
- * Data pipeline: 48,729 raw rows → 35,661 clean rows → two matched arms.
- * step = $clicks:
- *  1 evaluation barrier removed
- *  2 strict decontamination removed
- *  3 duplicates removed
- *  4 clean pool revealed
+ * Data pipeline: 48,729 raw rows → 35,661 clean rows.
+ * step = $clicks: one removal row per click, then the clean pool.
  */
 import { computed } from 'vue'
 import { pipeline } from '../data/report'
@@ -20,6 +16,7 @@ const removals = computed(() => {
   })
 })
 const fmt = (n: number) => n.toLocaleString('en-US')
+const cleanStep = pipeline.removals.length + 1
 </script>
 
 <template>
@@ -51,16 +48,16 @@ const fmt = (n: number) => n.toLocaleString('en-US')
           <span class="after">{{ fmt(r.after) }}</span>
         </div>
 
-        <div class="pool-row clean" :class="{ show: step >= 4 }">
-          <span class="pool-label">Clean, hashed pool</span>
+        <div class="pool-row clean" :class="{ show: step >= cleanStep }">
+          <span class="pool-label">Clean training pool</span>
           <span class="pool-val">{{ fmt(pipeline.cleanPool) }}</span>
         </div>
       </div>
     </div>
 
-    <div class="df-foot" :class="{ show: step >= 4 }">
+    <div class="df-foot" :class="{ show: step >= cleanStep }">
       <span class="foot-mark">!</span>
-      Test set never seen: used neither for training nor for checkpoint selection.
+      Final splits: no exact test/train overlap · tests never used for training or selection.
     </div>
   </div>
 </template>

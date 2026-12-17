@@ -32,7 +32,7 @@ Good afternoon, everyone. We are Simone, Luca and Alessio, and today we present 
 
 <div class="kicker">Roadmap</div>
 
-# One question, three acts
+# One question, three macro steps
 
 <div class="roadmap-grid">
   <div class="roadmap-card">
@@ -117,7 +117,7 @@ clicks: 2
 
 <div class="kicker">Part 1 · Starting point</div>
 
-# We start from a 50B-token base model
+# We start from the 50B-token checkpoint
 
 <ModelDiagram :step="$clicks" />
 
@@ -130,23 +130,22 @@ For this track we start from the 50B-parameter checkpoint.
 -->
 
 ---
-clicks: 4
+clicks: 3
 ---
 
 <div class="kicker">Part 1 · Data</div>
 
-# A hashed, clean pool feeds both arms
+# A clean training pool from two datasets
 
 <DataFunnel :step="$clicks" />
 
-<div class="cite">Frozen splits · dev/test never used for training or checkpoint selection</div>
+<div class="cite">Frozen splits · no exact test/train overlap · tests never used for training or selection</div>
 
 <!--
 We start from around 48000 raw training rows from the NL2Bash and InterCode-ALFA datasets.
-[click] First, the rows related to the retired evaluation split or near copies are removed,
-[click] then we do a decontamination stage against both frozen tests,
-[click] and finally we de-duplicate the normalized prompt–command pairs across both sources.
-[click] That is our clean pool.
+[click] First, we remove rows that overlap or closely match held-out evaluation data, including dev and the frozen tests.
+[click] Then we remove duplicate prompt–command pairs that appear in both datasets.
+[click] That is our clean pool: 35,661 rows; the final train/test check shows no exact overlap, and the tests are never used for training or selection.
 -->
 
 ---
@@ -217,13 +216,13 @@ class: hlc-section
 <div class="sec-rule"></div>
 
 <!--
-PRESENTER 2 · slides 8–12 · ~3 min
+PRESENTER 2 · slides 8–13 · ~3 min
 
-Thank you. Part 2 is the fine-tuning stage: how we train, and what changes in the model.
+Part 2 is about the fine-tuning stage.
 -->
 
 ---
-clicks: 3
+clicks: 2
 ---
 
 <div class="kicker">Part 2 · Training format</div>
@@ -236,9 +235,8 @@ clicks: 3
 
 <!--
 Each example uses a frozen chat template.
-[click] BOS, role delimiters, the request and padding are masked out: their labels are minus one, so they never enter the loss.
-[click] Only the command and the closing assistant-end token are supervised; the loss is shifted by one position and weighted by token count.
-[click] Both arms share one recipe: one epoch, batch 32, AdamW 1e-4 and Muon 2e-4, BF16 on one RTX 3090 — about 0.06 to 0.08 GPU-hours per run.
+[click] the BOS token, the role delimiters, the request and the padding are masked out so they never enter the loss.
+[click] Only the command and the closing assistant-end token are supervised; the loss is shifted by one position and weighted by token count. That also defines our budget: every target we count is an assistant token.
 -->
 
 ---
@@ -246,53 +244,29 @@ Each example uses a frozen chat template.
 
 <div class="kicker">Part 2 · Controlled setup</div>
 
-# One recipe, two runs, matched tokens
+# One recipe, two token-matched runs
 
-<div class="arms-slide">
-  <div class="arms-grid">
-    <div class="arm-big">
-      <div class="arm-big-head">
-        <div class="arm-big-name">Curated</div>
-        <div class="arm-big-count">872 unique updates · 0.0793 GPU-h</div>
-      </div>
-      <div class="arm-big-sub">892 executed updates including a documented 20-update restart replay</div>
-      <ul>
-        <li>27,899 examples · 489,884 assistant tokens · one epoch</li>
-        <li>More, shorter examples → 97 more unique updates for the same token budget</li>
-        <li>Active compute ≈ 285 s on one RTX 3090</li>
-      </ul>
-    </div>
-    <div class="arm-big control">
-      <div class="arm-big-head">
-        <div class="arm-big-name">Control</div>
-        <div class="arm-big-count">775 updates · 0.0614 GPU-h</div>
-      </div>
-      <div class="arm-big-sub">No restart · no replay</div>
-      <ul>
-        <li>24,777 examples · 489,875 assistant tokens · one epoch</li>
-        <li>Fewer, longer examples → 775 updates at the same assistant tokens</li>
-        <li>Active compute ≈ 221 s on one RTX 3090</li>
-      </ul>
-    </div>
-  </div>
-  <div class="fixed-strip">
-    <span class="tag-mini">shared recipe</span>
-    <span>1 epoch · no packing</span>
-    <span>· batch 32 (micro 8 × accum 4)</span>
-    <span>· AdamW 1e-4 / Muon 2e-4</span>
-    <span>· warmup 50 + linear decay</span>
-    <span>· BF16 · max seq 2048</span>
-    <span>· seed 1337 · RTX 3090</span>
-  </div>
-  <div class="roadmap-question">
-    <b>Budget is assistant tokens, not wall-clock:</b> curated has 3,122 more examples and 12.5% more unique updates, so its compute cost is reported rather than hidden. The 20 replayed updates add 27,165 input tokens (+2.29%) and 11,069 assistant targets (+2.26%).
-  </div>
-</div>
+<SetupRuns />
 
-<div class="cite">docs/sft/experiment-ledger.md · T1/T2 · active compute only; restart downtime excluded</div>
+<div class="cite">docs/sft/experiment-ledger.md · T1/T2 · identical recipe; only the selected rows differ</div>
 
 <!--
-Only the selected rows differ. Curated runs 872 unique updates and 0.0793 GPU-hours; control 775 updates and 0.0614. Curated's examples are shorter, so it needs 12.5 percent more updates for the same assistant-token budget — compute we report openly. One interruption replayed 20 updates, adding 27,165 input tokens and 11,069 assistant targets, all counted in exposures. Everything else is fixed: one epoch, no packing, batch 32, warmup plus linear decay, seed 1337.
+Both arms start from the same pretrained checkpoint, and we do full fine-tuning of all weights. They share the same recipe:  one epoch, batch 32, AdamW 1e-4 and Muon 2e-4, warmup plus linear decay, BF16, seed 1337, on one RTX 3090. They also share the same assistant-token budget: curated has 27,899 examples and 489,884 tokens, control 24,777 examples and 489,875 tokens. Only the selected rows differ.
+-->
+
+---
+---
+
+<div class="kicker">Part 2 · Compute</div>
+
+# Same token budget, different compute
+
+<ComputeCosts />
+
+<div class="cite">docs/sft/experiment-ledger.md · T1/T2 · active compute only</div>
+
+<!--
+We report compute openly. Curated runs 872 unique updates and 0.0793 GPU-hours; control runs 775 updates and 0.0614. Curated needs 12.5 percent more updates because its examples are shorter.
 -->
 
 ---
@@ -309,9 +283,9 @@ clicks: 3
 
 <!--
 We track held-out assistant CE on dev; lower is better.
-[click] Curated ends at 1.027 after 872 updates.
-[click] Control ends lower at 0.960 and stays below curated at every matched budget.
-[click] The gap is 0.067 nats in control's favour — but lower dev CE is not functional correctness; that needs the execution judge.
+[click] Curated ends at 1.027.
+[click] Control ends lower at 0.960, below curated at every matched budget.
+[click] The gap is 0.067 nats — but lower dev CE is not functional correctness.
 -->
 
 ---
@@ -328,9 +302,9 @@ clicks: 3
 
 <!--
 Now functional accuracy on the 300-task ALFA test.
-[click] On seed 1337, base is 2.0%, curated 27.0%, control 26.4% — a large SFT gain, but only 0.6 points between arms, one task out of 299.
-[click] The pre-registered five-seed means are 25.2% curated and 24.0% control: plus 1.25 points, 95% interval minus 1.82 to plus 4.32, which includes zero. A tie; seed 1337 was the best or second-best seed in both arms.
-[click] Specialization costs retention: frozen general-text CE rises from 2.80 to 3.62–3.73, a 29–33% increase, and HellaSwag falls from 39.1% to about 36%.
+[click] On seed 1337, base is 2.0%, curated 27.0%, control 26.4% — a large SFT gain, but only 0.6 points between arms.
+[click] The five-seed means are 25.2% curated and 24.0% control: plus 1.25 points, with a 95% interval from minus 1.82 to plus 4.32 that includes zero. This is a tie; seed 1337 was fixed by the protocol, not chosen afterward, and the pre-registered five-seed replication is the stronger comparison. Remember that these functional scores are judge estimates, not ground truth.
+[click] Specialization costs retention: general-text CE rises 29–33% — a loss increase, not a percentage of knowledge forgotten — and HellaSwag falls from 39.1% to about 36%.
 -->
 
 ---
@@ -347,7 +321,7 @@ class: hlc-section
 <div class="sec-rule"></div>
 
 <!--
-PRESENTER 3 · slides 13–19 · ~3 min
+PRESENTER 3 · slides 14–20 · ~3 min
 
 Part 3 is the evaluation: metrics, judge validation and replication.
 -->
@@ -358,7 +332,7 @@ clicks: 3
 
 <div class="kicker">Part 3 · Metrics</div>
 
-# Climb from string match to execution
+# Different types of evaluation
 
 <MetricLadder :step="$clicks" />
 
@@ -448,13 +422,13 @@ Three takeaways: skill, tie, cost.
 </div>
 
 <div class="prelim-note">
-  <b>Preliminary pilots:</b> the 2-epoch runs under <span class="mono">runs/</span> are exploratory only and are not included in the results reported in this talk.
+  <b>Preliminary pilots:</b> the 2-epoch runs are exploratory only and are not included in the results reported in this talk.
 </div>
 
 <div class="cite">Next steps · docs/sft/experiment-ledger.md</div>
 
 <!--
-Next steps: reasoning before the command, with a short plan before the Bash line; and more epochs and seeds to map the retention–specialization frontier. The 2-epoch runs under runs/ are preliminary pilots only.
+Next steps: reasoning before the command, with a short plan before the Bash line; and more epochs and seeds to map the retention–specialization frontier. The 2-epoch runs are preliminary pilots only.
 -->
 
 ---

@@ -25,9 +25,8 @@ export const pipeline = {
   alfaTrain: 40639,
   rawPool: 48729,
   removals: [
-    { id: 'barrier', label: 'Evaluation barrier', count: 6894, note: 'retired validation + exclusion ids and near copies' },
-    { id: 'strict', label: 'Strict decontamination', count: 1449, note: 'exact/near prompt and command matches against tests' },
-    { id: 'dupes', label: 'Duplicates', count: 4725, note: 'same normalized pair across sources' },
+    { id: 'decontam', label: 'Held-out decontamination', count: 8343, note: 'exact/near overlap with dev, tests and held-out evaluation rows' },
+    { id: 'dupes', label: 'Cross-dataset duplicates', count: 4725, note: 'same normalized prompt–command pair in both sources' },
   ],
   cleanPool: 35661,
   curated: { label: 'Curated', examples: 27899, examplesLabel: '27,899', tokens: 489884, tokensLabel: '489,884' },

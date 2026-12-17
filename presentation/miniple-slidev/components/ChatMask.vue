@@ -4,10 +4,7 @@
  * step = $clicks:
  *  1 prompt and control tokens are masked out
  *  2 assistant command + assistant_end are highlighted as the only loss targets
- *  3 training settings and per-run cost appear
  */
-import { sft } from '../data/report'
-
 withDefaults(defineProps<{ step?: number }>(), { step: 0 })
 </script>
 
@@ -51,10 +48,6 @@ withDefaults(defineProps<{ step?: number }>(), { step: 0 })
       </div>
     </div>
 
-    <div class="settings" :class="{ show: step >= 3 }">
-      <span v-for="s in sft.settings" :key="s" class="setting">{{ s }}</span>
-      <span class="cost">{{ sft.costLabel }}</span>
-    </div>
   </div>
 </template>
 
@@ -174,35 +167,4 @@ withDefaults(defineProps<{ step?: number }>(), { step: 0 })
 .ex-box.hot .mask-bit { background: var(--deck-accent); color: var(--deck-bg); }
 .ex-box b { display: block; font-size: 10px; color: var(--deck-fg); }
 .ex-box small { display: block; font-size: 8.5px; color: var(--deck-muted); margin-top: 1px; line-height: 1.25; }
-.settings {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  align-items: center;
-  opacity: 0;
-  transform: translateY(3px);
-  transition: opacity .35s ease, transform .35s ease;
-}
-.settings.show { opacity: 1; transform: none; }
-.setting {
-  font-family: var(--deck-mono);
-  font-size: 8.5px;
-  padding: 3px 6px;
-  border: 1px solid var(--deck-border);
-  border-radius: 3px;
-  color: var(--deck-muted);
-  background: var(--deck-card);
-  white-space: nowrap;
-}
-.cost {
-  margin-left: auto;
-  font-family: var(--deck-mono);
-  font-size: 9px;
-  font-weight: 700;
-  color: var(--deck-accent);
-  border: 1px solid var(--deck-accent);
-  border-radius: 4px;
-  padding: 3px 7px;
-  white-space: nowrap;
-}
 </style>
