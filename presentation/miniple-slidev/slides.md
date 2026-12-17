@@ -8,9 +8,7 @@ layout: cover
 class: hlc-cover text-left
 ---
 
-<img :src="'./hlc-logo-full.png'" class="c-hlc" alt="HLC Lab">
 <img :src="'./sapienza-logo.png'" class="c-sap" alt="Sapienza Università di Roma">
-<img :src="'./hlc-stripes.png'" class="c-stripes" alt="">
 
 <div class="c-text">
   <div class="c-kick">MINIPLE CHALLENGE · TRACK E — INSTRUCTION TUNING</div>
@@ -18,7 +16,7 @@ class: hlc-cover text-left
 </div>
 <div class="c-place">Natural Language to Bash Commands</div>
 <div class="c-author">Simone Mazzi · Luca Scutigliani · Alessio Marini</div>
-<div class="c-contrib">Sapienza University of Rome · HLC Lab · December 2026</div>
+<div class="c-contrib">Sapienza University of Rome · December 2026</div>
 
 <!--
 Opening: we turn the supplied 50B-token MiniPLE checkpoint into a natural-language-to-Bash assistant and ask whether a curated training recipe beats a token-matched random control.
@@ -568,9 +566,8 @@ class: hlc-end
   <div class="end-rule"></div>
   <div class="end-meta">Natural Language to Bash Commands · curated vs control SFT</div>
   <div class="end-authors">Simone Mazzi · Luca Scutigliani · Alessio Marini</div>
-  <div class="end-links">Sapienza University of Rome · HLC Lab · docs/sft/report.md</div>
+  <div class="end-links">Sapienza University of Rome · docs/sft/report.md</div>
 </div>
-<img :src="'./hlc-stripes.png'" class="end-stripes" alt="">
 
 <!--
 Close by pointing the audience to docs/sft/report.md, the experiment ledger and the reproducible pipeline. Invite questions about the control, the calibrated judges, the seed replication and the limits — those are the parts that make the negative/inconclusive result credible.

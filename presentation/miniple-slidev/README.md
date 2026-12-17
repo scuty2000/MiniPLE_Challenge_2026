@@ -1,9 +1,9 @@
 # MiniPLE Challenge — Slidev presentation
 
-HTML version of `MiniPLE-Challenge-2026.pptx`, built with Slidev and the
-[hlc-slidev](https://github.com/DanieleSavino/hlc-slidev) HLC Lab / Sapienza
-theme (upstream commit `0f9d033`). The original PPTX and the frozen workbook
-references are left untouched.
+HTML version of `MiniPLE-Challenge-2026.pptx`, built with
+[Slidev](https://sli.dev) and a custom dark terminal theme (dark green on
+black, monospace). The original PPTX and the frozen workbook references are
+left untouched.
 
 ## Commands
 
@@ -42,19 +42,12 @@ components and kept in sync with the same sources. Sources:
 factorial slide), and `eval_nl2bash/results/`. `docs/sft/factorial/results.json`
 holds the legacy-endpoint numbers and is cited only as the earlier run.
 
-## Themes
+## Theme
 
-The deck ships with three selectable themes:
-
-- **HLC Light** (default) — official HLC / Sapienza light theme;
-- **HLC Dark** — HLC theme in dark mode;
-- **MiniPLE Terminal** — the original dark-green terminal identity.
-
-Use the small switcher in the top-right corner, press `t` to cycle, or add
-`?theme=light`, `?theme=dark`, or `?theme=terminal` to the URL. The native
-`d` shortcut toggles HLC Light / HLC Dark and, from Terminal, exits to HLC
-Dark; the choice is persisted across reloads. The switcher is hidden in
-print/export.
+The deck uses a single dark terminal theme (dark green on black, monospace
+headings, grid background). There is no theme switcher and no theme query
+parameter. Press `d` only if you want Slidev's native light/dark color schema;
+the deck's own styling stays terminal.
 
 ## Verification
 
@@ -65,21 +58,17 @@ viewport clipping and writes screenshots. The local Chromium executable is
 (with a fallback to Chromium 1248); override it with `CHROMIUM_PATH` if needed.
 
 ```bash
-node scripts/verify-deck.mjs --all --themes light,dark,terminal --clicks 99 --out /tmp/opencode/miniple-slidev-shots
-node scripts/verify-deck.mjs --slides 1,4,11 --themes light,dark,terminal --clicks 99
-node scripts/verify-deck.mjs --slides 1 --check-theme
+node scripts/verify-deck.mjs --all --clicks 99 --out /tmp/opencode/miniple-slidev-shots
+node scripts/verify-deck.mjs --slides 1,4,11 --clicks 99
 ```
 
 `--clicks N` sets the animation step for the capture (default 99 shows every
-slide at its final state); `--all` expects the full 21-slide deck. `--check-theme`
-exercises the theme switcher, `?theme=` query override, reload persistence,
-native `d` behavior and localStorage; pass `--url` to target an already-running
-server with SPA fallback.
+slide at its final state); `--all` expects the full 21-slide deck; pass
+`--url` to target an already-running server with SPA fallback.
 For the final static build, the audit was `npm run build`, a smoke test of
-`dist/` served with `python3 -m http.server 4173 --directory dist` on `/` and
-`/?theme=terminal` (layout present, no page errors, terminal class applied),
-and `--all` producing 63 screenshots (21 slides × 3 themes) with no overflow
-or page errors.
+`dist/` served with `python3 -m http.server 4173 --directory dist` on `/`
+(layout present, no page errors), and `--all` producing 21 screenshots with no
+overflow or page errors.
 
 `dist/` must be served over HTTP: opening `dist/index.html` directly with
 `file://` fails because the built asset URLs are absolute and browser file
@@ -94,5 +83,5 @@ and fails with `The exporting for Slidev is powered by Playwright, please
 install it via npm i -D playwright-chromium`. Only `playwright-core` (used by
 the verification script) and a Chromium binary are installed. The static HTML
 build in `dist/` is the deliverable; PDF export can be enabled by installing
-`playwright-chromium` and rerunning the command (the theme switcher is hidden
-in print/export, and the HLC footer is hidden on cover, section and end slides).
+`playwright-chromium` and rerunning the command (the footer is hidden on
+cover, section and end slides).
