@@ -89,6 +89,7 @@ export const sftImpact = {
     embedRaw: '6/300',
     l2Ce: 2.79965,
     hellaswag: 39.07,
+    arcEasy: 58.38,
   },
   curated: {
     embedSeed1337: 27.0,
@@ -98,6 +99,7 @@ export const sftImpact = {
     l2Ce: 3.73441,
     l2IncreasePct: 33.39,
     hellaswag: 35.69,
+    arcEasy: 49.37,
   },
   control: {
     embedSeed1337: 26.42,
@@ -108,6 +110,7 @@ export const sftImpact = {
     l2Ce: 3.61988,
     l2IncreasePct: 29.30,
     hellaswag: 35.94,
+    arcEasy: 51.43,
   },
 } as const
 

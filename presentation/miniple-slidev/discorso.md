@@ -48,7 +48,7 @@ We start from around 48000 raw training rows from the NL2Bash and InterCode-ALFA
 
 ### Slide 7 — The question: curated or control?
 
-At the same number of unmasked assistant tokens, does curation beat a random sample of the same clean pool? Curated has 27,899 examples and 489,884 assistant tokens after four filters applied together:
+At the same number of unmasked assistant tokens, does curation beat a random sample of the same clean pool? Curated has 27,899 examples and 489,884 assistant tokens after three filters applied together:
 - valid syntax with no placeholders
 - lengths within the 99th percentile
 - and at most 2,000 examples per utility.
@@ -65,35 +65,34 @@ Part 2 is about the fine-tuning stage.
 
 ### Slide 9 — Only the assistant tokens are supervised
 
-Each example uses a frozen chat template.
+Each training example uses a frozen chat template.
 [click] the BOS token, the role delimiters, the request and the padding are masked out so they never enter the loss.
-[click] Only the command and the closing assistant-end token are supervised; the loss is shifted by one position and weighted by token count. That also defines our budget: every target we count is an assistant token.
+[click] We compute the loss only on assistant tokens, using the standard one-token shift, and normalize by the exact number of supervised tokens. That also defines our budget: every target we count is an assistant token.
 
 
 ### Slide 10 — One recipe, two token-matched runs
 
-Both arms start from the same pretrained checkpoint, and we do full fine-tuning of all weights. They share the same recipe:  one epoch, batch 32, AdamW 1e-4 and Muon 2e-4, warmup plus linear decay, BF16, seed 1337, on one RTX 3090. They also share the same assistant-token budget: curated has 27,899 examples and 489,884 tokens, control 24,777 examples and 489,875 tokens. Only the selected rows differ.
+Both arms start from the same pretrained checkpoint, and we do full fine-tuning of all weights. They share the same recipe: one epoch, effective batch size of 32, AdamW for embeddings and norms, Muon for hidden matrices, with the same learning-rate schedule, seed 1337, on a single RTX 3090. They also share the same assistant-token budget: curated has 27,899 examples and 489,884 tokens, control 24,777 examples and 489,875 tokens. Only the selected training rows differ. Because curated examples are shorter, it takes about 12.5 percent more updates for the same token budget — roughly 0.08 versus 0.06 GPU-hours on one RTX 3090.
 
 
-### Slide 11 — Same token budget, different compute
-
-We report compute openly. Curated runs 872 unique updates and 0.0793 GPU-hours; control runs 775 updates and 0.0614. Curated needs 12.5 percent more updates because its examples are shorter.
-
-
-### Slide 12 — Control stays lower on held-out CE
+### Slide 11 — Control stays lower on held-out CE
 
 We track held-out assistant CE on the dev set; lower is better.
 [click] Curated ends at 1.027.
 [click] Control ends lower at 0.960, below curated at every matched budget.
-[click] The gap is 0.067 nats — but lower dev CE is not functional correctness.
+[click] The gap is 0.067 nats — but lower dev CE does not represent functional correctness.
 
 
-### Slide 13 — SFT works; curation is a tie
+### Slide 12 — SFT works; curation is a tie
 
-Now functional accuracy on the 300-task ALFA test.
-[click] On seed 1337, base is 2.0%, curated 27.0%, control 26.4% — a large SFT gain, but only 0.6 points between arms.
-[click] The five-seed means are 25.2% curated and 24.0% control: plus 1.25 points, with a 95% interval from minus 1.82 to plus 4.32 that includes zero. This is a tie; seed 1337 was fixed by the protocol, not chosen afterward, and the pre-registered five-seed replication is the stronger comparison. Remember that these functional scores are judge estimates, not ground truth.
-[click] Specialization costs retention: general-text CE rises 29–33% — a loss increase, not a percentage of knowledge forgotten — and HellaSwag falls from 39.1% to about 36%.
+Now the functional result on the 300-task ALFA test.
+[click] Fine-tuning clearly works: the base model barely solves any task, while both SFT arms solve around a quarter — a large gain, with almost no gap between curated and control.
+[click] The five-seed replication confirms the tie: the interval includes zero, so there is no functional win for curation.
+
+
+### Slide 13 — Specialization costs retention
+
+Fine-tuning helps on Bash, but it costs general ability in both arms. Frozen general-text loss rises from about 2.8 to 3.62–3.73 — around a 30% increase, a loss increase rather than a percentage of knowledge forgotten. HellaSwag drops by roughly three points, and ARC-Easy by seven to nine points. General instruction following on IFEval does not improve either: both arms stay at the base level.
 
 
 ## Presenter 3 — slides 14–20 (~3 min)

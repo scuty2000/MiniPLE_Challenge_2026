@@ -22,8 +22,8 @@ The talk runs in three parts, followed by conclusions and next steps:
 2. **Part 1 — Task & Data** (slides 3–7): execution example, 50B base model,
    data funnel, curated vs control hypothesis
 3. **Part 2 — SFT** (slides 8–13): assistant-only chat mask, controlled setup
-   with the shared recipe and matched token budget, compute accounting, dev CE
-   curves, functional pass rate and retention summary
+   with the shared recipe and matched token budget, dev CE curves, functional
+   pass rate and retention cost
 4. **Part 3 — Evaluation** (slides 14–17): metric ladder, judge validation and
    human calibration, five-seed replication
 5. **Closing** (slides 18–20): conclusion cards, next steps, thank you
@@ -35,7 +35,7 @@ the full spoken script for each presenter is in the speaker notes and in `discor
 
 - **Segment 1 — slides 1–7**: cover, roadmap and Part 1 (Task & Data);
 - **Segment 2 — slides 8–13**: Part 2 (training format, controlled setup,
-  compute accounting, dev curves, summary);
+  dev curves, functional result, retention cost);
 - **Segment 3 — slides 14–20**: Part 3 opener with the metric ladder, judge
   validation, five-seed replication, conclusions, next steps and thank-you.
 
