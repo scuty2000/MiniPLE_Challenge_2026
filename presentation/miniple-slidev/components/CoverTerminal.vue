@@ -45,16 +45,16 @@ const EXAMPLES: Example[] = [
     tab: ' -lah',
     out: [
       'total 48K',
-      'drwxr-xr-x  4 simone simone 4.0K Dec 17 09:12 .',
-      'drwxr-xr-x 12 simone simone 4.0K Dec 16 18:40 ..',
-      '-rw-r--r--  1 simone simone 2.1K Dec 17 09:10 README.md',
-      'drwxr-xr-x  3 simone simone 4.0K Dec 16 21:02 src',
+      'drwxr-xr-x  4 DarkrAI DarkrAI 4.0K Dec 17 09:12 .',
+      'drwxr-xr-x 12 DarkrAI DarkrAI 4.0K Dec 16 18:40 ..',
+      '-rw-r--r--  1 DarkrAI DarkrAI 2.1K Dec 17 09:10 README.md',
+      'drwxr-xr-x  3 DarkrAI DarkrAI 4.0K Dec 16 21:02 src',
     ],
   },
   {
     nl: 'print the current working directory',
     cmd: 'pwd',
-    out: ['/home/simone/projects/miniple'],
+    out: ['/home/DarkrAI/projects/miniple'],
   },
   {
     nl: 'print the current date and time',
@@ -64,17 +64,17 @@ const EXAMPLES: Example[] = [
   {
     nl: "print the current user's id",
     cmd: 'id',
-    out: ['uid=1000(simone) gid=1000(simone) groups=1000(simone),27(sudo)'],
+    out: ['uid=1000(DarkrAI) gid=1000(DarkrAI) groups=1000(DarkrAI),27(sudo)'],
   },
   {
     nl: 'print running processes',
     cmd: 'ps',
     tab: ' aux',
     out: [
-      'USER     PID %CPU %MEM    VSZ   RSS STAT START   TIME COMMAND',
-      'root       1  0.0  0.1 167432 11204 Ss   Dec16   0:03 /sbin/init',
-      'simone  1842  0.4  1.1 142880 92104 Sl   09:15   0:12 python train.py',
-      'simone  2107  0.0  0.1  12768  4980 R+   10:42   0:00 ps aux',
+      'USER        PID %CPU %MEM    VSZ   RSS STAT START  TIME COMMAND',
+      'root          1  0.0  0.1 167432 11204 Ss   Dec16  0:03 /sbin/init',
+      'DarkrAI    1842  0.4  1.1 142880 92104 Sl   09:15  0:12 python train.py',
+      'DarkrAI    2107  0.0  0.1  12768  4980 R+   10:42  0:00 ps aux',
     ],
   },
   {
@@ -106,17 +106,17 @@ const EXAMPLES: Example[] = [
     nl: 'print the kernel version',
     cmd: 'uname',
     tab: ' -a',
-    out: ['Linux lab-miniple-01 6.8.0-51-generic x86_64 GNU/Linux'],
+    out: ['Linux fds2026 6.8.0-51-generic x86_64 GNU/Linux'],
   },
   {
     nl: 'print the system hostname',
     cmd: 'hostname',
-    out: ['lab-miniple-01'],
+    out: ['fds2026'],
   },
   {
     nl: 'print the current user',
     cmd: 'whoami',
-    out: ['simone'],
+    out: ['DarkrAI'],
   },
   {
     nl: 'print the system load averages',
@@ -124,17 +124,17 @@ const EXAMPLES: Example[] = [
     tab: ' -s',
     out: [
       ' 10:42:17 up 6 days,  3:12,  1 user,  load average: 0.31, 0.24, 0.18',
-      'USER     TTY      FROM             LOGIN@   IDLE   JCPU   PCPU WHAT',
-      'simone   tty2     tty2             08:15    2:31m  0.12s  0.02s -bash',
+      'USER      TTY      FROM             LOGIN@    IDLE   JCPU   PCPU WHAT',
+      'DarkrAI   tty2     tty2              08:15   2:31m  0.12s  0.02s -bash',
     ],
   },
   {
     nl: 'show the last logged in users',
     cmd: 'last',
     out: [
-      'simone   tty2         tty2             Thu Dec 17 08:15   still logged in',
-      'reboot   system boot  6.8.0-51-generic Thu Dec 17 08:02   still running',
-      'simone   tty2         tty2             Wed Dec 16 18:20 - 22:45  (04:25)',
+      'DarkrAI   tty2        tty2        Thu Dec 17 08:15        still logged in',
+      'reboot    system boot 6.8.0-51    Thu Dec 17 08:02       still running',
+      'DarkrAI   tty2        tty2        Wed Dec 16 18:20 - 22:45 (04:25)',
     ],
   },
   {
@@ -142,9 +142,9 @@ const EXAMPLES: Example[] = [
     cmd: 'lsof',
     tab: ' -P -i -n',
     out: [
-      'COMMAND  PID USER   FD   TYPE DEVICE NODE NAME',
-      'python  1842 simone  12u  IPv4  48211 TCP 10.0.0.4:8000 (LISTEN)',
-      'sshd     911 root    3u   IPv4  21402 TCP *:22 (LISTEN)',
+      'COMMAND   PID USER        FD  TYPE DEVICE NODE NAME',
+      'python   1842 DarkrAI    12u  IPv4  48211 TCP  10.0.0.4:8000 (LISTEN)',
+      'sshd      911 root        3u  IPv4  21402 TCP  *:22 (LISTEN)',
     ],
   },
   {
@@ -258,7 +258,7 @@ const EXAMPLES: Example[] = [
     out: [
       '  File: setup_nl2b_fs_1.sh',
       '  Size: 312        Blocks: 8          IO Block: 4096 regular file',
-      'Access: (0644/-rw-r--r--)  Uid: (1000/simone) Gid: (1000/simone)',
+      'Access: (0644/-rw-r--r--)  Uid: (1000/DarkrAI) Gid: (1000/DarkrAI)',
       'Modify: 2026-12-16 18:40:11.000000000 +0100',
     ],
   },
@@ -471,13 +471,13 @@ onSlideLeave(() => stop())
     <div class="ct-win">
       <div class="ct-bar">
         <span class="ct-dot r" /><span class="ct-dot y" /><span class="ct-dot g" />
-        <span class="ct-title">miniple@lab: ~</span>
+        <span class="ct-title">DarkrAI@fds2026: ~</span>
         <span class="ct-tab">bash</span>
       </div>
       <div ref="screen" class="ct-screen">
         <div v-for="b in blocks" :key="b.id" class="ct-block">
           <div class="ct-line">
-            <span class="ct-user">miniple@lab</span><span class="ct-dim">:</span><span class="ct-path">~</span><span class="ct-prompt">$</span>
+            <span class="ct-user">DarkrAI@fds2026</span><span class="ct-dim">:</span><span class="ct-path">~</span><span class="ct-prompt">$</span>
             <span class="ct-nl">{{ b.nlText }}</span><span v-if="b.typingReq" class="ct-caret blink">▌</span>
           </div>
           <div v-if="b.genVisible" class="ct-line ct-gen">
@@ -494,7 +494,7 @@ onSlideLeave(() => stop())
           <div v-for="(line, i) in b.out.slice(0, b.outCount)" :key="i" class="ct-out-line">{{ line }}</div>
         </div>
         <div v-if="staticPrompt" class="ct-line">
-          <span class="ct-user">miniple@lab</span><span class="ct-dim">:</span><span class="ct-path">~</span><span class="ct-prompt">$</span>
+          <span class="ct-user">DarkrAI@fds2026</span><span class="ct-dim">:</span><span class="ct-path">~</span><span class="ct-prompt">$</span>
           <span class="ct-caret">▌</span>
         </div>
       </div>
@@ -540,7 +540,7 @@ onSlideLeave(() => stop())
   box-sizing: border-box;
   overflow: hidden;
   padding: 12px 14px 13px;
-  font-size: 12.3px;
+  font-size: 11.9px;
   line-height: 1.65;
 }
 .ct-block { margin-bottom: 3px; }
@@ -548,7 +548,7 @@ onSlideLeave(() => stop())
 .ct-user { color: var(--deck-accent); font-weight: 700; }
 .ct-dim { color: var(--deck-muted); }
 .ct-path { color: #9fe8b5; }
-.ct-prompt { color: var(--deck-accent); margin: 0 7px 0 2px; font-weight: 700; }
+.ct-prompt { color: var(--deck-accent); margin: 0 5px 0 2px; font-weight: 700; }
 .ct-nl { color: var(--deck-fg); }
 .ct-caret { color: var(--deck-accent); margin-left: 1px; }
 .blink { animation: ct-blink 1.1s steps(2, start) infinite; }

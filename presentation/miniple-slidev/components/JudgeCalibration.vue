@@ -2,9 +2,8 @@
 /**
  * Judge validation and calibration.
  * step = $clicks:
- *  1 Linux oracle validation matrix
- *  2 blind human calibration (kappa, precision)
- *  3 human-estimated accuracy + takeaway
+ *  1 Linux oracle validation matrix + blind human calibration (kappa, precision)
+ *  2 human-estimated accuracy + takeaway
  */
 import { judge } from '../data/report'
 
@@ -54,7 +53,7 @@ const c = judge.calibration
         </div>
       </div>
 
-      <div class="panel human" :class="{ show: step >= 2 }">
+      <div class="panel human" :class="{ show: step >= 1 }">
         <div class="panel-head">
           <div>
             <div class="p-kick">02 · Blind human calibration</div>
@@ -87,7 +86,7 @@ const c = judge.calibration
       </div>
     </div>
 
-    <div class="estimate" :class="{ show: step >= 3 }">
+    <div class="estimate" :class="{ show: step >= 2 }">
       <div class="est-head">
         <span class="est-kick">03 · Human-estimated accuracy · ALFA test</span>
         <span class="posthoc">post-hoc · wide intervals</span>

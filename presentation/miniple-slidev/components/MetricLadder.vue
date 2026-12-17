@@ -1,16 +1,16 @@
 <script setup lang="ts">
 /**
- * Evaluation metric ladder: each click reveals the next rung.
+ * Evaluation metric ladder: clicks reveal rungs in three groups.
  * step = $clicks:
- *  1 Exact
- *  2 Template
- *  3 Syntax
- *  4 Masked CE
- *  5 icalfa (execution) + one-line ladder verdict
+ *  1 Exact + Template (static matching)
+ *  2 Syntax + Masked CE (parse / likelihood)
+ *  3 icalfa (execution) + one-line ladder verdict
  */
 import { metrics } from '../data/report'
 
 withDefaults(defineProps<{ step?: number }>(), { step: 0 })
+
+const revealSteps = [1, 1, 2, 2, 3]
 
 const tags: Record<string, string> = {
   exact: 'string',
@@ -29,8 +29,8 @@ const tags: Record<string, string> = {
         :key="m.id"
         class="rung"
         :class="{
-          revealed: step >= i + 1,
-          active: step === i + 1,
+          revealed: step >= revealSteps[i],
+          active: step === revealSteps[i],
           execution: m.id === 'icalfa',
         }"
         :style="{ marginTop: `${(4 - i) * 7}px` }"
@@ -51,7 +51,7 @@ const tags: Record<string, string> = {
       </div>
     </div>
 
-    <div class="verdict" :class="{ show: step >= 5 }">
+    <div class="verdict" :class="{ show: step >= 3 }">
       <span class="verdict-tag">Ladder verdict</span>
       <span class="verdict-flow">static match <b>→</b> execution judge</span>
       <span class="verdict-rest">only <i>icalfa</i> checks whether the command actually does the task.</span>

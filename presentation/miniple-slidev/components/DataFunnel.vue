@@ -6,7 +6,6 @@
  *  2 strict decontamination removed
  *  3 duplicates removed
  *  4 clean pool revealed
- *  5 curated and control arms revealed
  */
 import { computed } from 'vue'
 import { pipeline } from '../data/report'
@@ -57,26 +56,9 @@ const fmt = (n: number) => n.toLocaleString('en-US')
           <span class="pool-val">{{ fmt(pipeline.cleanPool) }}</span>
         </div>
       </div>
-
-      <div class="arms" :class="{ show: step >= 5 }">
-        <div class="arms-head">Two arms · one assistant-token budget</div>
-        <div class="arm curated">
-          <div class="arm-name">Curated</div>
-          <div class="arm-main">{{ pipeline.curated.examplesLabel }} <span>examples</span></div>
-          <div class="arm-sub">{{ pipeline.curated.tokensLabel }} assistant tokens</div>
-          <div class="arm-note">syntax · placeholders · length · ≤2k/utility</div>
-        </div>
-        <div class="arm control">
-          <div class="arm-name">Control</div>
-          <div class="arm-main">{{ pipeline.control.examplesLabel }} <span>examples</span></div>
-          <div class="arm-sub">{{ pipeline.control.tokensLabel }} assistant tokens</div>
-          <div class="arm-note">random sample of the same clean pool</div>
-        </div>
-        <div class="arms-shared">same model · tokenizer · template · seed · schedule</div>
-      </div>
     </div>
 
-    <div class="df-foot" :class="{ show: step >= 5 }">
+    <div class="df-foot" :class="{ show: step >= 4 }">
       <span class="foot-mark">!</span>
       Test set never seen: used neither for training nor for checkpoint selection.
     </div>
@@ -90,12 +72,7 @@ const fmt = (n: number) => n.toLocaleString('en-US')
   gap: 7px;
   margin-top: 4px;
 }
-.df-main {
-  display: grid;
-  grid-template-columns: 1.16fr .84fr;
-  gap: 18px;
-  align-items: start;
-}
+.df-main { display: block; }
 .funnel { display: flex; flex-direction: column; gap: 5px; }
 .sources {
   display: flex;
@@ -165,41 +142,6 @@ const fmt = (n: number) => n.toLocaleString('en-US')
   color: var(--deck-muted);
   white-space: nowrap;
 }
-.arms {
-  border: 1px solid var(--deck-border);
-  border-radius: 8px;
-  background: var(--deck-card);
-  padding: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  opacity: 0;
-  transform: translateY(6px);
-  transition: opacity .4s ease, transform .4s ease;
-}
-.arms.show { opacity: 1; transform: none; }
-.arms-head {
-  font-family: var(--deck-mono);
-  font-size: 8.5px;
-  text-transform: uppercase;
-  letter-spacing: .06em;
-  color: var(--deck-muted);
-}
-.arm {
-  border: 1px solid var(--deck-border);
-  border-left: 3px solid var(--deck-accent);
-  background: var(--deck-bg);
-  border-radius: 5px;
-  padding: 6px 8px;
-}
-.arm.control { border-left-color: var(--deck-muted); }
-.arm-name { font-size: 10px; font-weight: 800; color: var(--deck-fg); }
-.arm-main { font-size: 15px; font-weight: 800; color: var(--deck-fg); line-height: 1.15; margin-top: 1px; }
-.arm-main span { font-size: 9px; font-weight: 600; color: var(--deck-muted); }
-.arm-sub { font-family: var(--deck-mono); font-size: 9.5px; color: var(--deck-accent); }
-.arm.control .arm-sub { color: var(--deck-muted); }
-.arm-note { font-size: 8.5px; color: var(--deck-muted); margin-top: 2px; line-height: 1.25; }
-.arms-shared { font-size: 8.5px; color: var(--deck-muted); text-align: center; }
 .df-foot {
   font-size: 10px;
   color: var(--deck-muted);

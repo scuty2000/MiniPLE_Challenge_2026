@@ -82,7 +82,7 @@ async function main() {
   const args = parseArgs(process.argv.slice(2))
   mkdirSync(args.out, { recursive: true })
   const baseUrl = args.url ?? `http://localhost:${args.port}`
-  const slideNumbers = args.all ? Array.from({ length: 21 }, (_, i) => i + 1) : args.slides.split(',').map(s => Number(s.trim())).filter(Boolean)
+  const slideNumbers = args.all ? Array.from({ length: 19 }, (_, i) => i + 1) : args.slides.split(',').map(s => Number(s.trim())).filter(Boolean)
 
   let server
   let browser

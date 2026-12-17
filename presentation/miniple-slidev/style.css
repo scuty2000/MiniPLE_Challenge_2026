@@ -228,93 +228,51 @@ button { font-family: inherit; }
   font-weight: 700;
 }
 
-/* ===== Limits and closing slide ===== */
-.limits-grid {
+/* ===== Next steps and closing slide ===== */
+.steps-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 11px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
   margin-top: 6px;
 }
-.col-panel {
+.steps-card {
   border: 1px solid var(--deck-border);
+  border-top: 3px solid var(--deck-accent);
   border-radius: 9px;
   background: var(--deck-card);
-  padding: 10px 12px;
-}
-.col-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 7px;
-}
-.col-title {
-  font-size: 14.5px;
-  font-weight: 800;
-  color: var(--deck-fg);
-  line-height: 1.15;
-}
-.col-tag {
-  font-family: var(--deck-mono);
-  font-size: 7.5px;
-  text-transform: uppercase;
-  letter-spacing: .05em;
-  font-weight: 700;
-  color: var(--deck-bad);
-  border: 1px solid currentColor;
-  border-radius: 3px;
-  padding: 2px 5px;
-  white-space: nowrap;
-}
-.col-tag.accent { color: var(--deck-accent); }
-.col-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+  padding: 16px 18px 18px;
+  min-height: 156px;
   display: flex;
   flex-direction: column;
-  gap: 7px;
-}
-.col-list li {
-  display: flex;
-  align-items: flex-start;
   gap: 8px;
-  font-size: 10.5px;
-  line-height: 1.35;
+}
+.steps-num {
+  font-family: var(--deck-mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  color: var(--deck-accent);
+}
+.steps-title {
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.2;
   color: var(--deck-fg);
 }
-.col-list .num {
-  flex: 0 0 17px;
-  width: 17px;
-  height: 17px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--deck-border);
-  border-radius: 4px;
-  font-family: var(--deck-mono);
-  font-size: 7.5px;
-  font-weight: 800;
-  color: var(--deck-accent);
-  margin-top: 1px;
-}
-.col-list li b { display: block; font-size: 10.5px; color: var(--deck-fg); line-height: 1.25; }
-.col-list li small {
-  display: block;
-  font-size: 8.5px;
-  line-height: 1.35;
+.steps-desc {
+  font-size: 12.5px;
+  line-height: 1.45;
   color: var(--deck-muted);
-  margin-top: 1px;
 }
 .prelim-note {
-  margin-top: 8px;
+  margin-top: 12px;
   border: 1px solid var(--deck-border);
   border-left: 3px solid var(--deck-bad);
   border-radius: 6px;
   background: var(--deck-card);
-  padding: 6px 9px;
-  font-size: 9px;
-  line-height: 1.35;
+  padding: 8px 12px;
+  font-size: 10px;
+  line-height: 1.4;
   color: var(--deck-muted);
 }
 .prelim-note b { color: var(--deck-fg); }

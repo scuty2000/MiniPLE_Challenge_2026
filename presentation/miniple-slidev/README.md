@@ -14,29 +14,30 @@ npm run build     # static HTML build in dist/
 npm run verify    # browser checks and screenshots
 ```
 
-## Deck structure (21 slides)
+## Deck structure (19 slides)
 
-The talk runs in three parts, followed by conclusions and limits:
+The talk runs in three parts, followed by conclusions and next steps:
 
 1. Cover + roadmap
 2. **Part 1 — Task & Data** (slides 3–7): execution example, 50B base model,
-   curated vs control hypothesis, data funnel
+   data funnel, curated vs control hypothesis
 3. **Part 2 — SFT** (slides 8–12): training format and assistant-only chat
    mask, controlled setup, dev CE curves, functional pass rate and retention
    summary
-4. **Part 3 — Evaluation** (slides 13–18): metric ladder, judge validation and
-   human calibration, five-seed replication, post-hoc factorial, IFEval
-5. **Closing** (slides 19–21): conclusion cards, limits & next steps, thank you
+4. **Part 3 — Evaluation** (slides 13–16): metric ladder, judge validation and
+   human calibration, five-seed replication
+5. **Closing** (slides 17–19): conclusion cards, next steps, thank you
 
-## Presenter split (7 / 7 / 7)
+## Presenter split (7 / 5 / 7)
 
-The deck is divided into three equal speaker blocks for the three presenters:
+The deck is divided into three speaker blocks of about three minutes each;
+the full spoken script for each presenter is in the speaker notes and in `discorso.md`:
 
 - **Segment 1 — slides 1–7**: cover, roadmap and Part 1 (Task & Data);
-- **Segment 2 — slides 8–14**: Part 2 (training format, controlled setup, dev
-  curves, summary) plus the Part 3 opener with the metric ladder;
-- **Segment 3 — slides 15–21**: judge validation, five-seed replication,
-  post-hoc factorial, IFEval, conclusions, limits and thank-you.
+- **Segment 2 — slides 8–12**: Part 2 (training format, controlled setup, dev
+  curves, summary);
+- **Segment 3 — slides 13–19**: Part 3 opener with the metric ladder, judge
+  validation, five-seed replication, conclusions, next steps and thank-you.
 
 Animated figures are Vue components in `components/` driven by click steps
 (`:step="$clicks"`); speaker notes include matching `[click]` cues. The cover
@@ -48,16 +49,15 @@ illustrative output. The sequence restarts every time slide 1 becomes active
 and jumps straight to the first completed example under reduced motion. The
 presentation is driven with clicks, arrow keys or Space; press `o` for the
 overview and `p` for presenter mode. The 2-epoch runs in `runs/` are
-preliminary pilots and are explicitly labelled as such on slide 20.
+preliminary pilots and are explicitly labelled as such on slide 18.
 
 Report numbers are centralised in `data/report.ts` and consumed by the figures;
 a few display strings (CI bounds, rounded percentages) are still inlined in
 components and kept in sync with the same sources. Sources:
-`docs/sft/report.md` (including Tables XX–XXII for the factorial),
-`docs/sft/experiment-ledger.md`, `docs/sft/eval/seed_summary.json`,
-`docs/sft/eval/proxy_rescore.json` (primary proxy re-score used by the
-factorial slide), and `eval_nl2bash/results/`. `docs/sft/factorial/results.json`
-holds the legacy-endpoint numbers and is cited only as the earlier run.
+`docs/sft/report.md`, `docs/sft/experiment-ledger.md`,
+`docs/sft/eval/seed_summary.json`, and `eval_nl2bash/results/`.
+The unused factorial and IFEval components remain in `components/` for
+reference, but their slides are not part of the 19-slide talk.
 
 ## Theme
 
@@ -80,13 +80,13 @@ node scripts/verify-deck.mjs --slides 1,4,11 --clicks 99
 ```
 
 `--clicks N` sets the animation step for the capture (default 99 shows every
-slide at its final state); `--all` expects the full 21-slide deck; pass
+slide at its final state); `--all` expects the full 19-slide deck; pass
 `--url` to target an already-running server with SPA fallback. Captures run
 with `prefers-reduced-motion: reduce`, so the cover terminal is captured in
 its final state.
 For the final static build, the audit was `npm run build`, a smoke test of
 `dist/` served with `python3 -m http.server 4173 --directory dist` on `/`
-(layout present, no page errors), and `--all` producing 21 screenshots with no
+(layout present, no page errors), and `--all` producing 19 screenshots with no
 overflow or page errors.
 
 `dist/` must be served over HTTP: opening `dist/index.html` directly with
