@@ -84,10 +84,18 @@ button { font-family: inherit; }
 .slidev-layout.hlc-section {
   background: transparent !important;
   color: var(--deck-fg) !important;
-  padding: 58px 72px 58px !important;
+  padding: 58px 44px 58px !important;
   display: flex !important;
   flex-direction: column;
+  align-items: stretch;
   justify-content: center;
+  text-align: left;
+}
+/* Slidev's built-in section layout wraps the content in `.my-auto.text-center` */
+.slidev-layout.hlc-section > div {
+  width: 100%;
+  margin: 0 !important;
+  text-align: left !important;
 }
 .hlc-section .sec-num {
   font-family: var(--deck-mono);
