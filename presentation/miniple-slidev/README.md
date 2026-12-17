@@ -30,10 +30,11 @@ The talk runs in three parts, followed by conclusions and limits:
 Animated figures are Vue components in `components/` driven by click steps
 (`:step="$clicks"`); speaker notes include matching `[click]` cues. The cover
 also plays a self-running terminal window (`components/CoverTerminal.vue`):
-the request "print the system disk usage" is typed at the prompt, translated
-to `df -h` (shown with a tab-completion suggestion), followed by a mock
-`df -h` output. The sequence restarts every time slide 1 becomes active and
-jumps straight to the final state under reduced motion. The
+30 natural-language requests from the dataset are queued in a continuous
+scrolling log — each request is typed at the prompt, translated to a bash
+command (shown with a tab-completion suggestion) and followed by a short
+illustrative output. The sequence restarts every time slide 1 becomes active
+and jumps straight to the first completed example under reduced motion. The
 presentation is driven with clicks, arrow keys or Space; press `o` for the
 overview and `p` for presenter mode. The 2-epoch runs in `runs/` are
 preliminary pilots and are explicitly labelled as such on slide 20.

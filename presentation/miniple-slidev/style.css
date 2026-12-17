@@ -21,16 +21,18 @@
 .kicker { font-size: 14.3px !important; line-height: 1.22; margin-bottom: .05rem !important; font-family: var(--deck-mono) !important; letter-spacing: .04em; }
 .cite { left: 44px !important; bottom: 48px !important; font-family: var(--deck-mono); color: var(--deck-muted); }
 
-/* cover */
+/* cover: large terminal window on the left, title and credits on the right */
 .slidev-layout.hlc-cover { background: transparent !important; color: #ecfdf3 !important; padding: 0 !important; display: block !important; }
 .hlc-cover .c-sap { position: absolute; left: 804.3px; top: 44.1px; width: 131.6px; }
-.hlc-cover .c-text { position: absolute; left: 44.1px; top: 160.2px; width: 560px; }
-.hlc-cover .c-kick { font-size: 16.3px; font-weight: 700; color: #33ff66; line-height: 19.8px; font-family: var(--deck-mono); letter-spacing: .04em; }
-.hlc-cover h1 { font-size: 28.6px !important; font-weight: 700; line-height: 34.3px !important; color: #33ff66 !important; margin: 6.8px 0 0 !important; font-family: var(--deck-mono); }
-.hlc-cover .c-place { position: absolute; left: 44.1px; top: 330.2px; font-size: 22.5px; color: #8fb39a; line-height: 27.3px; }
-.hlc-cover .c-author { position: absolute; left: 44.1px; top: 457.7px; font-size: 16.3px; color: #ecfdf3; line-height: 19.8px; }
-.hlc-cover .c-contrib { position: absolute; left: 44.1px; top: 477.5px; font-size: 12.25px; color: #8fb39a; line-height: 14.9px; }
-.hlc-cover .c-term { position: absolute; left: 576px; top: 132px; width: 360px; }
+.hlc-cover .c-term { position: absolute; left: 40px; top: 128px; width: 600px; }
+.hlc-cover .c-text { position: absolute; left: 668px; top: 146px; width: 268px; }
+.hlc-cover .c-kick { font-size: 10.5px; font-weight: 700; color: #33ff66; line-height: 1.5; font-family: var(--deck-mono); letter-spacing: .05em; }
+.hlc-cover h1 { font-size: 36px !important; font-weight: 700; line-height: 1.06 !important; color: #f4fff7 !important; margin: 12px 0 0 !important; font-family: var(--deck-mono); letter-spacing: -.02em; }
+.hlc-cover h1 .c-x { color: #33ff66; }
+.hlc-cover .c-place { position: static; font-size: 13px; color: #8fb39a; line-height: 1.45; margin-top: 12px; white-space: nowrap; }
+.hlc-cover .c-rule { width: 52px; height: 3px; border-radius: 99px; background: #33ff66; margin: 18px 0 16px; }
+.hlc-cover .c-author { position: static; font-size: 14.5px; color: #ecfdf3; line-height: 1.55; }
+.hlc-cover .c-contrib { position: static; font-size: 11.5px; color: #8fb39a; line-height: 1.55; margin-top: 12px; }
 
 /* ===== Deck semantic tokens: MiniPLE Terminal ===== */
 :root {

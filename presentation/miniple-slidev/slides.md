@@ -10,14 +10,16 @@ class: hlc-cover text-left
 
 <img :src="'./sapienza-logo.png'" class="c-sap" alt="Sapienza Università di Roma">
 
-<div class="c-text">
-  <div class="c-kick">MINIPLE CHALLENGE · TRACK E — INSTRUCTION TUNING</div>
-  <h1>MiniPLE Project</h1>
-</div>
-<div class="c-place">Natural Language to Bash Commands</div>
-<div class="c-author">Simone Mazzi · Luca Scutigliani · Alessio Marini</div>
-<div class="c-contrib">Sapienza University of Rome · December 2026</div>
 <CoverTerminal class="c-term" />
+
+<div class="c-text">
+  <div class="c-kick">MINIPLE CHALLENGE<br>TRACK E — INSTRUCTION TUNING</div>
+  <h1>MiniPLE<br><span class="c-x">× NL2BASH</span></h1>
+  <div class="c-place">Natural Language to Bash Commands</div>
+  <div class="c-rule"></div>
+  <div class="c-author">Simone Mazzi<br>Luca Scutigliani<br>Alessio Marini</div>
+  <div class="c-contrib">Sapienza University of Rome<br>December 2026</div>
+</div>
 
 <!--
 Opening: we turn the supplied 50B-token MiniPLE checkpoint into a natural-language-to-Bash assistant and ask whether a curated training recipe beats a token-matched random control.
