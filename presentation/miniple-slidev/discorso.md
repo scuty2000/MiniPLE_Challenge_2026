@@ -19,7 +19,7 @@ Our talk has three parts. In Part 1, I will cover the task and the data. In Part
 
 ### Slide 3 — Part 1 — Task & Data
 
-Let's start with Part 1
+So let's start with Part 1
 
 
 ### Slide 4 — A command is right only if its result matches
