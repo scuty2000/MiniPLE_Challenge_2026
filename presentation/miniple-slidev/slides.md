@@ -24,7 +24,7 @@ class: hlc-cover text-left
 <!--
 PRESENTER 1 · slides 1–7 · ~3 min
 
-Good afternoon, everyone. We are Simone, Luca and Alessio, and today we present our Track E project.
+Good morning everyone, i am Alessio and today with Simone and Luca we present our Task E for the MiniPLE Project
 -->
 
 ---
@@ -66,12 +66,9 @@ Good afternoon, everyone. We are Simone, Luca and Alessio, and today we present 
     </ul>
   </div>
 </div>
-<div class="roadmap-question">
-  <b>The question:</b> at a fixed assistant-token budget, does a curated NL→Bash dataset beat a random sample of the same clean pool?
-</div>
 
 <!--
-Our talk has three parts. In Part 1, I will define the task and the data. In Part 2 we cover supervised fine-tuning. In Part 3 we present the evaluation. The question is whether curation beats a random sample of the same clean pool at a fixed assistant-token budget.
+Our talk has three parts. In Part 1, I will cover the task and the data. In Part 2 Luca will explain the supervised fine-tuning and In Part 3 Simone will end the talk with the evaluation.
 -->
 
 ---
@@ -104,11 +101,11 @@ clicks: 3
 <div class="cite">InterCode-ALFA · execution-based evaluation · 300 hand-verified tasks</div>
 
 <!--
-The task we choose is natural language to Bash: the model receives a natural language request and must output a Bash command.
-When do we consider a command to be valid?
-[click] Multiple commands can be valid for the same request: for example this two commands are equivalent to each other.
-[click] Correct syntax is not enough: this du pipeline is valid Bash, but it does not answer the request.
-[click] That is why we evaluate by execution.
+The task we choose is natural language to Bash so the model receives a natural language request and must output a Bash command.
+But there are several problems while checking if a command is valid:
+[click] The first one is that there can be multiple valid commands for the same request.
+[click] The second one is that a command with a valid syntax is not necessarly correct for the request
+[click] So to evaluate commands we need to execute them
 -->
 
 ---
@@ -124,9 +121,9 @@ clicks: 2
 <div class="cite">Supplied checkpoint baselines/50b/final_l3_mix.pt · 49,999,872,000 inherited pretraining targets</div>
 
 <!--
-For this track we start from the 50B-parameter checkpoint.
+For the model, we stared from the 50B-token checkpoint
 [click] We did not change the architecture of the model.
-[click] Our new stage is full supervised fine-tuning of those weights, followed by evaluation.
+[click] We just added two new stages, the SFT and the evaluation
 -->
 
 ---
@@ -142,10 +139,10 @@ clicks: 3
 <div class="cite">Frozen splits · no exact test/train overlap · tests never used for training or selection</div>
 
 <!--
-We start from around 48000 raw training rows from the NL2Bash and InterCode-ALFA datasets.
-[click] First, we remove rows that overlap or closely match held-out evaluation data, including dev and the frozen tests.
-[click] Then we remove duplicate prompt–command pairs that appear in both datasets.
-[click] That is our clean pool: 35,661 rows; the final train/test check shows no exact overlap, and the tests are never used for training or selection.
+For the data we used 2 datasets: NL2Bash and Intercode-ALFA for a total of around 49.000 raw samples and then we derived a clean pool from that:
+[click] First, we have done an held-out decontamination
+[click] Then we have removed the cross-datasets duplicates
+[click] Finally we have our clean pool of around 36.000 samples.
 -->
 
 ---
@@ -195,11 +192,10 @@ We start from around 48000 raw training rows from the NL2Bash and InterCode-ALFA
 </div>
 
 <!--
-At the same number of unmasked assistant tokens, does curation beat a random sample of the same clean pool? Curated has 27,899 examples and 489,884 assistant tokens after three filters applied together:
-- valid syntax with no placeholders
-- lengths within the 99th percentile
-- and at most 2,000 examples per utility.
-Control has 24,777 examples and 489,875 tokens — a random sample keeping the original utility mix; the 9-token difference is sampler residual, not imbalance. All else is fixed: model, tokenizer, template, optimizer, schedule, seed 1337, and one RTX 3090.
+From this pool we created 2 splits: the curated one and the control one. The control one simply take random samples from the clean pool, the curated instead applies 3 filters before picking a sample:
+- It checks if the command has a valid syntax and no placeholders
+- It checks the length of the command
+- And finally there is a cap to the maximum number of occurrencies of each utility
 -->
 
 ---
@@ -234,8 +230,8 @@ clicks: 2
 <div class="cite">ChatTemplate · assistant-only shifted loss · exact token-weighted accumulation</div>
 
 <!--
-Each training example uses a frozen chat template.
-[click] the BOS token, the role delimiters, the request and the padding are masked out so they never enter the loss.
+Each training example uses this frozen chat template.
+[click] The BOS token, the role delimiters, the request and the padding are masked out so they never enter the loss.
 [click] We compute the loss only on assistant tokens, using the standard one-token shift, and normalize by the exact number of supervised tokens. That also defines our budget: every target we count is an assistant token.
 -->
 
@@ -251,7 +247,7 @@ Each training example uses a frozen chat template.
 <div class="cite">docs/sft/experiment-ledger.md · T1/T2 · identical recipe; only the selected rows differ</div>
 
 <!--
-Both arms start from the same pretrained checkpoint, and we do full fine-tuning of all weights. They share the same recipe: one epoch, effective batch size of 32, AdamW for embeddings and norms, Muon for hidden matrices, with the same learning-rate schedule, seed 1337, on a single RTX 3090. They also share the same assistant-token budget: curated has 27,899 examples and 489,884 tokens, control 24,777 examples and 489,875 tokens. Only the selected training rows differ. Because curated examples are shorter, it takes about 12.5 percent more updates for the same token budget — roughly 0.08 versus 0.06 GPU-hours on one RTX 3090.
+Both arms start from the same pretrained checkpoint, and we do full fine-tuning of all weights. They share the same recipe: one epoch, effective batch size of 32, AdamW for embeddings and norms, Muon for hidden matrices, with the same learning-rate schedule. They also share the same assistant-token budget: curated has around 28k examples, control around 25k examples and both around 490k tokens. Only the selected training samples differ. Because curated examples are shorter, it takes about 12.5 percent more updates for the same token budget.
 -->
 
 ---
@@ -267,10 +263,10 @@ clicks: 3
 <div class="cite">Dev assistant CE · T1/T2 curves from experiment-ledger</div>
 
 <!--
-We track held-out assistant CE on the dev set; lower is better.
+We track held-out assistant Cross entropy on the dev set; lower is better.
 [click] Curated ends at 1.027.
 [click] Control ends lower at 0.960, below curated at every matched budget.
-[click] The gap is 0.067 nats — but lower dev CE does not represent functional correctness.
+[click] The gap is 0.067 nats — but lower dev Cross Entropy does not represent functional correctness.
 -->
 
 ---
@@ -287,7 +283,7 @@ clicks: 2
 
 <!--
 Now the functional result on the 300-task ALFA test.
-[click] Fine-tuning clearly works: the base model barely solves any task, while both SFT arms solve around a quarter — a large gain, with almost no gap between curated and control.
+[click] Fine-tuning clearly works: the base model barely solves any task, while both SFT arms solve around a quarter: that is a large gain, with almost no gap between curated and control.
 [click] The five-seed replication confirms the tie: the interval includes zero, so there is no functional win for curation.
 -->
 
@@ -303,7 +299,7 @@ Now the functional result on the 300-task ALFA test.
 <div class="cite">Frozen general-text CE · HellaSwag · ARC-Easy · IFEval (prompt-level strict accuracy)</div>
 
 <!--
-Fine-tuning helps on Bash, but it costs general ability in both arms. Frozen general-text loss rises from about 2.8 to 3.62–3.73 — around a 30% increase, a loss increase rather than a percentage of knowledge forgotten. HellaSwag drops by roughly three points, and ARC-Easy by seven to nine points. General instruction following on IFEval does not improve either: both arms stay at the base level.
+Fine-tuning helps on Bash, but it costs general ability in both arms. Frozen general-text loss suffers 29 to 33% increase. HellaSwag drops by roughly three points, and ARC-Easy by seven to nine points. General instruction following on IFEval does not improve either: both arms stay at the base level.
 -->
 
 ---
@@ -340,7 +336,7 @@ clicks: 3
 <!--
 We climb a ladder of five metrics.
 [click] Exact match requires the exact gold string; template match ignores arguments.
-[click] Syntax only checks parsing, and masked CE measures likelihood, not correctness.
+[click] Syntax only checks parsing, and masked Cross Entropy measures likelihood, not correctness.
 [click] Only icalfa runs the command in Docker against gold. Our functional evidence comes from execution, so we must validate that judge.
 -->
 
@@ -397,7 +393,7 @@ clicks: 3
 Three takeaways: skill, tie, cost.
 [click] SFT works: from 2.0% for the base to roughly 24–27% across arms and seeds.
 [click] Curated versus control is a tie: no significant difference, control has lower cross-entropy, and no support for a curated advantage.
-[click] Specialization costs retention: general-text CE rises 29–33%, HellaSwag drops to about 36%, and IFEval does not improve. The upside is format: 96–98% syntax-valid Bash-like outputs.
+[click] Specialization costs retention: general-text Cross Entropy rises 29–33%, HellaSwag drops to about 36%, and IFEval does not improve. The upside is format: 96–98% syntax-valid Bash-like outputs.
 -->
 
 ---
