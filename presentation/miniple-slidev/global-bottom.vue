@@ -1,11 +1,12 @@
-<!-- Sapienza logo uses :src="./…" (page-relative, not rewritten by Vite) so it resolves when dist/ is served from its root over HTTP.
+<!-- Sapienza logo uses the root-absolute public path so it resolves on nested routes (e.g. /export/:no)
+     as well as when dist/ is served from its root over HTTP.
      Footer shown only for decks that set `hlcFooter: <text>` in the headmatter; hidden on cover/section/end slides -->
 <template>
   <footer
     v-if="$slidev.configs.hlcFooter && !['cover', 'section', 'end'].includes($nav.currentLayout)"
     class="hlc-footer"
   >
-    <img :src="'./sapienza-logo.png'" alt="Sapienza Università di Roma" class="f-sap">
+    <img :src="'/sapienza-logo.png'" alt="Sapienza Università di Roma" class="f-sap">
     <span class="f-txt">{{ $slidev.configs.hlcFooter }}</span>
     <span class="f-num">{{ $nav.currentPage }}</span>
   </footer>

@@ -8,7 +8,7 @@ layout: cover
 class: hlc-cover text-left
 ---
 
-<img :src="'./sapienza-logo.png'" class="c-sap" alt="Sapienza Università di Roma">
+<img :src="'/sapienza-logo.png'" class="c-sap" alt="Sapienza Università di Roma">
 
 <CoverTerminal class="c-term" />
 
