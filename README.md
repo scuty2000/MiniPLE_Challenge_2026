@@ -8,21 +8,53 @@
 </p>
 
 <p align="center">
-  <strong>Start here:</strong>
-  <a href="docs/sft/report.md">Full report</a> ·
-  <a href="docs/sft/eval/README.md">Evaluation records</a> ·
-  <a href="docs/sft/experiment-ledger.md">Experiment ledger</a> ·
-  <a href="docs/sft/factorial/README.md">Factorial</a> ·
-  <a href="docs/sft/ensemble/README.md">Ensemble</a>
+  <a href="docs/sft/report.md">📄 Full report</a> ·
+  <a href="docs/sft/experiment-ledger.md">📓 Experiment ledger</a> ·
+  <a href="docs/sft/eval/README.md">📊 Evaluation</a> ·
+  <a href="docs/sft/factorial/README.md">🧪 Factorial</a> ·
+  <a href="docs/sft/ensemble/README.md">🧩 Ensemble</a>
 </p>
 
-## What this study asks
+---
 
-**Can a curated NL→Bash dataset beat a token-matched random control?** Starting from the supplied 50B-token MiniPLE checkpoint (`146,496,016` parameters), we ran full assistant-only supervised fine-tuning and evaluated the base, curated, and control models on InterCode-ALFA, NL2Bash, retention, IFEval, and a blind human calibration — plus a post-hoc 2×2 factorial and an exploratory cross-model selector.
+## ✨ TL;DR
 
-The headline is a clean, controlled negative result. SFT lifts ALFA `embed` accuracy from **2.00%** (base) to **27.00%** (curated) and **26.42%** (control), but the curated recipe does **not** beat the matched control: the primary paired comparison is a tie (`80` vs `79` on `299` shared tasks, exact McNemar `p = 1.0`), and five seeds per arm give **+1.25 pp** with 95% CI `[−1.82, +4.32]`.
+> **The headline is a clean, controlled negative result.** Full supervised
+> fine-tuning dramatically improves NL→Bash behaviour over the supplied
+> 50B-token checkpoint, but the **curated data recipe does not beat a
+> token-matched random control**: primary ALFA `icalfa` `embed` accuracy is
+> **27.00% curated vs 26.42% control** (paired 80 vs 79 on 299 shared tasks,
+> exact McNemar `p = 1.0`), confirmed across **five seeds per arm**
+> (`+1.25 pp`, 95% CI `[−1.82, +4.32]`).
 
-## The result in one table
+The project is a complete Track E study: controlled SFT, full evaluation on
+InterCode-ALFA and NL2Bash, five-seed replication, IFEval, blind human
+calibration, a post-hoc 2×2 factorial, and an exploratory cross-model selector —
+with all raw evidence, failed pilots, hashes, and costs preserved.
+
+## 🎯 What we tested
+
+Can full supervised fine-tuning turn the supplied 50B-token MiniPLE checkpoint
+(`146,496,016` parameters) into a useful natural-language-to-Bash assistant,
+and does a curated data recipe beat a random sample of the same clean pool at
+a fixed assistant-token budget?
+
+<p align="center">
+  <img src="./assets/readme/study-map.svg" width="100%" alt="Study at a glance: base 50B MiniPLE with 146,496,016 parameters; token-matched curated and control SFT arms with 489,884 and 489,875 assistant tokens; evaluation with ALFA embed proxy as primary, TF-IDF, exact match, retention, five seeds, IFEval and human calibration; and follow-up post-hoc factorial and exploratory ensemble analyses.">
+</p>
+
+- Both arms start from `baselines/50b/final_l3_mix.pt` (`957249a4…a7898`) and
+  use the frozen tokenizer/chat template, assistant-only shifted loss, seed
+  1337, one epoch, and a fresh MuonAdamW optimizer.
+- **Curated** — `27,899` examples, `489,884` assistant tokens, `872` unique
+  updates (plus a documented 20-update restart replay).
+- **Control** — `24,777` examples, `489,875` assistant tokens, `775` updates.
+- **What changes** — four filters at once: syntax validity, placeholder
+  removal, length limits, and a per-utility cap. The comparison therefore tests
+  the **curation bundle**, not one isolated filter; the main result is
+  replicated with seeds 1338–1341.
+
+## 🚀 Results at a glance
 
 | Metric | Curated SFT | Control SFT | Base 50B |
 | --- | ---: | ---: | ---: |
@@ -33,25 +65,44 @@ The headline is a clean, controlled negative result. SFT lifts ALFA `embed` accu
 | Frozen L2 CE | 3.7344 | 3.6199 | 2.7996 |
 | NL2Bash template match | 68/606 = 11.22% | 86/606 = 14.19% | 1/606 = 0.17% |
 
-The primary `embed` row excludes benchmark errors; control has one `icalfa` error (task 185) and no value is imputed. All other ALFA rows use the errors-as-wrong convention. The newer truncating-proxy re-score is the primary `embed` result; the earlier legacy-endpoint run (78 vs 78 on 292 shared tasks) is kept as a historical record. See the [full report](docs/sft/report.md) for confidence intervals and the complete metric definitions.
+The primary `embed` row excludes benchmark errors; control has one `icalfa`
+error (task 185) and no value is imputed. All other ALFA rows use the
+errors-as-wrong convention. The truncating-proxy re-score is the primary
+`embed` result; the earlier legacy-endpoint run (78 vs 78 on 292 shared tasks)
+is kept as a historical record.
 
-## Study at a glance
+- **Primary paired test** — tie: curated `80` vs control `79` on 299 shared
+  tasks (`p = 1.0`); legacy endpoint `78` vs `78` on 292 (`p = 1.0`). Against
+  base (`6/300` on proxy `embed`), SFT is decisive.
+- **Likelihood and retention** — control has lower held-out assistant CE on
+  `dev` (`0.9599` vs `1.0268`), ALFA (`0.9026` vs `0.9407`), NL2Bash (`0.9263`
+  vs `1.0023`), and audit-clean subsets; the five-seed `dev` CE difference is
+  `+0.0755` nats `[+0.0674, +0.0836]`. Both arms forget relative to base:
+  frozen L2 CE is `2.7996` (base), `3.6199` (control), `3.7344` (curated), and
+  HellaSwag, PIQA, and ARC-Easy also decline.
+- **Five-seed replication** (seeds 1337–1341) — `embed` difference `+1.25 pp`
+  (curated mean 25.20% vs control 23.95%), 95% CI `[−1.82, +4.32]`,
+  `p = 0.358`; TF-IDF `+0.32 pp`, `[−2.86, +3.51]`. Control keeps lower dev,
+  ALFA, and L2 CE across seeds.
+- **IFEval** (541 prompts, 834 instructions) — prompt-level strict accuracy:
+  curated `13.0%`, control `13.3%`, base `13.5%`, all below the `25.0%` echo
+  floor; the SFT training prefix `Write a bash command for: ` is confounded
+  with fine-tuning in this measurement.
+- **Human calibration** (100 stratified curated/control predictions) — Cohen's
+  κ `0.54` for `embed`, `0.55` for TF-IDF; human-estimated accuracy `19.1%`
+  curated vs `28.3%` control (post hoc, interval includes zero).
+- **Post-hoc 2×2 factorial** — on proxy `embed`: control `26.42%`, cap-only
+  `24.00%`, quality-only `24.00%`, curated `27.00%`; primary interaction
+  `+5.35 pp` `[−2.34, +13.04]` on 299 common tasks (legacy endpoint `+6.92 pp`
+  on 289). TF-IDF interaction `+9.69 pp` `[+3.11, +16.61]`. On NL2Bash,
+  quality-only is strongest (template `89/606` vs curated `68/606`); cap-only
+  is worse than control. One seed, post hoc: a mechanism and a trade-off, not a
+  globally best arm.
+- **Exploratory candidate selection** — legacy-endpoint oracle union `108/292 =
+  36.99%` versus `78/292`, but label-free selectors do not recover the gap.
+  Not re-scored through the proxy; no deployable ensemble win claimed.
 
-<p align="center">
-  <img src="./assets/readme/study-map.svg" width="100%" alt="Study at a glance: base 50B MiniPLE with 146,496,016 parameters; token-matched curated and control SFT arms with 489,884 and 489,875 assistant tokens; evaluation with ALFA embed proxy as primary, TF-IDF, exact match, retention, five seeds, IFEval and human calibration; and follow-up post-hoc factorial and exploratory ensemble analyses.">
-</p>
-
-The treatment changes four filters at once — syntax validity, placeholder removal, length limits, and a per-utility cap — so it tests the **curation bundle**, not one isolated filter. Both arms start from `baselines/50b/final_l3_mix.pt`, share the frozen tokenizer, chat template, optimizer, schedule, one epoch, and seed 1337, and differ only in the selected rows: curated has 27,899 examples and 489,884 assistant tokens; the token-matched control has 24,777 examples and 489,875 assistant tokens. The main result is replicated with seeds 1338–1341.
-
-## What the evidence says
-
-- **Functional performance is a tie, not a curated win.** On the primary ALFA `embed` proxy, curated solves 81/300 and control 79/299; on the 299 shared tasks, exact McNemar is `p = 1.0`. Across five seeds, curated averages 25.20% vs 23.95% for control: difference **+1.25 pp**, 95% CI `[−1.82, +4.32]`, `p = 0.358`. TF-IDF is likewise indistinguishable (`+0.32 pp`, CI `[−2.86, +3.51]`), even though curated leads exact match and syntax validity on ALFA.
-- **Likelihood and retention favor control.** Control has lower held-out assistant CE on `dev` (0.9599 vs 1.0268), ALFA (0.9026 vs 0.9407), and NL2Bash (0.9263 vs 1.0023); the five-seed dev-CE difference is `+0.0755` nats `[+0.0674, +0.0836]`. The ordering survives the audit-clean subset. Both arms nevertheless forget relative to base: frozen L2 CE rises from **2.7996** (base) to **3.6199** (control) and **3.7344** (curated), with HellaSwag, PIQA, and ARC-Easy also declining.
-- **The curation bundle is a trade-off, not a single mechanism.** In the post-hoc 2×2 factorial on the proxy `embed` judge, control is 26.42%, cap-only 24.00%, quality-only 24.00%, and curated 27.00%; the primary interaction is `+5.35 pp` `[−2.34, +13.04]` on 299 common tasks (TF-IDF interaction `+9.69 pp` `[+3.11, +16.61]`). On NL2Bash, quality-only is strongest (template 89/606 vs curated 68/606), while cap-only is worse than control. Factorial arms are one seed and post hoc; this is mechanism evidence, not a globally best recipe.
-- **IFEval and human calibration sharpen the limits.** On IFEval (541 prompts, 834 instructions), prompt-level strict accuracy is 13.0% curated, 13.3% control, and 13.5% base — all below the 25.0% echo floor; the SFT training prefix `Write a bash command for: ` is confounded with fine-tuning in this measurement. A blind two-annotator calibration on 100 stratified predictions finds moderate agreement with humans (Cohen's κ 0.54 for `embed`, 0.55 for TF-IDF); human-estimated accuracy is 19.1% curated vs 28.3% control, a post-hoc difference whose interval reaches zero.
-- **Complementarity is exploratory only.** On the legacy endpoint, an oracle choosing the better arm per task reaches `108/292 = 36.99%` versus `78/292` for either arm alone, but label-free CE/length selectors do not recover that headroom. These scores were not re-scored through the proxy, and no deployable ensemble win is claimed.
-
-## Key figures
+## 📈 Key figures
 
 <p align="center">
   <img src="docs/sft/figures/main_arms_curves.png" width="100%" alt="Development assistant cross-entropy and training loss curves for the curated and control SFT arms; control has lower dev CE throughout.">
@@ -65,47 +116,128 @@ The treatment changes four filters at once — syntax validity, placeholder remo
 
 <p align="center"><em>Five-seed replication on ALFA <code>embed</code> (proxy): the confidence interval crosses zero.</em></p>
 
-## Explore the evidence
+## 🧭 Where the evidence lives
 
-- **[Full report](docs/sft/report.md)** — IEEE-style report with method, data, protocol, results, ablations, discussion, limitations, reproducibility, and references.
-- **[Experiment ledger](docs/sft/experiment-ledger.md)** — runs, configs, commands, token accounting, hashes, GPU costs, failed/superseded pilots, and decisions.
-- **[Evaluation records](docs/sft/eval/README.md)** — primary snapshot, five-seed/IFEval/calibration summaries, reproduction commands, and per-arm JSON records.
-- **[Post-hoc factorial](docs/sft/factorial/README.md)** — 2×2 design, splits, audit, results, figures, and per-arm records.
-- **[Exploratory ensemble](docs/sft/ensemble/README.md)** — oracle complementarity and label-free candidate selection (legacy-endpoint `embed` only).
-- **[Data pipeline](docs/data/README.md)** — NL2Bash/InterCode-ALFA acquisition, decontamination, splits, token accounting, provenance, and masks.
-- **Raw evidence archives** — [`eval_for_simone.tgz`](eval_for_simone.tgz) (Linux proxy evaluation runs) and [`seeds_ifeval.tgz`](seeds_ifeval.tgz) (seed replication and IFEval outputs), referenced by the report.
+- **📄 [Full report](docs/sft/report.md)** — IEEE-style report: method, data,
+  protocol, results, ablations, discussion, limitations, reproducibility, and
+  references.
+- **📓 [Experiment ledger](docs/sft/experiment-ledger.md)** — runs, configs,
+  commands, hashes, token accounting, GPU costs, failed/superseded pilots, and
+  decisions.
+- **📊 [Evaluation records](docs/sft/eval/README.md)** — primary snapshot,
+  five-seed/IFEval/calibration summaries, reproduction commands, plus
+  `result_curated.json`, `result_control.json`, `proxy_rescore.json`,
+  `seed_summary.json`, `generation_variability.json`, and `audit-clean.json`.
+- **🧪 [Factorial](docs/sft/factorial/README.md)** — post-hoc 2×2 design,
+  splits, audit, results, figures, and per-arm records.
+- **🧩 [Ensemble](docs/sft/ensemble/README.md)** — exploratory oracle
+  complementarity and label-free candidate selection (legacy-endpoint `embed`).
+- **🗂 [Data pipeline](docs/data/README.md)** — NL2Bash/InterCode-ALFA
+  acquisition, decontamination, splits, token accounting, provenance, masks,
+  and plots.
+- **📦 Raw archives** — [`eval_for_simone.tgz`](eval_for_simone.tgz) (Linux proxy
+  evaluation runs) and [`seeds_ifeval.tgz`](seeds_ifeval.tgz) (seed replication
+  and IFEval outputs), referenced by the report.
+- **📚 Course references** — assignment protocol, setup, tracks, deliverables,
+  and baseline material remain in `docs/` and `baselines/`; frozen references
+  were not modified.
 
-## Checkpoints and reproducibility
+## 🗺 Repository map
 
-The base checkpoint is downloaded on demand:
+```text
+assets/readme/            Pure-SVG README hero, study map, and five-seed figure
+docs/sft/                 Track E report, ledger, eval, factorial, ensemble, figures
+docs/data/                Data-pipeline documentation, provenance, masks, plots
+eval_nl2bash/             Evaluation pipeline, tests, calibration/IFEval, proxy
+data_pipeline/            Data processing and exact split/token accounting
+scripts/                  SFT launcher, evaluation, factorial/ensemble helpers
+tests/                    CPU correctness and regression checks
+baselines/                Frozen assignment references (tokenizer, validation, 50B metadata)
+runs/                     Local experiment outputs (git-ignored)
+```
+
+## 📦 Model artifacts
+
+Large checkpoints are not committed to Git. The base 50B-token checkpoint can be
+downloaded with:
 
 ```bash
 python3 scripts/download_checkpoints.py --checkpoint 50b
 ```
 
-The two final Track E SFT checkpoints are intended for GitHub Release assets, not Git:
+The final Track E SFT checkpoints are intended for GitHub Release assets:
 
-- **Curated SFT** — `runs/sft_curated_full/best_dev.pt` (= `last.pt`) · `586,062,197` bytes<br>
+- **Curated SFT** — `runs/sft_curated_full/best_dev.pt` (= `last.pt`) ·
+  `586,062,197` bytes<br>
   SHA256 `02f133e3a2136352a4fb71e4b20dbb85274bcc2136d49fc0b2606b9146a85328`
-- **Control SFT** — `runs/sft_control_full/best_dev.pt` (= `last.pt`) · `586,062,133` bytes<br>
+- **Control SFT** — `runs/sft_control_full/best_dev.pt` (= `last.pt`) ·
+  `586,062,133` bytes<br>
   SHA256 `9d8325afbc28f6693472db46196e013e1e4a80c74d0240754465990b4483498b`
 
-Both are generation/eval-ready (`miniple_sft_checkpoint_v1`). Check the frozen references on CPU with:
+Both are generation/eval-ready (`miniple_sft_checkpoint_v1`). Full resume states
+and all recorded hashes are listed in `docs/sft/report.md` Table XVII and in
+each run's `run_config.json` / `dataset_manifest.json`. Load checkpoints with
+the repository code; do not load untrusted `.pt` files.
+
+## ⚡ Quickstart
+
+Use a Python environment with the project requirements installed; for GPU
+training/evaluation, activate the `sft-cuda` environment and export its `bin`
+directory as `SFT_ENV_BIN`.
 
 ```bash
 python3 scripts/check_starter.py
 python3 scripts/verify_artifacts.py --checkpoints none
+python -m unittest discover -s tests -q
 ```
 
-Data rebuilding, environment setup, and full training/evaluation commands are documented in [report §XI-B](docs/sft/report.md#xi-reproducibility) and the [experiment ledger](docs/sft/experiment-ledger.md). Load checkpoints only with the repository code; do not load untrusted `.pt` files.
+Evaluation tests need the final NL2Bash splits and a pinned NL2Bash checkout:
 
-## Scope and honest limitations
+```bash
+PYTHONPATH="$PWD" \
+MINIPLE_NL2BASH_DATA="$PWD/data/nl2bash/processed" \
+NL2BASH_ROOT="$PWD/../nl2bash_ext" \
+python -m unittest discover -s eval_nl2bash/tests -t . -q
+```
 
-- **Public development benchmarks, not a private held-out test.** ALFA and NL2Bash test labels are public; decontamination is lexical (exact and character n-gram), semantic duplicates may remain, and base pretraining contamination is unknown. Audit-clean sensitivity analyses are reported.
-- **Uneven replication.** The main arms have five seeds per arm; the factorial and ensemble analyses are single-seed and post-hoc. The ensemble uses legacy-endpoint `embed` scores only.
-- **Prompt-format differences.** Base uses a 5-shot plain-text prompt; SFT uses the chat template; IFEval uses the SFT training prefix, so prefix and fine-tuning are confounded.
-- **Narrow task scope.** Single-turn English NL→Bash only; results do not establish general instruction following, multi-turn behaviour, or Italian ability.
-- **Adaptation costs retention.** Both SFT arms forget relative to base on the four retention benchmarks and frozen L2 CE; the report treats this as a first-class result, not a footnote.
+Rebuild the data splits from pinned sources (CPU/network; environment with
+`requirements-data.txt`):
+
+```bash
+python prepare_nl2bash_data.py download
+python prepare_nl2bash_data.py build
+python prepare_nl2bash_data.py analyze
+```
+
+Training/evaluation commands, environment variables, and per-analysis
+reproduction steps are in `docs/sft/report.md` Section XI-B and the
+[ledger](docs/sft/experiment-ledger.md). Key checks:
+
+```bash
+python -m eval_nl2bash.update_result_records --check
+python -m unittest tests.test_sft -q
+```
+
+## 🧱 Scope and honest limitations
+
+- **Public development benchmarks, not a private held-out test.** ALFA and
+  NL2Bash test labels are public; decontamination is lexical (exact and
+  character n-gram), semantic duplicates may remain, and base pretraining
+  contamination is unknown. Audit-clean sensitivity analyses are reported.
+- **Uneven replication.** The main arms have five seeds per arm; the
+  factorial and ensemble analyses are single-seed and post-hoc. The ensemble
+  uses legacy-endpoint `embed` scores only.
+- **Prompt-format differences.** Base uses a 5-shot plain-text prompt; SFT uses
+  the chat template; IFEval uses the SFT training prefix, so prefix and
+  fine-tuning are confounded.
+- **Narrow task scope.** Single-turn English NL→Bash only; results do not
+  establish general instruction following, multi-turn behaviour, or Italian
+  ability.
+- **Adaptation costs retention.** Both SFT arms forget relative to base on the
+  four retention benchmarks and frozen L2 CE; the report treats this as a
+  first-class result, not a footnote.
+- **All raw evidence is preserved.** Failed/superseded pilots, costs, and
+  hashes live in the ledger and raw archives.
 
 ---
 
