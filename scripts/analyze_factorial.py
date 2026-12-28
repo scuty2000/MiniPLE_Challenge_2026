@@ -283,6 +283,9 @@ def main() -> int:
         "metrics": {name: {"embed_acc": acc(d["embed"], clean), "alfa_ce": ce(d["ce_alfa"], clean)} for name, d in data.items()},
     }
 
+    proxy_path = REPO / "docs" / "sft" / "eval" / "proxy_rescore.json"
+    proxy = jload(proxy_path) if proxy_path.exists() else None
+
     result = {
         "design": "2x2 factorial: quality filters x utility cap",
         "post_hoc": True,
@@ -294,6 +297,28 @@ def main() -> int:
         "audit_clean": audit,
         "audit_clean_excluded": sorted(excluded),
     }
+    if proxy is not None:
+        pf = proxy["factorial"]
+        result["primary_embed_source"] = "docs/sft/eval/proxy_rescore.json"
+        result["legacy_embed_note"] = (
+            "The existing embed fields (arms.*.alfa_embed_excl, arms.*.common_embed_acc, the embed "
+            "contrasts and interaction_pp) are the historical legacy-endpoint analysis on 289 common "
+            "tasks; the primary proxy re-score is in proxy_rescore."
+        )
+        result["proxy_common_valid_tasks"] = pf["common_n"]
+        result["proxy_rescore"] = {
+            "source": "docs/sft/eval/proxy_rescore.json",
+            "arms": {
+                arm: {
+                    **proxy["models"][arm]["excluding_errors"],
+                    "benchmark_errors": proxy["models"][arm]["benchmark_errors"],
+                }
+                for arm in ("control", "cap_only", "quality_only", "curated")
+            },
+            "contrasts": pf["contrasts"],
+            "interaction_pp": pf["interaction_pp"],
+            "tfidf_interaction_pp_same_set": pf["tfidf_interaction_pp_same_set"],
+        }
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "results.json").write_text(json.dumps(result, indent=2) + "\n")
 
@@ -303,63 +328,135 @@ def main() -> int:
     def num(x, digits=4):
         return f"{x:.{digits}f}" if x is not None else "n/a"
 
-    lines = [
-        "# Post-hoc 2x2 factorial results",
-        "",
-        f"Common valid ALFA tasks across all four arms: **{len(common)}** (0..299).",
-        "",
-        "| Arm | Quality | Cap | Rows | Assistant tokens | ALFA embed | ALFA TF-IDF | Exact | Template | Syntax | ALFA CE | NL2Bash CE | L2 CE |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
-    ]
-    for name in ("control", "cap_only", "quality_only", "curated"):
+    def table(headers):
+        return [
+            "| " + " | ".join(headers) + " |",
+            "|" + "|".join(["---"] * len(headers)) + "|",
+        ]
+
+    names = ("control", "cap_only", "quality_only", "curated")
+    lines = ["# Post-hoc 2x2 factorial results", ""]
+    if proxy is not None:
+        pf = proxy["factorial"]
+        lines.append(
+            f"Common valid ALFA tasks across all four arms: **{pf['common_n']}** with the proxy re-score "
+            f"(all arms except control task 185) and **{len(common)}** with the legacy endpoint (0..299)."
+        )
+        lines += ["", "## Primary results (proxy embed; report Table XX)", ""]
+    else:
+        lines.append(f"Common valid ALFA tasks across all four arms: **{len(common)}** legacy-endpoint tasks (0..299).")
+        lines += ["", "## Legacy-endpoint results (report Table XX)", ""]
+    headers = ["Arm", "Quality", "Cap", "Rows", "Assistant tokens"]
+    if proxy is not None:
+        headers += ["ALFA embed (proxy)", "ALFA embed (legacy)"]
+    else:
+        headers += ["ALFA embed"]
+    headers += ["ALFA TF-IDF", "Exact", "Template", "Syntax", "ALFA CE", "NL2Bash CE", "L2 CE"]
+    lines += table(headers)
+    for name in names:
         m = metrics[name]
-        lines.append(
-            f"| {name} | {FACTORS[name][0]} | {FACTORS[name][1]} | {m['examples']:,} | {m['assistant_tokens']:,} | "
-            f"{pct(m['alfa_embed_excl']['accuracy'])} | {pct(m['alfa_tfidf_excl']['accuracy'])} | "
-            f"{pct(m['alfa_exact']/300)} | {pct(m['alfa_template']/300)} | {pct(m['alfa_syntax']/300)} | "
-            f"{num(m['alfa_ce'])} | {num(m['nl2_ce'])} | {num(m['l2_ce'])} |"
+        row = [name, str(FACTORS[name][0]), str(FACTORS[name][1]), f"{m['examples']:,}", f"{m['assistant_tokens']:,}"]
+        if proxy is not None:
+            pm = proxy["models"][name]["excluding_errors"]
+            row.append(f"{pct(pm['accuracy'])} ({pm['correct']}/{pm['n']})")
+        row += [
+            pct(m["alfa_embed_excl"]["accuracy"]),
+            pct(m["alfa_tfidf_excl"]["accuracy"]),
+            pct(m["alfa_exact"] / 300),
+            pct(m["alfa_template"] / 300),
+            pct(m["alfa_syntax"] / 300),
+            num(m["alfa_ce"]),
+            num(m["nl2_ce"]),
+            num(m["l2_ce"]),
+        ]
+        lines.append("| " + " | ".join(row) + " |")
+    if proxy is not None:
+        lines += [
+            "",
+            "The proxy embed has no benchmark errors except control task 185 (`icalfa` bug); the legacy column is historical.",
+            "",
+            "## Factorial contrasts (primary proxy embed)",
+            "",
+        ]
+        lines += table(["Contrast", "Embed Δ (pp)", "Embed p", "CE Δ (nats) [95% CI]"])
+        for label, c in contrasts.items():
+            pc = pf["contrasts"][label]
+            lines.append(
+                f"| {label} | {pc['delta_pp']:+.2f} | {pc['p']:.4g} | "
+                f"{c['alfa_ce']['estimate']:+.4f} [{c['alfa_ce']['ci95'][0]:+.4f}, {c['alfa_ce']['ci95'][1]:+.4f}] |"
+            )
+        legacy_contrasts = ", ".join(
+            f"{label} {100*c['embed']['estimate']:+.2f} (p={c['embed']['p']:.3f})" for label, c in contrasts.items()
         )
-    lines += ["", "## Factorial contrasts", "", "| Contrast | Embed Δ (pp) | Embed p | CE Δ (nats) [95% CI] |", "|---|---:|---:|---:|"]
-    for label, c in contrasts.items():
-        lines.append(
-            f"| {label} | {100*c['embed']['estimate']:+.2f} | {c['embed']['p']:.4g} | "
-            f"{c['alfa_ce']['estimate']:+.4f} [{c['alfa_ce']['ci95'][0]:+.4f}, {c['alfa_ce']['ci95'][1]:+.4f}] |"
-        )
+        lines += [
+            "",
+            f"Proxy embed interaction on {pf['common_n']} common tasks: "
+            f"**{pf['interaction_pp']['estimate']:+.2f} pp [{pf['interaction_pp']['ci95'][0]:+.2f}, {pf['interaction_pp']['ci95'][1]:+.2f}]**.",
+            f"Legacy-endpoint embed contrasts on {len(common)} common tasks: {legacy_contrasts}; legacy interaction "
+            f"**{100*interaction['alfa_embed_acc']['estimate']:+.2f} pp "
+            f"[{100*interaction['alfa_embed_acc']['ci95'][0]:+.2f}, {100*interaction['alfa_embed_acc']['ci95'][1]:+.2f}]**.",
+            f"TF-IDF interaction: **{100*interaction['alfa_tfidf_acc']['estimate']:+.2f} pp "
+            f"[{100*interaction['alfa_tfidf_acc']['ci95'][0]:+.2f}, {100*interaction['alfa_tfidf_acc']['ci95'][1]:+.2f}]** "
+            f"on the {len(common)} common tasks; on the {pf['common_n']}-task set used for the proxy embed analysis it is "
+            f"{pf['tfidf_interaction_pp_same_set']['estimate']:+.2f} pp "
+            f"[{pf['tfidf_interaction_pp_same_set']['ci95'][0]:+.2f}, {pf['tfidf_interaction_pp_same_set']['ci95'][1]:+.2f}].",
+            f"Exact interaction: {100*interaction['alfa_exact']['estimate']:+.2f} pp "
+            f"[{100*interaction['alfa_exact']['ci95'][0]:+.2f}, {100*interaction['alfa_exact']['ci95'][1]:+.2f}].",
+            f"Template interaction: {100*interaction['alfa_template']['estimate']:+.2f} pp "
+            f"[{100*interaction['alfa_template']['ci95'][0]:+.2f}, {100*interaction['alfa_template']['ci95'][1]:+.2f}].",
+            f"CE interaction: {interaction['alfa_ce']['estimate']:+.4f} nats "
+            f"[{interaction['alfa_ce']['ci95'][0]:+.4f}, {interaction['alfa_ce']['ci95'][1]:+.4f}].",
+        ]
+    else:
+        lines += ["", "## Factorial contrasts (legacy endpoint)", ""]
+        lines += table(["Contrast", "Embed Δ (pp)", "Embed p", "CE Δ (nats) [95% CI]"])
+        for label, c in contrasts.items():
+            lines.append(
+                f"| {label} | {100*c['embed']['estimate']:+.2f} | {c['embed']['p']:.4g} | "
+                f"{c['alfa_ce']['estimate']:+.4f} [{c['alfa_ce']['ci95'][0]:+.4f}, {c['alfa_ce']['ci95'][1]:+.4f}] |"
+            )
+        lines += [
+            "",
+            f"Embed interaction (curated - cap_only) - (quality_only - control): "
+            f"{100*interaction['alfa_embed_acc']['estimate']:+.2f} pp "
+            f"[{100*interaction['alfa_embed_acc']['ci95'][0]:+.2f}, {100*interaction['alfa_embed_acc']['ci95'][1]:+.2f}].",
+            f"TF-IDF interaction: {100*interaction['alfa_tfidf_acc']['estimate']:+.2f} pp "
+            f"[{100*interaction['alfa_tfidf_acc']['ci95'][0]:+.2f}, {100*interaction['alfa_tfidf_acc']['ci95'][1]:+.2f}].",
+            f"Exact interaction: {100*interaction['alfa_exact']['estimate']:+.2f} pp "
+            f"[{100*interaction['alfa_exact']['ci95'][0]:+.2f}, {100*interaction['alfa_exact']['ci95'][1]:+.2f}].",
+            f"Template interaction: {100*interaction['alfa_template']['estimate']:+.2f} pp "
+            f"[{100*interaction['alfa_template']['ci95'][0]:+.2f}, {100*interaction['alfa_template']['ci95'][1]:+.2f}].",
+            f"CE interaction: {interaction['alfa_ce']['estimate']:+.4f} nats "
+            f"[{interaction['alfa_ce']['ci95'][0]:+.4f}, {interaction['alfa_ce']['ci95'][1]:+.4f}].",
+        ]
     lines += [
         "",
-        f"Embed interaction (curated - cap_only) - (quality_only - control): "
-        f"{100*interaction['alfa_embed_acc']['estimate']:+.2f} pp "
-        f"[{100*interaction['alfa_embed_acc']['ci95'][0]:+.2f}, {100*interaction['alfa_embed_acc']['ci95'][1]:+.2f}].",
-        f"TF-IDF interaction: {100*interaction['alfa_tfidf_acc']['estimate']:+.2f} pp "
-        f"[{100*interaction['alfa_tfidf_acc']['ci95'][0]:+.2f}, {100*interaction['alfa_tfidf_acc']['ci95'][1]:+.2f}].",
-        f"Exact interaction: {100*interaction['alfa_exact']['estimate']:+.2f} pp "
-        f"[{100*interaction['alfa_exact']['ci95'][0]:+.2f}, {100*interaction['alfa_exact']['ci95'][1]:+.2f}].",
-        f"Template interaction: {100*interaction['alfa_template']['estimate']:+.2f} pp "
-        f"[{100*interaction['alfa_template']['ci95'][0]:+.2f}, {100*interaction['alfa_template']['ci95'][1]:+.2f}].",
-        f"CE interaction: {interaction['alfa_ce']['estimate']:+.4f} nats "
-        f"[{interaction['alfa_ce']['ci95'][0]:+.4f}, {interaction['alfa_ce']['ci95'][1]:+.4f}].",
+        f"## Utility mechanism (legacy-endpoint embed, n = {len(common)})",
         "",
-        "## Utility mechanism",
-        "",
-        "| Arm | find prediction rate | find-gold accuracy | non-find-gold accuracy | mean utility Jaccard |",
-        "|---|---:|---:|---:|---:|",
     ]
-    for name in ("control", "cap_only", "quality_only", "curated"):
+    lines += table(["Arm", "find prediction rate", "find-gold accuracy", "non-find-gold accuracy", "mean utility Jaccard"])
+    for name in names:
         u = metrics[name]["utility"]
         lines.append(
             f"| {name} | {pct(u['find_prediction_rate'])} | {pct(u['find_gold_embed_acc'])} | "
             f"{pct(u['nonfind_gold_embed_acc'])} | {num(u['mean_utility_jaccard'])} |"
         )
-    lines += [
-        "",
-        "## Audit-clean ALFA",
-        "",
-        f"Removing the 12 tasks near-duplicated by either main arm leaves **{len(clean)}** tasks.",
-        "",
-        "| Arm | Embed accuracy | ALFA CE |",
-        "|---|---:|---:|",
-    ]
-    for name in ("control", "cap_only", "quality_only", "curated"):
+    lines += ["", "## Audit-clean ALFA", ""]
+    if proxy is not None:
+        pm_parts = ", ".join(
+            f"{name} {pct(proxy['models'][name]['audit_clean']['accuracy'])} "
+            f"({proxy['models'][name]['audit_clean']['correct']}/{proxy['models'][name]['audit_clean']['n']})"
+            for name in names
+        )
+        lines.append(
+            "Primary proxy embed on the audit-clean subset (12 tasks near-duplicated by either main arm removed; "
+            f"control has 287 valid tasks because task 185 is an error): {pm_parts}."
+        )
+        lines.append("")
+    lines.append(f"Legacy-endpoint embed on the {len(clean)}-task audit-clean subset (report Table XXV):")
+    lines.append("")
+    lines += table(["Arm", "Legacy embed accuracy", "ALFA CE"])
+    for name in names:
         a = audit["metrics"][name]
         lines.append(f"| {name} | {pct(a['embed_acc'])} | {num(a['alfa_ce'])} |")
     lines += [
@@ -368,7 +465,8 @@ def main() -> int:
         "",
         "![dev curves](dev_curves.png)",
         "",
-        "This is a post-hoc analysis. It isolates the utility cap from the rest of the curation bundle but still confounds filters with example count, command length, and utility mix.",
+        "This is a post-hoc analysis. It isolates the utility cap from the rest of the curation bundle but still "
+        "confounds filters with example count, command length, and utility mix.",
         "",
     ]
     (OUT / "summary.md").write_text("\n".join(lines))

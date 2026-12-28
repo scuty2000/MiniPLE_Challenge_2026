@@ -5,7 +5,7 @@
   "run_name": "sft_quality_only_full",
   "hypothesis": "A post-hoc 2x2 factorial tests whether the utility cap or the remaining quality filters drive the curated-vs-control difference.",
   "code_revision_or_patch": "training 31542959f39a1f374debf4c82c28c5154141bf49 (dirty=True); evaluation branch at the same main-revision code",
-  "command": "PYTHON=/home/scutigliani/.venvs/sft-cuda/bin/python GPU_ID=0 OUT_DIR=runs/sft_quality_only_full TRAIN_SPLIT=train_quality_only EVAL_SPLIT=dev MICRO_BATCH=8 GRAD_ACCUM=4 LR=1e-4 MUON_LR=2e-4 WARMUP_STEPS=50 MAX_STEPS=0 EVAL_INTERVAL=100 SAVE_INTERVAL=100 LOG_INTERVAL=10 EVAL_BATCH_SIZE=8 SEED=1337 DTYPE=bf16 MAX_SEQ_LEN=2048 GRAD_CLIP=1.0 bash scripts/train_sft.sh",
+  "command": "PYTHON=$SFT_ENV_BIN/python GPU_ID=0 OUT_DIR=runs/sft_quality_only_full TRAIN_SPLIT=train_quality_only EVAL_SPLIT=dev MICRO_BATCH=8 GRAD_ACCUM=4 LR=1e-4 MUON_LR=2e-4 WARMUP_STEPS=50 MAX_STEPS=0 EVAL_INTERVAL=100 SAVE_INTERVAL=100 LOG_INTERVAL=10 EVAL_BATCH_SIZE=8 SEED=1337 DTYPE=bf16 MAX_SEQ_LEN=2048 GRAD_CLIP=1.0 bash scripts/train_sft.sh",
   "seed": 1337,
   "starting_condition": "Adaptation from baselines/50b/final_l3_mix.pt; new SFT stage, fresh optimizer, not scratch.",
   "base_checkpoint_sha256": "957249a427b31e4237063cdc70d789551da6971c3da106a27a8c623d043a7898",
@@ -155,7 +155,46 @@
             0.1780821917808219,
             0.273972602739726
           ],
-          "errors": 8
+          "errors": 8,
+          "superseded_by": "embed_proxy"
+        },
+        "embed_proxy": {
+          "role": "primary embed result (legacy block 'embed' is superseded)",
+          "backend": "ollama-truncate-proxy/1, icalfa 0.3.6, mxbai-embed-large",
+          "excluding_errors": {
+            "n": 300,
+            "correct": 72,
+            "accuracy": 0.24,
+            "ci95": [
+              0.19333333333333333,
+              0.29
+            ]
+          },
+          "errors_as_wrong": {
+            "n": 300,
+            "correct": 72,
+            "accuracy": 0.24,
+            "ci95": [
+              0.19333333333333333,
+              0.29
+            ]
+          },
+          "benchmark_errors": [],
+          "by_difficulty_correct": [
+            20,
+            30,
+            22
+          ],
+          "audit_clean": {
+            "n": 288,
+            "correct": 67,
+            "accuracy": 0.2326388888888889,
+            "ci95": [
+              0.1840277777777778,
+              0.28125
+            ]
+          },
+          "source": "docs/sft/eval/proxy_rescore.json"
         }
       },
       "retention_and_l2": {
@@ -197,7 +236,7 @@
   "correctness_checks": [
     "tests.test_sft: 40 tests pass, 1 skip",
     "tests.test_nl2bash_data: 25/25 pass after correcting one stale whitespace expectation",
-    "eval_nl2bash/tests: 62 tests OK (3 skipped network-dependent real-data checks)",
+    "eval_nl2bash/tests: 91 tests OK with NL2BASH_ROOT and MINIPLE_NL2BASH_DATA set (3 skipped without them)",
     "assistant-only shifted loss, ignore_index=-1, causality, and manual-CE equivalence tested",
     "exact assistant-token accumulation tested",
     "base checkpoint SHA256, parameter count, and lineage verified before load",
@@ -206,18 +245,22 @@
     "factorial split builder reproduces train_curated IDs and SHA256 before writing new splits"
   ],
   "limitations": [
-    "Single seed (1337); no replicate seeds, so arm differences are preliminary.",
+    "The factorial arms use a single seed (1337); the main curated-vs-control comparison was replicated with five seeds per arm (docs/sft/eval/seed_summary.json).",
     "The ablation tests the full curation bundle, not individual filters; arms differ in example count and near-duplicate exposure.",
     "ALFA and NL2Bash are public development benchmarks, not an instructor-held-out private test.",
     "Base uses a 5-shot plain-text prompt; SFT uses the training chat template.",
-    "Decontamination is lexical (exact and character n-gram); semantic duplicates may survive.",
-    "icalfa embed used the legacy 512-token Ollama endpoint without the truncating proxy; benchmark errors are curated 3, control 7, base 3. They are excluded from the primary denominator and counted as wrong in the errors-as-wrong column.",
-    "BF16 generation is not bitwise stable; 44/300 ALFA predictions changed between two runs of the same checkpoint and prompts.",
+    "Decontamination is lexical (exact and character n-gram); semantic duplicates may survive. Near-duplicate removal uses the pipeline's word-token thresholds (prompt 0.80, command 0.90) against the held-out data; inside the training pool only exact normalized duplicate pairs are removed. A stricter character-3gram audit still flags residual neighbours; they were kept and measured (metrics.audit_clean and metrics.icalfa.embed_proxy.audit_clean), and the conclusions do not change.",
+    "The legacy icalfa embed block (512-token Ollama endpoint; benchmark errors curated 3, control 7, base 3, quality-only 8, cap-only 5) is kept for history. The primary embed numbers are the truncating-proxy re-score (metrics.icalfa.embed_proxy), with no benchmark errors for this arm.",
+    "BF16 generation is not bitwise stable: across three greedy generations of the same curated checkpoint and prompts, the three pairs share 232/221/260 of 300 predictions (68/79/40 changed); ALFA accuracy spans 82-86/300 (embed, proxy) and 54-56/300 (tfidf), with all 900 task scores per judge ok (docs/sft/eval/generation_variability.json).",
     "Both SFT arms forget on retention and frozen L2 CE relative to base; control forgets less than curated.",
     "Base pretraining contamination is unknown and cannot be removed here.",
     "Single-turn template, no system role, one domain (NL to Bash).",
-    "No human evaluation; functional scores are automatic judge outputs.",
+    "Human calibration covers a blind 100-unit sample of curated/control ALFA predictions, not the factorial arms; functional scores remain automatic judge outputs.",
+    "IFEval was run for the base model and the two main arms only, not the factorial arms.",
     "Post-hoc 2x2 factorial, not preregistered; one seed.",
     "Cap-only intentionally includes malformed commands; quality-only changes example count and length distribution."
+  ],
+  "record_updates": [
+    "Host-specific command paths replaced by $SFT_ENV_BIN; primary proxy embed block and limitations aligned with docs/sft/report.md."
   ]
 }

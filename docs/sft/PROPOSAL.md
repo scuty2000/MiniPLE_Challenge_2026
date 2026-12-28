@@ -7,7 +7,7 @@
 > **Planned items.** Each item records what the team fixed before training, with the commit
 > that holds the contemporaneous record. Those records are:
 > - `docs/data/nl2bash-data-pipeline.md`, committed 2026-11-26 16:13 +0100;
-> - the evaluation plan in `eval_nl2bash/README.md`, from 2026-11-26 16:47 +0100;
+> - the evaluation plan from 2026-11-26 16:47 +0100 (historical record; summarized in `docs/sft/report.md` and `docs/sft/eval/README.md`);
 > - the aligned splits, 2026-11-26 20:05 +0100;
 > - the SFT trainer, 2026-11-26 20:51 +0100.
 >
@@ -99,6 +99,7 @@
     - Training: 0.1553 GPU-h for the main project (pilot, curated, control).
     - Main project including evaluation: 1.2845 GPU-h, a wall-clock upper bound.
     - Including the post-hoc factorial: 2.6032 GPU-h.
+    - Seed replication: 0.782 GPU-h active training for the eight additional runs; IFEval generation: 0.782 h for the eleven checkpoints (recorded separately in the ledger).
 - **Pilot, correctness check, and ablation:**
   - *Pilot (planned, then run).* 30 curated updates, used to check mask, shift, loss, optimizer
     and evaluation plumbing.
@@ -119,7 +120,9 @@
 - **Final evaluation / untouched test plan:**
   - *Scope.* Base, curated and control are each evaluated once on the ALFA test (icalfa embed
     and tfidf, classic metrics, masked CE), the NL2Bash test, and retention (4 benchmarks
-    without `--limit`, plus the frozen L2 CE).
+    without `--limit`, plus the frozen L2 CE). Later additions were the Linux truncating-proxy
+    re-score (primary `embed`), five-seed replication, IFEval, and blind human calibration
+    (see `docs/sft/report.md`).
   - *Decoding.* Greedy, 128 new tokens, with the same stop rules for all models. The base model
     gets a frozen 5-shot plain prompt; the SFT models get the training chat prefix.
   - *Test use.* No model-selection decision uses a test split.
@@ -147,12 +150,16 @@
     - unverified ALFA train labels;
     - no possible decontamination of the base model's pretraining data.
   - *Arose during execution:*
-    - single seed;
-    - `embed` judge errors on the legacy 512-token Ollama endpoint (3/7/3);
-    - judge validated on macOS/arm64 while the models were scored on Linux/x86_64;
+    - main arms replicated with five seeds per arm (factorial and ensemble are single-seed/post hoc);
+    - `embed` judge errors on the legacy 512-token Ollama endpoint (3/7/3 main, 8/5 factorial);
+      the Linux truncating-proxy re-score is primary and leaves only control task 185;
+    - judge validation initially on macOS/arm64, later recomputed on Linux with the proxy;
     - icalfa task 104 unsolvable;
     - icalfa task 100 gold inconsistent with its query;
-    - no human calibration of the judge.
+    - blind human calibration covers 100 curated/control ALFA units only (`embed` κ 0.54,
+      TF-IDF κ 0.55);
+    - IFEval uses the training prompt prefix `Write a bash command for: `, so prefix and
+      fine-tuning are confounded.
 
 ## Experiment ledger
 
@@ -161,10 +168,15 @@ Full entries with commands, hashes and timings are in `docs/sft/experiment-ledge
 | Run | Change / hypothesis | Seed | Tokens (input / assistant) | GPU-hours | Result / status | Next decision |
 |---|---|---:|---:|---:|---|---|
 | pilot (T0) | 30 curated updates; plumbing check | 1337 | 40,855 / 16,963 | 0.0146 | complete; dev CE 2.2109 at step 30 | proceed to full epoch |
-| control (T2) | random token-matched sample of `train_clean` | 1337 | 1,173,869 / 489,875 | 0.0614 train (0.48 incl. eval) | complete; dev CE 0.9600; ALFA embed 78/293, tfidf 51/299 | full evaluation |
-| candidate (T1) | curated bundle | 1337 | 1,213,895 / 500,953 executed (incl. 20 replayed updates) | 0.0793 train (0.4368 incl. eval) | complete; dev CE 1.0268 (worse than control); ALFA embed 80/297 (McNemar vs control p = 1.0), tfidf 56/300 (p = 0.636) | not supported as a functional improvement |
+| control (T2) | random token-matched sample of `train_clean` | 1337 | 1,173,869 / 489,875 | 0.0614 train (0.48 incl. eval) | complete; dev CE 0.9600; ALFA proxy embed 79/299, tfidf 51/299 | full evaluation |
+| candidate (T1) | curated bundle | 1337 | 1,213,895 / 500,953 executed (incl. 20 replayed updates) | 0.0793 train (0.4368 incl. eval) | complete; dev CE 1.0268 (worse than control); ALFA proxy embed 81/300 (paired 80 vs 79 on 299, p = 1.0), tfidf 56/300 (p = 0.636) | not supported as a functional improvement |
 | ablation, post hoc (T3) | quality filters only | 1337 | 1,182,896 / 489,857 | 0.1572 train* | complete; see `docs/sft/factorial/` | mechanism evidence, not a net win |
 | ablation, post hoc (T4) | utility cap only | 1337 | 1,174,530 / 489,873 | 0.1599 train* | complete; see `docs/sft/factorial/` | mechanism evidence, not a net win |
 
 \* The factorial training times include slow shared-disk checkpoint writes; they are not a speed
 measurement.
+
+ALFA values above are the primary Linux truncating-proxy `embed` re-score; the earlier legacy-endpoint
+numbers are kept in the report as historical. The main arms were replicated with seeds 1337–1341;
+per-seed values, IFEval, and the blind human calibration are in `docs/sft/report.md` and
+`docs/sft/eval/`.

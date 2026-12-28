@@ -1,10 +1,10 @@
 # Track E SFT experiment ledger
 
 **Project:** assistant-only fine-tuning of the supplied 50B MiniPLE checkpoint on NL2Bash/InterCode-ALFA  
-**Repository:** `/home/scutigliani/Desktop/università/miniple_challenge`  
+**Repository:** repository root (all paths below are relative to it unless stated)
 **Branch / evaluation HEAD:** main evaluation `ca2e31c9f54a71a400346aff2e9726f3cf269e17`; post-hoc factorial/ensemble experiments `3154295`; documentation committed on top
 **Report:** [`docs/sft/report.md`](report.md)  
-**Status:** main comparison complete; evaluation complete for base, curated, and control; post-hoc 2x2 factorial (quality filters × utility cap) and exploratory ensemble/candidate-selection analysis complete.
+**Status:** main comparison complete; evaluation, truncating-proxy re-score, five-seed replication, IFEval and blind human calibration complete for the main arms; post-hoc 2x2 factorial (quality filters × utility cap) and exploratory ensemble/candidate-selection analysis complete.
 **Documentation only:** no data, model, training, or evaluation output was modified by this ledger or the report.
 
 ## 1. Fixed conditions
@@ -15,14 +15,14 @@
 | Inherited pretraining budget | 49,999,872,000 tokens (base step 305,174; 305,175 scheduled updates) |
 | Tokenizer | `baselines/validation/tokenizer.json`, SHA256 `78025606dd6a505cd74f4b187866bf5540ee83239131aa2f1ddefdfd2e104272` |
 | Frozen validation | `baselines/validation/val_l2.bin`, SHA256 `cd9b0e5cbf20e45922905d249a1dfe397d66abe886aa622d2632eaeb604e81a8` |
-| Seed | 1337 |
+| Seed | 1337 (main comparison, factorial, ensemble); 1337–1341 for the pre-registered five-seed replication (four additional seeds per main arm) |
 | Code revisions | Main training `32c4fa020db768bdefda132ab999b58fc42d7efe` (dirty SFT worktree); factorial training `31542959f39a1f374debf4c82c28c5154141bf49` (dirty); evaluation `ca2e31c9f54a71a400346aff2e9726f3cf269e17`; data pipeline `c5e69ef68b7edf6f7fb32fd50d399354256c9a4e` |
 | Template | `<|bos|><|user_start|>Write a bash command for: {NL}<|user_end|><|assistant_start|>{BASH}<|assistant_end|>` |
 | Training GPU | NVIDIA RTX 3090 24 GiB, UUID `5043b069-a874-2bbc-de57-4d6889d6aff9`, driver `580.178.04` |
 | Training software | Python 3.13.18, PyTorch 2.8.0+cu128, CUDA 12.8; SDPA attention, chunked linear CE; no FlashAttention/Liger in the training environment |
-| Evaluation software | Python 3.13.18, PyTorch 2.8.0+cu128; FlashAttention/Liger for generation; icalfa 0.3.6; Docker 29.10.1; legacy Ollama `mxbai-embed-large:latest` (digest `468836162de7f81e`, 1,024 dims) for `embed`, no truncating proxy |
+| Evaluation software | Python 3.13.18, PyTorch 2.8.0+cu128; FlashAttention/Liger for generation; icalfa 0.3.6; Docker 29.10.1; Ollama `mxbai-embed-large:latest` (digest `468836162de7f81e`, 1,024 dims). The initial legacy endpoint rejected 512-token outputs; the primary `embed` result is the Linux truncating-proxy re-score (`ollama-truncate-proxy/1`). Legacy numbers are historical. |
 
-The main comparison is the **full curated recipe** versus a **token-matched random control**, not an isolated filter effect. The post-hoc 2x2 factorial separates the utility cap from the remaining quality bundle; it is not preregistered.
+The main comparison is the **full curated recipe** versus a **token-matched random control**, not an isolated filter effect. The post-hoc 2x2 factorial separates the utility cap from the remaining quality bundle; it is not preregistered. **The truncating-proxy re-score is the primary `embed` result**; the legacy 512-token endpoint is retained in the record as a historical run.
 
 ## 2. Run inventory
 
@@ -39,7 +39,11 @@ The main comparison is the **full curated recipe** versus a **token-matched rand
 | E4 | Old-code eval pilot | `runs/eval_nl2bash/curated_oldcode` | Superseded; 10-task TF-IDF only, 18/300 exact match on an older generation |
 | E5 | Eval, quality-only | `runs/eval_nl2bash/quality_only` | Complete; one discarded Docker attempt, clean rerun |
 | E6 | Eval, cap-only | `runs/eval_nl2bash/cap_only` | Complete; ENOSPC cache repair/resume |
-| E7 | Ensemble/candidate selection | `docs/sft/ensemble/`, `runs/eval_nl2bash/ensemble_shorter/` | Exploratory, label-free, no training; no deployable gain |
+| E7 | Ensemble/candidate selection | `docs/sft/ensemble/`, `runs/eval_nl2bash/ensemble_shorter/` | Exploratory, label-free, legacy-endpoint embed only; no deployable gain |
+| T5 | Replication, curated/control | eight new runs bundled in `seeds_ifeval.tgz`; per-run values in `docs/sft/eval/seed_summary.json` | Complete, pre-registered seeds 1338–1341 per main arm |
+| E8 | IFEval, 11 checkpoints | `eval_nl2bash/results/ifeval/`; archived responses in `seeds_ifeval.tgz` | Complete, deterministic re-score; neither SFT arm beats base |
+| E9 | Human calibration | `eval_nl2bash/results/calibration/` | Complete, blind 100-unit two-annotator calibration |
+| E10 | Proxy embed re-score | `docs/sft/eval/proxy_rescore.json`, `runs/eval_nl2bash/*/icalfa_proxy/` | Complete Linux re-score of all five models; only control task 185 errors |
 | — | Combined report | `runs/eval_nl2bash/report_curated`, `runs/eval_nl2bash/report_control` | Complete evaluation-only records (training fields null); full records in `docs/sft/eval/` |
 | — | Factorial record | `docs/sft/factorial/` | Complete design, audit, results, per-arm JSON, figures |
 
@@ -101,7 +105,7 @@ The main comparison is the **full curated recipe** versus a **token-matched rand
 |---|---|
 | Purpose | 2x2 arm: quality filters on, utility cap off |
 | Config | `train_quality_only`; 25,620 rows; 1,182,896 non-padding input; 489,857 assistant; 801 updates; same SFT recipe (micro-batch 8 × accum 4, LR 1e-4 / Muon 2e-4, warmup 50, BF16, seed 1337, one epoch) |
-| Command | `PYTHON=/home/scutigliani/.venvs/sft-cuda/bin/python GPU_ID=0 OUT_DIR=runs/sft_quality_only_full TRAIN_SPLIT=train_quality_only EVAL_SPLIT=dev MICRO_BATCH=8 GRAD_ACCUM=4 LR=1e-4 MUON_LR=2e-4 WARMUP_STEPS=50 MAX_STEPS=0 EVAL_INTERVAL=100 SAVE_INTERVAL=100 LOG_INTERVAL=10 EVAL_BATCH_SIZE=8 SEED=1337 DTYPE=bf16 MAX_SEQ_LEN=2048 GRAD_CLIP=1.0 bash scripts/train_sft.sh` |
+| Command | `PYTHON=${SFT_ENV_BIN}/python GPU_ID=0 OUT_DIR=runs/sft_quality_only_full TRAIN_SPLIT=train_quality_only EVAL_SPLIT=dev MICRO_BATCH=8 GRAD_ACCUM=4 LR=1e-4 MUON_LR=2e-4 WARMUP_STEPS=50 MAX_STEPS=0 EVAL_INTERVAL=100 SAVE_INTERVAL=100 LOG_INTERVAL=10 EVAL_BATCH_SIZE=8 SEED=1337 DTYPE=bf16 MAX_SEQ_LEN=2048 GRAD_CLIP=1.0 bash scripts/train_sft.sh` |
 | Code revision | `31542959f39a1f374debf4c82c28c5154141bf49` (dirty); post-hoc factorial |
 | Data | `train_quality_only.jsonl`, SHA256 `2ae4ae06d04796c4116a5a086bb8bd29ca762cc1486cbf43080399ae009245e0`; frozen `train_clean` source SHA256 `d029a20e…d01268` |
 | Checkpoint | `runs/sft_quality_only_full/best_dev.pt`, SHA256 `35525f8ab3aedf590d710da8ecefdb3872392d108f90df4692df2c384382ec33` |
@@ -115,7 +119,7 @@ The main comparison is the **full curated recipe** versus a **token-matched rand
 |---|---|
 | Purpose | 2x2 arm: quality filters off, utility cap on |
 | Config | `train_cap_only`; 26,877 rows; 1,174,530 non-padding input; 489,873 assistant; 840 updates; same SFT recipe |
-| Command | `PYTHON=/home/scutigliani/.venvs/sft-cuda/bin/python GPU_ID=0 OUT_DIR=runs/sft_cap_only_full TRAIN_SPLIT=train_cap_only EVAL_SPLIT=dev MICRO_BATCH=8 GRAD_ACCUM=4 LR=1e-4 MUON_LR=2e-4 WARMUP_STEPS=50 MAX_STEPS=0 EVAL_INTERVAL=100 SAVE_INTERVAL=100 LOG_INTERVAL=10 EVAL_BATCH_SIZE=8 SEED=1337 DTYPE=bf16 MAX_SEQ_LEN=2048 GRAD_CLIP=1.0 bash scripts/train_sft.sh` |
+| Command | `PYTHON=${SFT_ENV_BIN}/python GPU_ID=0 OUT_DIR=runs/sft_cap_only_full TRAIN_SPLIT=train_cap_only EVAL_SPLIT=dev MICRO_BATCH=8 GRAD_ACCUM=4 LR=1e-4 MUON_LR=2e-4 WARMUP_STEPS=50 MAX_STEPS=0 EVAL_INTERVAL=100 SAVE_INTERVAL=100 LOG_INTERVAL=10 EVAL_BATCH_SIZE=8 SEED=1337 DTYPE=bf16 MAX_SEQ_LEN=2048 GRAD_CLIP=1.0 bash scripts/train_sft.sh` |
 | Code revision | `31542959f39a1f374debf4c82c28c5154141bf49` (dirty); post-hoc factorial |
 | Data | `train_cap_only.jsonl`, SHA256 `e6aa4787f515a34d450ce091f7995f7cfbff499efa16834e48eb8154924490b8`; frozen `train_clean` source SHA256 `d029a20e…d01268` |
 | Checkpoint | `runs/sft_cap_only_full/best_dev.pt`, SHA256 `cfb7293e52a7c924f17a895528a7b87f4c38641214b4d3fa7ef87673ebf401a8` |
@@ -131,7 +135,7 @@ The main comparison is the **full curated recipe** versus a **token-matched rand
 |---|---|---|
 | ALFA generation | `python -m eval_nl2bash.generate_predictions --checkpoint runs/sft_curated_full/best_dev.pt --model-kind sft --test alfa --out runs/eval_nl2bash/curated/predictions.jsonl` | 300 rows; 9 `no_stop`, 0 multiline, 0 empty; predictions SHA256 `ec19a8e6…b218fc`; 25 s |
 | ALFA `icalfa` TF-IDF | `python -m eval_nl2bash.icalfa_scorer --predictions runs/eval_nl2bash/curated/predictions.jsonl --mode tfidf --out-dir runs/eval_nl2bash/curated/icalfa` | 56/300 = 18.67% [14.33, 23.33], 0 benchmark errors; 538 s; summary SHA256 `211ca6d6…eb6ec2` |
-| ALFA `icalfa` `embed` | Same command with `--mode embed`; successful separate run after Ollama became available | 80/297 = 26.94% [21.89, 31.99] excluding errors; 80/300 = 26.67% [21.67, 31.67] errors-as-wrong; 3 benchmark errors (tasks 77, 216, 231); 568 s; summary SHA256 `dbf453f1083d544c6dab5322606945926bb673b1c7f11611e7c5dc9032a680a2`; `judge_backend=ollama-legacy` |
+| ALFA `icalfa` `embed` | Same command with `--mode embed`; primary Linux truncating-proxy re-score | **81/300 = 27.00%** [22.00, 32.00], 0 benchmark errors; legacy endpoint (historical): 80/297 = 26.94% [21.89, 31.99] excluding 3 errors (tasks 77, 216, 231), 568 s, summary SHA256 `dbf453f1083d544c6dab5322606945926bb673b1c7f11611e7c5dc9032a680a2`, `judge_backend=ollama-legacy` |
 | ALFA classic | `python -m eval_nl2bash.classic_metrics --predictions runs/eval_nl2bash/curated/predictions.jsonl --nl2bash-root ../nl2bash_ext --out-dir runs/eval_nl2bash/curated/classic` | Exact 19/300 = 6.33%; template 32/300 = 10.67%; syntax 293/300 = 97.67%; string 21/300 = 7.00%; covered template 31/249 = 12.45%; 5 s |
 | ALFA masked CE | `python -m eval_nl2bash.val_loss --checkpoint runs/sft_curated_full/best_dev.pt --split alfa_icalfa --out runs/eval_nl2bash/curated/masked_loss_test.json` | CE 0.940659, ppl 2.561670, 6,299 supervised tokens; audit-clean 288 tasks CE 0.946319 |
 | Dev masked CE | Same with `--split dev --out runs/eval_nl2bash/curated/masked_loss_dev.json` | CE 1.026670, ppl 2.791754, 10,654 supervised tokens; audit-clean 418 items CE 1.090941 |
@@ -140,7 +144,7 @@ The main comparison is the **full curated recipe** versus a **token-matched rand
 | NL2Bash masked CE | `--split test_nl2bash --out runs/eval_nl2bash/curated/nl2bash/masked_loss.json` | CE 1.002272, ppl 2.724465, 12,373 supervised tokens |
 | Retention | `python scripts/evaluate.py --checkpoint runs/sft_curated_full/best_dev.pt --data-dir baselines/validation --out runs/eval_nl2bash/curated/retention/benchmarks.json` | HellaSwag 31.03/35.69; PIQA 63.44/62.73; ARC-E 49.37/46.72; ARC-C 25.17/26.54 (acc/acc_norm, %); 96 s |
 | Frozen L2 CE | `python scripts/evaluate_loss.py --checkpoint runs/sft_curated_full/best_dev.pt --data-dir baselines/validation --batch-size 20 --out runs/eval_nl2bash/curated/retention/l2_ce.json` | CE 3.734406, ppl 41.8631; 128 × 2048, BF16, batch 20, FlashAttention/Liger |
-| Decision | Curated is better than control on ALFA classic and slightly better on TF-IDF, but the primary `embed` judge is a 78–78 tie (p = 1.0); do not claim benchmark superiority. Curated `embed` completed separately after Ollama became available. |
+| Decision | Curated is better than control on ALFA classic and slightly better on TF-IDF, but the primary `embed` judge is a proxy tie: 80 vs 79 on 299 shared tasks (p = 1.0; legacy endpoint: 78–78 on 292, p = 1.0); do not claim benchmark superiority. |
 
 ### E2 — Control evaluation (complete)
 
@@ -148,14 +152,14 @@ The main comparison is the **full curated recipe** versus a **token-matched rand
 |---|---|---|
 | ALFA generation | `--checkpoint runs/sft_control_full/best_dev.pt --test alfa --out runs/eval_nl2bash/control/predictions.jsonl` | 300 rows; 11 `no_stop`, 0 multiline, 0 empty; predictions SHA256 `45dd5659…58d2b4`; 22 s |
 | ALFA TF-IDF | `python -m eval_nl2bash.icalfa_scorer --predictions runs/eval_nl2bash/control/predictions.jsonl --mode tfidf --out-dir runs/eval_nl2bash/control/icalfa` | 51/300 = 17.00% errors-as-wrong; 51/299 = 17.06% excluding the task-185 error; 1 benchmark error (task 185, `list index out of range`); 579 s; summary SHA256 `733581fd…a3bec2` |
-| ALFA `embed` | Same with `--mode embed` | 78/300 = 26.00% errors-as-wrong; 78/293 = 26.62% excluding errors; 7 errors: tasks 0,77,91,99,231,236 (512-token legacy endpoint) and 185 (`list index out of range`); `judge_backend=ollama-legacy`; 755 s; summary SHA256 `12965454…fc01ed6` |
+| ALFA `embed` | Same with `--mode embed`; primary Linux truncating-proxy re-score | **79/299 = 26.42%** [21.40, 31.44], 1 benchmark error (task 185, `icalfa` `list index out of range`); legacy endpoint (historical): 78/300 = 26.00% errors-as-wrong, 78/293 = 26.62% excluding 7 errors (tasks 0,77,91,99,231,236 512-token legacy endpoint + task 185), 755 s, summary SHA256 `12965454…fc01ed6`, `judge_backend=ollama-legacy` |
 | ALFA classic | `--out-dir runs/eval_nl2bash/control/classic` | Exact 16/300 = 5.33%; template 24/300 = 8.00%; syntax 289/300 = 96.33%; string 17/300 = 5.67%; covered template 22/249 = 8.84% |
 | ALFA masked CE | `--split alfa_icalfa --out runs/eval_nl2bash/control/masked_loss_test.json` | CE 0.902637, ppl 2.466098, 6,299 supervised tokens; audit-clean 288 tasks CE 0.910700 |
 | Dev masked CE | `--split dev --out runs/eval_nl2bash/control/masked_loss_dev.json` | CE 0.959952, ppl 2.611572, 10,654 supervised tokens; audit-clean 418 items CE 1.025530 |
 | NL2Bash generation/classic/CE | `--test nl2bash`; classic; `--split test_nl2bash` | 606 rows, 21 `no_stop`; exact 39/606 = 6.44%; template 86/606 = 14.19%; syntax 592/606 = 97.69%; CE 0.926279, ppl 2.525096 |
 | Retention | `scripts/evaluate.py` with control checkpoint | HellaSwag 31.25/35.94; PIQA 63.76/63.28; ARC-E 51.43/48.74; ARC-C 24.15/27.90 (acc/acc_norm, %) |
 | Frozen L2 CE | `scripts/evaluate_loss.py` with control checkpoint | CE 3.619885, ppl 37.3333 |
-| Decision | Control is better on dev/ALFA/NL2Bash masked CE, NL2Bash exact/template, and most retention metrics; curated is better on ALFA classic and slightly better on ALFA TF-IDF. The primary ALFA `embed` judge is a 78–78 tie (p = 1.0). |
+| Decision | Control is better on dev/ALFA/NL2Bash masked CE, NL2Bash exact/template, and most retention metrics; curated is better on ALFA classic and slightly better on ALFA TF-IDF. The primary ALFA `embed` judge is a proxy tie: 80 vs 79 on 299 shared tasks (p = 1.0; legacy 78–78 on 292). |
 
 ### E3 — Base evaluation (complete)
 
@@ -164,7 +168,7 @@ The main comparison is the **full curated recipe** versus a **token-matched rand
 | Overall | `bash eval_nl2bash/run_all.sh base baselines/50b/final_l3_mix.pt runs/eval_nl2bash/base ../nl2bash_ext data/nl2bash/processed` | rc=0; started 2026-11-27 00:23:00 UTC, finished 00:44:11 UTC; 1,271 s |
 | ALFA generation | `runs/eval_nl2bash/base/predictions.jsonl` | 300 rows; 29 s; predictions SHA256 `6f496638df58ea457bacdaba2d245ed6254cfe5a0c8098ea1d88936b81b9e68e` |
 | ALFA TF-IDF | `runs/eval_nl2bash/base/icalfa/summary_tfidf.json` | 1/300 = 0.33% [0.00, 1.00], 0 errors; 521 s; summary SHA256 `6c4f90417113402dd307326806225f0a55c2b628283ff4281a1f60efe22a91ac` |
-| ALFA `embed` | `runs/eval_nl2bash/base/icalfa/summary_embed.json` | 5/297 = 1.68% [0.34, 3.37] excluding 3 errors (tasks 77, 231, 236); 5/300 = 1.67% [0.33, 3.33] errors-as-wrong; 574 s; summary SHA256 `719a3cb3e53e002c051b310b76fa0b1b30c9770c9f5d1c45f8703b02c7945390` |
+| ALFA `embed` | Primary Linux truncating-proxy re-score; legacy summary `runs/eval_nl2bash/base/icalfa/summary_embed.json` | **6/300 = 2.00%** [0.67, 3.67], 0 benchmark errors; legacy endpoint (historical): 5/297 = 1.68% [0.34, 3.37] excluding 3 errors (tasks 77, 231, 236), 5/300 = 1.67% errors-as-wrong, 574 s, summary SHA256 `719a3cb3e53e002c051b310b76fa0b1b30c9770c9f5d1c45f8703b02c7945390` |
 | ALFA classic | `runs/eval_nl2bash/base/classic/classic_summary.json` | Exact 0/300 = 0.00%; template 0/300 = 0.00%; syntax 293/300 = 97.67%; bashlint-covered template 0/249; 4 s |
 | ALFA masked CE | `runs/eval_nl2bash/base/masked_loss_test.json` | CE 3.968780, ppl 52.9199, 6,299 supervised tokens; audit-clean 288 tasks CE 3.964926; 6 s |
 | Dev masked CE | `runs/eval_nl2bash/base/masked_loss_dev.json` | CE 4.110601, ppl 60.9833, 10,654 supervised tokens; audit-clean 418 items CE 4.059043; 5 s |
@@ -191,7 +195,7 @@ This is a **superseded pilot**, not a reportable result. It is preserved because
 | Step | Result |
 |---|---|
 | Overall | `bash eval_nl2bash/run_all.sh sft runs/sft_quality_only_full/best_dev.pt runs/eval_nl2bash/quality_only ../nl2bash_ext data/nl2bash/processed`; 1,842 s evaluation wall-clock |
-| ALFA `embed` | 66/292 = 22.60% [17.81, 27.40]; 8 benchmark errors; errors-as-wrong 66/300 = 22.00% |
+| ALFA `embed` | Primary proxy: **72/300 = 24.00%** [19.33, 29.00], 0 benchmark errors; legacy endpoint (historical): 66/292 = 22.60% [17.81, 27.40], 8 benchmark errors, errors-as-wrong 66/300 = 22.00% |
 | ALFA TF-IDF | 40/300 = 13.33% [9.67, 17.33]; 0 errors |
 | ALFA classic | Exact 16/300 = 5.33%; template 28/300 = 9.33%; syntax 297/300 = 99.00% |
 | ALFA masked CE | 0.887386 (ppl 2.4286) |
@@ -199,14 +203,14 @@ This is a **superseded pilot**, not a reportable result. It is preserved because
 | Retention | HellaSwag `acc_norm` 35.98; PIQA `acc` 64.25; ARC-Easy `acc` 52.23; ARC-Challenge `acc_norm` 28.41 |
 | Frozen L2 CE | 3.700450 (ppl 40.46) |
 | Docker note | One attempt discarded because stale container names produced 31 task errors (`runs/eval_nl2bash/quality_only_dockerfail`); clean rerun rc=0 with unchanged predictions |
-| Decision | Best ALFA CE, NL2Bash exact/template, and multiple-choice retention; worst ALFA embed among the four. Not a global winner. |
+| Decision | Best ALFA CE, NL2Bash exact/template, and multiple-choice retention; tied lowest ALFA proxy embed with cap-only. Not a global winner. |
 
 ### E6 — Factorial cap-only evaluation (complete)
 
 | Step | Result |
 |---|---|
 | Overall | `bash eval_nl2bash/run_all.sh sft runs/sft_cap_only_full/best_dev.pt runs/eval_nl2bash/cap_only ../nl2bash_ext data/nl2bash/processed`; 1,764 s evaluation wall-clock |
-| ALFA `embed` | 71/295 = 24.07% [19.32, 29.15]; 5 benchmark errors; errors-as-wrong 71/300 = 23.67% |
+| ALFA `embed` | Primary proxy: **72/300 = 24.00%** [19.33, 29.00], 0 benchmark errors; legacy endpoint (historical): 71/295 = 24.07% [19.32, 29.15], 5 benchmark errors, errors-as-wrong 71/300 = 23.67% |
 | ALFA TF-IDF | 38/300 = 12.67% [9.00, 16.67]; 0 errors; task-7 error retried successfully |
 | ALFA classic | Exact 14/300 = 4.67%; template 25/300 = 8.33%; syntax 298/300 = 99.33% |
 | ALFA masked CE | 0.933563 (ppl 2.5435) |
@@ -222,7 +226,7 @@ This is a **superseded pilot**, not a reportable result. It is preserved because
 
 | Metric | Curated | Control | Oracle union | Headroom |
 |---|---:|---:|---:|---:|
-| ALFA `icalfa` embed (292 common) | 78 | 78 | 108 (36.99%) | +30 |
+| ALFA `icalfa` embed (legacy endpoint, 292 common) | 78 | 78 | 108 (36.99%) | +30 |
 | ALFA `icalfa` TF-IDF (299 common) | 55 | 51 | 73 | +18 |
 | Exact (300) | 19 | 16 | 25 | +6 |
 | Template (300) | 32 | 24 | 39 | +7 |
@@ -232,15 +236,16 @@ Classic selector results (exact/template/syntax): curated 19/32/293; control 16/
 
 The `shorter` prior selects 203 curated / 97 control and reaches embed 82/294 = 27.89% (6 benchmark errors), versus curated 80/297 = 26.94% and control 78/293 = 26.62%. Paired embed: shorter vs curated +3 on 294 shared (10/7, p = 0.6291); shorter vs control +3 on 292 shared (24/21, p = 0.7660). Classic paired: exact 1/3 (p = 0.625), template 3/3 (p = 1.0), syntax 0/3 (p = 0.25). TF-IDF is 55/299 = 18.39% (1 benchmark error), versus curated 56/300 = 18.67% and control 51/299 = 17.06%; on 299 shared tasks it is 55 vs 55 against curated (7/7, p = 1.0) and 55 vs 51 against control (16/12, p = 0.5716). The length prior is therefore mixed/neutral, not a consistent gain.
 
-Decision: the oracle complementarity is real, but label-free confidence selection does not recover it and the length prior is mixed/neutral: +0.95 pp embed, +2 exact, +3 syntax, but no template or TF-IDF gain and no significant paired comparison. Exploratory mixed/neutral result; no deployable ensemble or benchmark win is claimed. This motivates a learned selector or execution-aware reranking, which would need test-time feedback unavailable here. No new training was run; the inference/classic re-scoring cost was not separately metered.
+Decision (exploratory legacy-endpoint embed only; not re-scored through the proxy): the oracle complementarity is real, but label-free confidence selection does not recover it and the length prior is mixed/neutral: +0.95 pp embed, +2 exact, +3 syntax, but no template or TF-IDF gain and no significant paired comparison. Exploratory mixed/neutral result; no deployable ensemble or benchmark win is claimed. This motivates a learned selector or execution-aware reranking, which would need test-time feedback unavailable here. No new training was run; the inference/classic re-scoring cost was not separately metered.
 
 ## 5. Statistical comparisons
 
-All tests are exact two-sided McNemar/binomial on paired predictions; p-values are unadjusted. The `embed` comparison uses the 292 tasks scored `ok` by both SFT arms; the TF-IDF comparison uses 299.
+All tests are exact two-sided McNemar/binomial on paired predictions; p-values are unadjusted. The primary `embed` comparison uses the proxy re-score on the 299 tasks valid for both SFT arms; the legacy-endpoint comparison on 292 shared tasks is shown for history. The TF-IDF comparison uses 299.
 
 | Metric | Curated | Control | Discordant (curated-only / control-only) | p |
 |---|---:|---:|---:|---:|
-| ALFA `icalfa` embed (292 shared) | 78 | 78 | 30 / 30 | **1.000** |
+| ALFA `icalfa` embed (proxy, 299 shared) | 80 | 79 | 31 / 30 | **1.000** |
+| ALFA `icalfa` embed (legacy endpoint, 292 shared) | 78 | 78 | 30 / 30 | 1.000 |
 | ALFA `icalfa` TF-IDF (299 shared) | 55 | 51 | 22 / 18 | 0.636 |
 | ALFA exact | 19 | 16 | 9 / 6 | 0.607 |
 | ALFA template | 32 | 24 | 15 / 7 | 0.134 |
@@ -249,21 +254,21 @@ All tests are exact two-sided McNemar/binomial on paired predictions; p-values a
 | NL2Bash template | 68 | 86 | 16 / 34 | **0.0153** |
 | NL2Bash syntax | 595 | 592 | 12 / 9 | 0.664 |
 
-The primary `embed` judge is a tie. The NL2Bash template difference is the only unadjusted p < 0.05 and favors the control; it does not survive an eight-test Bonferroni correction (0.05/8 = 0.00625; 0.0153 × 8 ≈ 0.12). After removing the 12 ALFA tasks near-duplicated by either arm, the TF-IDF comparison leaves 287 paired tasks, curated 52 vs control 49 (21/18 discordant, p = 0.749). The report treats this as inconclusive, not as a curated win. SFT vs base is decisive on ALFA: embed 80 vs 5 (p = 7.3e-20) and 78 vs 5 (p = 2.7e-19); TF-IDF p ≈ 1e-17/1e-15.
+The primary `embed` judge is a tie. The NL2Bash template difference is the only unadjusted p < 0.05 and favors the control; it does not survive an eight-test Bonferroni correction (0.05/8 = 0.00625; 0.0153 × 8 ≈ 0.12). After removing the 12 ALFA tasks near-duplicated by either arm, the TF-IDF comparison leaves 287 paired tasks, curated 52 vs control 49 (21/18 discordant, p = 0.749). The report treats this as inconclusive, not as a curated win. SFT vs base is decisive on ALFA (proxy `embed`): curated 81 vs base 6 (p = 4.0e-19) and control 79 vs base 6 (p = 1.4e-18); TF-IDF p ≈ 1e-17/1e-15 (legacy p = 7.3e-20/2.7e-19).
 
 ### 5.1 Post-hoc 2x2 factorial
 
-Common valid ALFA n = 289 for the embed contrasts. TF-IDF uses 299 pairs where control task 185 is an error, and 300 pairs for the two curated comparisons that do not involve control. p-values are unadjusted exact McNemar.
+Primary proxy `embed` contrasts use the 299 tasks valid for all four arms; the legacy-endpoint contrasts use 289 common tasks (history). TF-IDF uses 299 pairs where control task 185 is an error, and 300 pairs for the two curated comparisons that do not involve control. p-values are unadjusted exact McNemar.
 
 | Contrast | Embed Δ pp (p) | TF-IDF Δ tasks / pp (p) | CE Δ nats [95% CI] |
 |---|---:|---:|---:|
-| Quality-only vs control | −4.15 (0.155) | −11 / −3.69 (0.135) | −0.0163 [−0.0315, −0.0015] |
-| Curated vs cap-only | +2.77 (0.396) | +18 / +6.02 (0.0114) | +0.0087 [−0.0068, +0.0238] |
-| Cap-only vs control | −2.77 (0.403) | −13 / −4.35 (0.105) | +0.0302 [+0.0088, +0.0516] |
-| Curated vs quality-only | +4.15 (0.155) | +16 / +5.35 (0.0195) | +0.0552 [+0.0331, +0.0779] |
-| **Interaction** | **+6.92** [−1.04, +14.88] | **+9.69** [+3.11, +16.61] | **+0.0250** [+0.0046, +0.0459] |
+| Quality-only vs control | −2.68 (0.358) | −11 / −3.69 (0.135) | −0.0163 [−0.0315, −0.0015] |
+| Curated vs cap-only | +2.68 (0.396) | +18 / +6.02 (0.0114) | +0.0087 [−0.0068, +0.0238] |
+| Cap-only vs control | −2.34 (0.477) | −13 / −4.35 (0.105) | +0.0302 [+0.0088, +0.0516] |
+| Curated vs quality-only | +3.01 (0.306) | +16 / +5.35 (0.0195) | +0.0552 [+0.0331, +0.0779] |
+| **Interaction** | **+5.35** [−2.34, +13.04] | **+9.69** [+3.11, +16.61] | **+0.0250** [+0.0046, +0.0459] |
 
-Exact interaction +1.04 pp [−2.08, +4.15]; template +0.35 pp [−3.46, +4.15]. The primary embed interaction CI includes zero; TF-IDF and CE exclude zero.
+Exact interaction +1.04 pp [−2.08, +4.15]; template +0.35 pp [−3.46, +4.15]. The primary proxy embed interaction CI includes zero; TF-IDF and CE exclude zero. Legacy-endpoint embed contrasts on 289 tasks: −4.15 (p = 0.155), +2.77 (0.396), −2.77 (0.403), +4.15 (0.155), interaction +6.92 pp [−1.04, +14.88].
 
 NL2Bash paired contrasts (exact / template / syntax; discordant A/B; exact p):
 
@@ -296,13 +301,13 @@ Exact normalized matches are zero in every cell. The control has more near neigh
 2. **Curated ALFA TF-IDF advantage is not significant.** 56/300 vs 51/300; on 299 shared tasks 55 vs 51, p = 0.636. With audit filtering, 52 vs 49 on 287 tasks, p = 0.749.
 3. **Control is better on NL2Bash exact/template and all masked-CE measurements.** NL2Bash template 86/606 vs 68/606, p = 0.0153 unadjusted; masked CE 0.9263 vs 1.0023. The template result does not survive an eight-test Bonferroni correction.
 4. **Both SFT arms forget.** Curated L2 CE 3.7344 vs base 2.799646; control 3.6199. HellaSwag `acc_norm` 35.69/35.94 vs base 39.07; ARC-Easy 49.37/51.43 vs base 58.38.
-5. **Curated `embed` initially failed for an environmental reason, then completed.** At 23:55 UTC on 26 November, Ollama was not reachable and the scorer exited immediately. A separate run after Ollama became available completed 300/300 with 80/297 = 26.94% excluding three 512-token errors. The initial failure is preserved as an infrastructure failure, not a model result.
-6. **`embed` benchmark errors differ by model.** Curated 3 (77, 216, 231), base 3 (77, 231, 236), control 7 (0, 77, 91, 99, 185, 231, 236), quality-only 8, cap-only 5. Six of control's seven are the legacy 512-token limit; task 185 is the icalfa list-index bug. Errors-as-wrong and excluding-errors numbers differ.
+5. **Curated `embed` initially failed for an environmental reason, then completed; primary proxy re-score is 81/300 = 27.00%.** At 23:55 UTC on 26 November, Ollama was not reachable and the scorer exited immediately. A separate legacy-endpoint run completed 300/300 with 80/297 = 26.94% excluding three 512-token errors; the Linux truncating-proxy re-score removed those errors and is the primary result. The initial failure is preserved as an infrastructure failure, not a model result.
+6. **`embed` benchmark errors differ by model and endpoint.** Legacy endpoint: curated 3 (77, 216, 231), base 3 (77, 231, 236), control 7 (0, 77, 91, 99, 185, 231, 236), quality-only 8, cap-only 5; all except control task 185 were 512-token limits. The proxy re-score removes every 512-token error; only control task 185 (icalfa list-index bug) remains. Errors-as-wrong and excluding-errors numbers differ.
 7. **Restart replay.** The curated run executed 20 updates twice because the saved state lagged the log. The canonical result is 872 updates; the compute and token exposure including replay are reported explicitly.
 8. **Old-code evaluation pilot is superseded.** The 10-task TF-IDF result (2/10) and 18/300 exact match from the older generation are not the final result.
-9. **Verification status.** `tests.test_nl2bash_data` passes 25/25 after correcting one stale whitespace expectation (test-only; no template/training/evaluation semantics changed); `eval_nl2bash/tests` reports 62 tests OK with 3 network-dependent skips; `tests.test_sft` passes 40 tests with 1 skip. No unresolved test failures.
-10. **Factorial is a trade-off, not a single winner.** Cap-only raises dev/ALFA CE and hurts single-component ALFA function; quality-only matches control CE but is functionally weaker on ALFA. The primary embed interaction (+6.92 pp [−1.04,+14.88]) includes zero; TF-IDF (+9.69 pp [+3.11,+16.61]) and CE (+0.0250 [+0.0046,+0.0459]) interactions exclude zero. NL2Bash favors quality-only; ALFA function favors curated/control; cap-only is the syntax specialist.
-11. **Ensemble selection is exploratory mixed/neutral.** The oracle union is 108/292 vs 78/78, but label-free confidence selectors fail; the `shorter` prior gives +0.95 pp embed (p = 0.6291 vs curated, p = 0.7660 vs control) with no template or TF-IDF gain (TF-IDF 55/299 = 18.39%, p = 1.0 vs curated, p = 0.5716 vs control). No deployable ensemble win is claimed.
+9. **Verification status.** The tracked top-level `tests/` suite passes 94 tests (1 skipped, optional data-dependent check); `eval_nl2bash/tests` passes all 91 tests with `NL2BASH_ROOT` and `MINIPLE_NL2BASH_DATA` set (3 tests skip without them); `tests.test_sft` passes 40 tests with 1 skip. No unresolved test failures.
+10. **Factorial is a trade-off, not a single winner.** Cap-only raises dev/ALFA CE and hurts single-component ALFA function; quality-only matches control CE but is functionally weaker on ALFA. The primary proxy embed interaction (+5.35 pp [−2.34,+13.04]) includes zero; the legacy-endpoint interaction (+6.92 pp [−1.04,+14.88]) also includes zero; TF-IDF (+9.69 pp [+3.11,+16.61]) and CE (+0.0250 [+0.0046,+0.0459]) interactions exclude zero. NL2Bash favors quality-only; ALFA function favors curated/control; cap-only is the syntax specialist.
+11. **Ensemble selection is exploratory mixed/neutral (legacy-endpoint embed only).** The oracle union is 108/292 vs 78/78, but label-free confidence selectors fail; the `shorter` prior gives +0.95 pp legacy embed (p = 0.6291 vs curated, p = 0.7660 vs control) with no template or TF-IDF gain (TF-IDF 55/299 = 18.39%, p = 1.0 vs curated, p = 0.5716 vs control). These selector predictions were not re-scored through the proxy. No deployable ensemble win is claimed.
 
 ## 8. Decisions
 
@@ -314,28 +319,31 @@ Exact normalized matches are zero in every cell. The control has more near neigh
 | 2026-11-26 | Keep `best_dev.pt` = final update | Dev improved monotonically; no early stopping |
 | 2026-11-26 | Report curated TF-IDF/classic/masked/NL2Bash/retention; curated `embed` initially unavailable | Ollama was down at the first attempt; do not fabricate |
 | 2026-11-27 | Complete curated `embed` separately | Ollama became available; 80/297 with 3 disclosed 512-token errors |
-| 2026-11-27 | Report control/base `embed` with error accounting | Complete runs; 7/3 errors; legacy backend; errors-as-wrong and excluding-errors shown |
-| 2026-11-27 | Do not claim curated superiority | Primary `embed` 78 vs 78, p = 1.0; TF-IDF p = 0.636; exact p = 0.607; NL2Bash template favors control p = 0.0153 unadjusted, not Bonferroni-significant |
+| 2026-11-27 | Report control/base `embed` with error accounting | Complete legacy runs; 7/3 errors; errors-as-wrong and excluding-errors shown; later superseded as primary by the proxy re-score |
+| 2026-11-27 | Do not claim curated superiority | Primary proxy `embed` 80 vs 79 on 299 shared tasks, p = 1.0 (legacy 78 vs 78 on 292, p = 1.0); TF-IDF p = 0.636; exact p = 0.607; NL2Bash template favors control p = 0.0153 unadjusted, not Bonferroni-significant |
 | 2026-11-27 | Complete base and curated `embed`; report 3/7/3 benchmark errors separately | All 300 tasks attempted per model; valid embed denominators 297/293/297 (curated/control/base) |
 | 2026-11-27 | Run post-hoc 2x2 factorial (quality filters × utility cap) | Main bundle result cannot attribute the cap vs remaining quality filters; four token-matched arms |
-| 2026-11-27 | Final factorial decision: no single-metric winner; component trade-off | Primary embed interaction +6.92 pp CI [−1.04,+14.88] includes zero; TF-IDF +9.69 pp [+3.11,+16.61] and CE +0.0250 [+0.0046,+0.0459] exclude zero; NL2Bash favors quality-only, ALFA function favors curated/control |
-| 2026-11-27 | Ensemble/candidate selection is exploratory negative/neutral | Oracle union 108/292 but confidence selectors fail; shorter +0.95 pp embed not significant; no deployable gain |
-| 2026-11-27 | Final conclusion: pre-specified bundle contrast null, factorial shows a trade-off, not a simple bundle-null or universal win | Embed tie p = 1.0; control better likelihood/NL2Bash; no benchmark superiority claimed |
+| 2026-11-27 | Final factorial decision: no single-metric winner; component trade-off | Primary proxy embed interaction +5.35 pp CI [−2.34,+13.04] includes zero (legacy +6.92 pp [−1.04,+14.88]); TF-IDF +9.69 pp [+3.11,+16.61] and CE +0.0250 [+0.0046,+0.0459] exclude zero; NL2Bash favors quality-only, ALFA function favors curated/control |
+| 2026-11-27 | Ensemble/candidate selection is exploratory negative/neutral | Legacy-endpoint embed only: oracle union 108/292 but confidence selectors fail; shorter +0.95 pp embed not significant; no deployable gain |
+| 2026-11-27 | Final conclusion: pre-specified bundle contrast null, factorial shows a trade-off, not a simple bundle-null or universal win | Proxy embed tie 80 vs 79 on 299 (p = 1.0; legacy 78-78 on 292); control better likelihood/NL2Bash; no benchmark superiority claimed |
+| 2026-12-03 | Make the Linux truncating-proxy re-score the primary `embed` result | Removes all 512-token legacy-endpoint errors; only control task 185 (`icalfa` bug) remains; legacy numbers kept as historical |
+| 2026-12-08 | Complete pre-registered five-seed replication, IFEval, and blind human calibration | Five-seed `embed` difference +1.25 pp [−1.82,+4.32] confirms the tie; control lower dev/ALFA/L2 CE; IFEval prompt strict 13.0/13.3/13.5 vs 25.0 echo; calibration kappa 0.54/0.55, human estimate 19.1% vs 28.3% (post hoc, CI includes zero) |
 
 ## 9. Status and optional future work
 
-**Protocol deviations documented:** ALFA and NL2Bash are public development benchmarks with public test labels, not an instructor-held-out private test; the analysis plan was not preregistered, and both the 2x2 factorial and the ensemble/candidate-selection analysis are post hoc; Track E's generic instruction-following requirement is operationalized as executable NL→Bash (InterCode-ALFA) rather than IFEval; only one seed was run; the `icalfa` embed judge used the legacy 512-token endpoint and has 3/7/3 benchmark errors for curated/control/base, plus 8/5 for quality-only/cap-only. The base model uses a 5-shot plain prompt; SFT uses the chat template.
+**Protocol deviations documented:** ALFA and NL2Bash are public development benchmarks with public test labels, not an instructor-held-out private test; the original analysis plan was not preregistered, and the 2x2 factorial and ensemble/candidate-selection analyses are post hoc. The five-seed replication and IFEval were added later with plans frozen in advance; the main arms have five seeds each, while the factorial arms and ensemble are single-seed/post hoc. The `icalfa` embed judge first ran on the legacy 512-token endpoint (legacy errors 3/7/3 for curated/control/base plus 8/5 for quality-only/cap-only); the primary result is the truncating-proxy re-score, whose only error is control task 185. Human calibration covers 100 stratified curated/control ALFA units only, not base or factorial arms. The base model uses a 5-shot plain prompt; SFT uses the training chat template, which confounds IFEval with its fixed `Write a bash command for: ` prefix. The ensemble analysis uses legacy-endpoint embed scores only.
 
-**The reported experiment is complete.** All training, base/SFT evaluation, both `icalfa` judges, retention, masked CE, combined per-arm reports, the post-hoc 2x2 factorial, and the exploratory ensemble/candidate-selection analysis are complete. The only remaining items are optional future work, not unmeasured parts of the reported experiment:
+**The reported experiment is complete.** All training, base/SFT evaluation, both `icalfa` judges, the Linux proxy re-score, retention, masked CE, combined per-arm reports, the five-seed replication, IFEval, the blind human calibration, the post-hoc 2x2 factorial, and the exploratory ensemble/candidate-selection analysis are complete. The only remaining items are optional future work, not unmeasured parts of the reported experiment:
 
 - Individual syntax/placeholder/length filter ablation (the cap vs quality bundle is now covered by the factorial).
-- At least two additional seeds (1338, 1339) for run-to-run variation.
+- Additional seeds for the factorial arms (the main arms now have five).
 - Learned selector or execution-aware reranking; execution-aware reranking needs test-time feedback unavailable here.
 - Adapter/full-fine-tuning comparison.
 - Multi-turn/system-role SFT.
 - Learning-rate/schedule sweep to study the retention drop.
-- Human evaluation of generated commands.
+- Human evaluation of base/factorial predictions and a wider sample (the 100-unit main-arm calibration is complete).
 - Semantic (not only lexical) decontamination audit.
+- IFEval without the training-prefix confound.
 
 Known provenance gaps that are not measurements: the exact shell history/interpreter path (argv is in `run_config.json`; the launcher-equivalent command is in the report) and the cause of the curated training interruption (no log/status record).
 
@@ -344,8 +352,8 @@ Known provenance gaps that are not measurements: the exact shell history/interpr
 - Data build: `prepare_nl2bash_data.py download` / `build` / `analyze`; split hashes in `docs/data/nl2bash/provenance.md`.
 - Training: `scripts/train_sft.sh` with the environment variables in the report, section XI-B; exact argv in each `run_config.json`.
 - Evaluation: `eval_nl2bash/run_all.sh sft <checkpoint> <out-dir> <nl2bash-root> <splits-dir>` for curated/control, and `eval_nl2bash/run_all.sh base baselines/50b/final_l3_mix.pt runs/eval_nl2bash/base ...` for base; full commands in `runs/eval_nl2bash/summary.md` and report section XI-B.
-- Curated `embed` separate command: `python -m eval_nl2bash.icalfa_scorer --predictions runs/eval_nl2bash/curated/predictions.jsonl --mode embed --out-dir runs/eval_nl2bash/curated/icalfa`.
-- Combined per-arm reports: `runs/eval_nl2bash/report_curated/` and `runs/eval_nl2bash/report_control/`; evaluation-only (`result_eval.json`, training fields null). Complete records: `docs/sft/eval/result_curated.json`, `docs/sft/eval/result_control.json`.
+- Curated `embed` separate legacy command: `python -m eval_nl2bash.icalfa_scorer --predictions runs/eval_nl2bash/curated/predictions.jsonl --mode embed --out-dir runs/eval_nl2bash/curated/icalfa`; the primary proxy re-score and its statistics are produced by `eval_nl2bash/ollama_truncate_proxy.py` and `eval_nl2bash/proxy_rescore_stats.py` (report Section XI-B), with results in `docs/sft/eval/proxy_rescore.json`.
+- Combined per-arm reports: `runs/eval_nl2bash/report_curated/` and `runs/eval_nl2bash/report_control/`; evaluation-only (`result_eval.json`, training fields null). Complete records: `docs/sft/eval/result_curated.json`, `docs/sft/eval/result_control.json`. Seed/IFEval/calibration/proxy artefacts: `docs/sft/eval/seed_summary.json`, `docs/sft/eval/proxy_rescore.json`, `docs/sft/eval/generation_variability.json`, `eval_nl2bash/results/ifeval/`, `eval_nl2bash/results/calibration/`, and archives `seeds_ifeval.tgz` and `eval_for_simone.tgz` at the repository root.
 - Audit record: `docs/sft/eval/audit-clean.json` (own SHA256 `9b9b024b34ca4a12491ea4a22157abba3f993c10b4e22eab160635495cad366f`; internal audit file hashes are recorded there).
 - Factorial artefacts: `docs/sft/factorial/README.md`, `summary.md`, `splits.json`, `audit.json`, `results.json`, `result_quality_only.json`, `result_cap_only.json`, `interaction.png`, `dev_curves.png`.
 - Ensemble artefacts: `docs/sft/ensemble/README.md`, `docs/sft/ensemble/selection.json`, and `runs/eval_nl2bash/ensemble_{self,cross_mean,curated,control,shorter}/`; the oracle union is diagnostic only.
@@ -360,8 +368,9 @@ Known provenance gaps that are not measurements: the exact shell history/interpr
 - Factorial training active: quality-only 0.1572 + cap-only 0.1599 = 0.3171 GPU-h; evaluation 1,842 s + 1,764 s; arm totals 0.6688 + 0.6499 = 1.3187 GPU-h.
 - **Project total including the post-hoc factorial: 1.2845 + 1.3187 = 2.6032 GPU-h** (upper bound; includes Docker/Ollama waits and slow shared-disk checkpoint writes).
 - Ensemble/candidate selection: no new training. Its inference/classic re-scoring cost was not separately metered; do not add a GPU-hour estimate.
+- Seed replication and IFEval: 0.782 GPU-h active training for the eight new runs (0.077–0.120 h each) plus 0.782 h of IFEval generation for the eleven checkpoints (RTX 3090, per IFEval metadata). The interrupted control seed-1338 attempt is not counted; the archive does not record the evaluation time of the eight new checkpoints.
 
-This ledger and the report are documentation additions; no data, model, training-output, or evaluation-output modification was performed.
+This ledger and the report are documentation/record-metadata additions; no data, model, training-output, or evaluation-output result was modified.
 
 ## Appendix: commit hashes after the 2026-11-27 history rewrite
 

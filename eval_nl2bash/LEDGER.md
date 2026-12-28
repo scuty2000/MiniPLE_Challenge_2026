@@ -258,14 +258,14 @@ This ledger cites some pre-rewrite hashes. The old→new map is in
 | 61 | Tests | 6 new tests on synthetic runs: allocation, blindness, determinism and freeze, dedupe, perfect-judge and census exactness, adjudication and unsure flow, resumable labelling. Full suite 73/73 pass |
 | 62 | Dry run with real file formats | The `alt` and `rotated` judge-validation outputs used as two pseudo-models; `sample` (n = 40), `label` (2 demo labels), `analyze` (INCOMPLETE warning shown). Plumbing check only, not a calibration result |
 
-**Not done:** real sampling and labelling. The SFT `predictions.jsonl` and `icalfa` score
-files are on the training host and have not been received yet.
+**Not done at this stage:** real sampling and labelling. The SFT `predictions.jsonl` and `icalfa` score
+files are on the training host and have not been received yet. (Completed later; see entries 63 onward.)
 
 ## 2026-12-04: Linux results received; calibration sample drawn; main-arm curves
 
 The data/SFT owner pushed `eval_for_simone.tgz` (sha256 `7bb22942…3cee`) and
-`docs/report/status_report.{tex,pdf}`. The archive was unpacked outside the repository
-(`~/Documents/miniple-nl2bash-data/linux_runs_2026-12-03/`).
+the historical status report (kept locally, no longer part of the submitted tree).
+The archive was unpacked outside the repository.
 
 | # | What | Result |
 |---|---|---|
@@ -288,7 +288,7 @@ The data/SFT owner pushed `eval_for_simone.tgz` (sha256 `7bb22942…3cee`) and
 | 74 | Proxy embed, factorial | 299 common tasks (only control #185 missing). Interaction +5.35 pp [−2.34, +13.04], includes zero; TF-IDF on the same 299 tasks +9.36 pp [+3.01, +16.05] |
 | 75 | `docs/sft/report.md` | Proxy embed is now the primary judge everywhere it was re-scored (abstract, Tables XI, XIII, XV, XVIII, XX, XXII, conclusion); legacy values kept and labelled. New Figure 1 (main-arm curves; factorial figures renumbered 2-3). VII-F: Linux judge validation (Table XIV-b) and a placeholder for the human calibration. New VII-G: proxy, judge noise (11/1474 flips), generation non-reproducibility (232/300). Tables XXIV-XXV, the ensemble section and the `shorter` selector stay on the legacy endpoint and say so |
 
-**Not done:** the human-calibration paragraph in VII-F (and limitation 15) waits for both label files.
+**Not done at this stage:** the human-calibration paragraph in VII-F (and limitation 15) waits for both label files. (Completed later in this ledger.)
 
 ## 2026-12-07: generation spread of the curated checkpoint; host paths removed from the report
 
@@ -375,5 +375,5 @@ A review of the work against the Track E text raised four points. Three are hand
 | # | What | Result |
 |---|---|---|
 | 107 | **Near-duplicate removal made explicit** | No data or split changed. Report II-C, III-F and limitation 7 now state that the word-token thresholds (prompt 0.80, command 0.90) are the declared definition of near duplicate for the training pool; that near-duplicate removal is applied against the held-out data, while inside the training pool only exact normalized duplicate pairs are removed (`data_pipeline.decontaminate.deduplicate_exact_pairs`); and that the stricter character-3gram audit's residual neighbours were kept and measured. The audit-clean `embed` (proxy) result is now quoted in III-F: curated 76/288 = 26.39%, control 74/287 = 25.78%, base 6/288 = 2.08% |
-| 108 | **IFEval prompt prefix disclosed** | `ifeval_eval.py` gives SFT checkpoints the training chat template, so every IFEval prompt starts with `Write a bash command for: ` (frozen in entry 87; unchanged). Report abstract, VII-I, limitation 2 and the conclusion now say so, and no longer attribute the Bash-style answers to the fine-tuning alone: fine-tuning and prefix are confounded, and no run without the prefix was made. `eval_nl2bash/README.md` documents the prompt for both model kinds. No IFEval number changed |
+| 108 | **IFEval prompt prefix disclosed** | `ifeval_eval.py` gives SFT checkpoints the training chat template, so every IFEval prompt starts with `Write a bash command for: ` (frozen in entry 87; unchanged). Report abstract, VII-I, limitation 2 and the conclusion now say so, and no longer attribute the Bash-style answers to the fine-tuning alone: fine-tuning and prefix are confounded, and no run without the prefix was made. `docs/sft/eval/README.md` and report VII-I document the prompt for both model kinds. No IFEval number changed |
 | 109 | **Result records brought up to date** | New `update_result_records.py` copies the proxy re-score (`metrics.icalfa.embed_proxy`, primary; the legacy `embed` block is kept with `superseded_by`), the seed replication, the seed-1337 IFEval scores with base and echo floor, and the human calibration into `docs/sft/eval/result_{curated,control}.json`, reading every number from the committed artefacts. Out-of-date limitations (single seed, legacy endpoint, no human evaluation) are rewritten and the IFEval-prefix limitation is added; all other fields are unchanged. `--check` reports stale records; `tests/test_result_records.py` (3 tests) fails if the records drift from the artefacts. `python -m unittest discover -s eval_nl2bash/tests -t .` on the macOS host: 91 run, OK, 30 skipped (torch/tokenizers/lm_eval/data checkout not installed on this host) |

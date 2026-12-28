@@ -156,6 +156,11 @@ def limitations(old: list[str], arm: str, proxy: dict, seeds: dict, cal: dict) -
          "inside the training pool only exact normalized duplicate pairs are removed. A stricter character-3gram "
          "audit still flags residual neighbours; they were kept and measured (metrics.audit_clean and "
          "metrics.icalfa.embed_proxy.audit_clean), and the conclusions do not change."),
+        (("BF16 generation is not bitwise stable",),
+         "BF16 generation is not bitwise stable: across three greedy generations of the same curated checkpoint and "
+         "prompts, the three pairs share 232/221/260 of 300 predictions (68/79/40 changed); ALFA accuracy spans "
+         "82-86/300 (embed, proxy) and 54-56/300 (tfidf), with all 900 task scores per judge ok "
+         "(docs/sft/eval/generation_variability.json)."),
     ]
     out = []
     for item in old:

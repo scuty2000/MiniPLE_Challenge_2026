@@ -6,18 +6,22 @@ result remains the primary comparison.
 
 ## Motivation
 
-The two SFT arms tie on the primary ALFA `icalfa` `embed` judge (78/78 on 292
-shared tasks), but they are not failing on the same tasks. On the 292 tasks
-valid for both, 48 are solved by both, 30 only by curated, and 30 only by
-control. An oracle that could choose the better candidate per task would score
-**108/292 = 36.99%**, versus 26.94% for curated and 26.62% for control. That
-10-point headroom is a complementarity signal, not a deployable result.
+This exploratory analysis uses only the **legacy-endpoint** ALFA `icalfa` `embed`
+scores; the selector predictions were not re-scored through the truncating
+proxy. The primary report result is the proxy tie (curated 80 vs control 79 on
+299 shared tasks, p = 1.0; full scores 81/300 vs 79/299). On the legacy endpoint
+the two SFT arms tie 78/78 on 292 shared tasks, but they are not failing on the
+same tasks. On the 292 tasks valid for both, 48 are solved by both, 30 only by
+curated, and 30 only by control. An oracle that could choose the better
+candidate per task would score **108/292 = 36.99%**, versus 26.94% for curated
+and 26.62% for control (legacy values). That 10-point headroom is a
+complementarity signal, not a deployable result.
 
 The same complementarity appears in the static metrics and TF-IDF:
 
 | Metric | Curated | Control | Oracle union | Oracle headroom |
 |---|---:|---:|---:|---:|
-| ALFA `icalfa` embed (292 shared) | 78 | 78 | 108 | +30 |
+| ALFA `icalfa` embed (legacy endpoint, 292 shared) | 78 | 78 | 108 | +30 |
 | ALFA `icalfa` TF-IDF (299 shared) | 55 | 51 | 73 | +18 |
 | ALFA exact (300) | 19 | 16 | 25 | +6 |
 | ALFA template (300) | 32 | 24 | 39 | +7 |
@@ -48,8 +52,8 @@ never reads `bash`, `bash2`, difficulty, or judge output.
 ## Classic-metric result
 
 The label-free selectors were evaluated with the normal classic metrics. The
-primary `icalfa` embed result for the best classic selector (`shorter`) is
-reported below.
+exploratory legacy-endpoint `icalfa` embed result for the best classic selector
+(`shorter`) is reported below; these scores are not the primary proxy result.
 
 | Selector | Exact | Template | Syntax | Selected curated/control |
 |---|---:|---:|---:|---:|
@@ -74,9 +78,10 @@ oracle headroom is usable.
 
 ## Functional result
 
-The `shorter` selector was scored by both unmodified `icalfa` judges. Embed:
+The `shorter` selector was scored by both unmodified `icalfa` judges on the
+legacy endpoint (not re-scored through the proxy). Embed:
 **82/294 = 27.89%** (6 benchmark errors) versus curated 80/297 = 26.94% and
-control 78/293 = 26.62%; paired +3 on 294 shared tasks (10/7 discordant, exact
+control 78/293 = 26.62% (all legacy-endpoint values); paired +3 on 294 shared tasks (10/7 discordant, exact
 McNemar p = 0.6291) against curated, and +3 on 292 shared (24/21, p = 0.7660)
 against control. TF-IDF: **55/299 = 18.39%** (1 benchmark error) versus
 curated 56/300 = 18.67% and control 51/299 = 17.06%; on 299 shared tasks it is

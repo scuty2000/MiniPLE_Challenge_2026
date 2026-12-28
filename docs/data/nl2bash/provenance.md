@@ -92,12 +92,9 @@ generated training pool and `dev` reports zero eval val/exclude hits in
 ## Reproduce
 
 ```bash
-/home/scutigliani/miniforge3/envs/fds-competition/bin/python \
-  prepare_nl2bash_data.py download
-/home/scutigliani/miniforge3/envs/fds-competition/bin/python \
-  prepare_nl2bash_data.py build
-/home/scutigliani/miniforge3/envs/fds-competition/bin/python \
-  prepare_nl2bash_data.py analyze
+python prepare_nl2bash_data.py download
+python prepare_nl2bash_data.py build
+python prepare_nl2bash_data.py analyze
 ```
 
 The download step verifies the pinned source hashes. The build step writes the

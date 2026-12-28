@@ -443,5 +443,95 @@
     264,
     265,
     280
-  ]
+  ],
+  "primary_embed_source": "docs/sft/eval/proxy_rescore.json",
+  "legacy_embed_note": "The existing embed fields (arms.*.alfa_embed_excl, arms.*.common_embed_acc, the embed contrasts and interaction_pp) are the historical legacy-endpoint analysis on 289 common tasks; the primary proxy re-score is in proxy_rescore.",
+  "proxy_common_valid_tasks": 299,
+  "proxy_rescore": {
+    "source": "docs/sft/eval/proxy_rescore.json",
+    "arms": {
+      "control": {
+        "n": 299,
+        "correct": 79,
+        "accuracy": 0.26421404682274247,
+        "ci95": [
+          0.2140468227424749,
+          0.31438127090301005
+        ],
+        "benchmark_errors": [
+          185
+        ]
+      },
+      "cap_only": {
+        "n": 300,
+        "correct": 72,
+        "accuracy": 0.24,
+        "ci95": [
+          0.19333333333333333,
+          0.29
+        ],
+        "benchmark_errors": []
+      },
+      "quality_only": {
+        "n": 300,
+        "correct": 72,
+        "accuracy": 0.24,
+        "ci95": [
+          0.19333333333333333,
+          0.29
+        ],
+        "benchmark_errors": []
+      },
+      "curated": {
+        "n": 300,
+        "correct": 81,
+        "accuracy": 0.27,
+        "ci95": [
+          0.22,
+          0.32
+        ],
+        "benchmark_errors": []
+      }
+    },
+    "contrasts": {
+      "quality_only_vs_control": {
+        "delta_pp": -2.6755852842809347,
+        "discordant_a_only": 25,
+        "discordant_b_only": 33,
+        "p": 0.3581433018061379
+      },
+      "curated_vs_cap_only": {
+        "delta_pp": 2.6755852842809347,
+        "discordant_a_only": 38,
+        "discordant_b_only": 30,
+        "p": 0.39612484029702977
+      },
+      "cap_only_vs_control": {
+        "delta_pp": -2.341137123745818,
+        "discordant_a_only": 32,
+        "discordant_b_only": 39,
+        "p": 0.4766877934342755
+      },
+      "curated_vs_quality_only": {
+        "delta_pp": 3.0100334448160515,
+        "discordant_a_only": 35,
+        "discordant_b_only": 26,
+        "p": 0.30567741986311836
+      }
+    },
+    "interaction_pp": {
+      "estimate": 5.351170568561869,
+      "ci95": [
+        -2.341137123745819,
+        13.043478260869565
+      ]
+    },
+    "tfidf_interaction_pp_same_set": {
+      "estimate": 9.364548494983277,
+      "ci95": [
+        3.0100334448160537,
+        16.05351170568562
+      ]
+    }
+  }
 }

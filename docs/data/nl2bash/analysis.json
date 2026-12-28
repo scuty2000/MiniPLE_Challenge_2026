@@ -107791,7 +107791,7 @@
       }
     },
     "generated_at": "2026-11-26T19:07:02+00:00",
-    "out_dir": "/home/scutigliani/Desktop/università/miniple_challenge/data/nl2bash/processed",
+    "out_dir": "data/nl2bash/processed",
     "raw_counts": {
       "alfa_test": 300,
       "alfa_train": 40639,
@@ -107799,14 +107799,14 @@
       "nl2bash_test": 606,
       "nl2bash_train": 8090
     },
-    "raw_dir": "/home/scutigliani/Desktop/università/miniple_challenge/data/nl2bash/raw",
+    "raw_dir": "data/nl2bash/raw",
     "schema_version": 1,
     "splits": {
       "dev": {
         "bytes": 149211,
         "file": "dev.jsonl",
         "name": "dev",
-        "path": "/home/scutigliani/Desktop/università/miniple_challenge/data/nl2bash/processed/dev.jsonl",
+        "path": "data/nl2bash/processed/dev.jsonl",
         "sha256": "254d76d4d2676c4ef3ed94470d70fe5cb891edfe6a7a515dffcbb6342f9bd728",
         "source_splits": {
           "nl2bash/dev": 526
@@ -107860,7 +107860,7 @@
         "bytes": 114741,
         "file": "test_alfa.jsonl",
         "name": "test_alfa",
-        "path": "/home/scutigliani/Desktop/università/miniple_challenge/data/nl2bash/processed/test_alfa.jsonl",
+        "path": "data/nl2bash/processed/test_alfa.jsonl",
         "sha256": "164f3fd20d35bb633585024f68c9eb73f4ba055ec59401e4590d5797bbf450f4",
         "source_splits": {
           "alfa/test": 300
@@ -107914,7 +107914,7 @@
         "bytes": 174066,
         "file": "test_nl2bash.jsonl",
         "name": "test_nl2bash",
-        "path": "/home/scutigliani/Desktop/università/miniple_challenge/data/nl2bash/processed/test_nl2bash.jsonl",
+        "path": "data/nl2bash/processed/test_nl2bash.jsonl",
         "sha256": "9b3d8f5f483911b27e483b9519b96dbed5b030270409a53ecc6d4ddaf40351fd",
         "source_splits": {
           "nl2bash/test": 606
@@ -107968,7 +107968,7 @@
         "bytes": 8953104,
         "file": "train_alfa_only.jsonl",
         "name": "train_alfa_only",
-        "path": "/home/scutigliani/Desktop/università/miniple_challenge/data/nl2bash/processed/train_alfa_only.jsonl",
+        "path": "data/nl2bash/processed/train_alfa_only.jsonl",
         "sha256": "cb5192071b68b92da566583ab229f05ed192ddfbaac2c55dd18fa855aa930a11",
         "source_splits": {
           "alfa/train": 29079
@@ -108022,7 +108022,7 @@
         "bytes": 10851927,
         "file": "train_clean.jsonl",
         "name": "train_clean",
-        "path": "/home/scutigliani/Desktop/università/miniple_challenge/data/nl2bash/processed/train_clean.jsonl",
+        "path": "data/nl2bash/processed/train_clean.jsonl",
         "sha256": "d029a20eb304ae15ab16f6112e9f471b8305c01c7f9c3e52d29f3bb525d01268",
         "source_splits": {
           "alfa/train": 29079,
@@ -108078,7 +108078,7 @@
         "bytes": 10877599,
         "file": "train_clean_lenient.jsonl",
         "name": "train_clean_lenient",
-        "path": "/home/scutigliani/Desktop/università/miniple_challenge/data/nl2bash/processed/train_clean_lenient.jsonl",
+        "path": "data/nl2bash/processed/train_clean_lenient.jsonl",
         "sha256": "5fc4b3990bfa0983b03de2b04d76f121e5c9eb57696ce75d5e7efb5ebae42c26",
         "source_splits": {
           "alfa/train": 29091,
@@ -108134,7 +108134,7 @@
         "bytes": 7538155,
         "file": "train_control_matched.jsonl",
         "name": "train_control_matched",
-        "path": "/home/scutigliani/Desktop/università/miniple_challenge/data/nl2bash/processed/train_control_matched.jsonl",
+        "path": "data/nl2bash/processed/train_control_matched.jsonl",
         "sha256": "08cea97c2cf911bae102765fef53965541732a65c291b4dcf774243a83511104",
         "source_splits": {
           "alfa/train": 20220,
@@ -108190,7 +108190,7 @@
         "bytes": 8138171,
         "file": "train_curated.jsonl",
         "name": "train_curated",
-        "path": "/home/scutigliani/Desktop/università/miniple_challenge/data/nl2bash/processed/train_curated.jsonl",
+        "path": "data/nl2bash/processed/train_curated.jsonl",
         "sha256": "bfe0b11e97e08ce32b28c122ae9541a0d2a1851f4619b3eadaf8e8caa1a47111",
         "source_splits": {
           "alfa/train": 24611,
@@ -108246,7 +108246,7 @@
         "bytes": 1898823,
         "file": "train_nl2bash_only.jsonl",
         "name": "train_nl2bash_only",
-        "path": "/home/scutigliani/Desktop/università/miniple_challenge/data/nl2bash/processed/train_nl2bash_only.jsonl",
+        "path": "data/nl2bash/processed/train_nl2bash_only.jsonl",
         "sha256": "e76b424689e88c1536bebb8a44687318d5972263704ff95e757219e93e97e07c",
         "source_splits": {
           "nl2bash/train": 6582
@@ -109474,9 +109474,9 @@
     }
   },
   "plots": [
-    "/home/scutigliani/Desktop/università/miniple_challenge/docs/data/nl2bash/plots/utility_distribution.png",
-    "/home/scutigliani/Desktop/università/miniple_challenge/docs/data/nl2bash/plots/command_lengths.png",
-    "/home/scutigliani/Desktop/università/miniple_challenge/docs/data/nl2bash/plots/training_arms.png"
+    "docs/data/nl2bash/plots/utility_distribution.png",
+    "docs/data/nl2bash/plots/command_lengths.png",
+    "docs/data/nl2bash/plots/training_arms.png"
   ],
   "schema_version": 1,
   "threshold_sensitivity_alfa_train_vs_alfa_test": [

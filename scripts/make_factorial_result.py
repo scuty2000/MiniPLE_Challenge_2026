@@ -38,6 +38,7 @@ def main() -> int:
     final = metrics_rows[-1]
     tmpl = jload(REPO / "templates" / "result.json")
     main_record = jload(REPO / "docs" / "sft" / "eval" / "result_curated.json")
+    proxy = jload(REPO / "docs" / "sft" / "eval" / "proxy_rescore.json")["models"][arm]
 
     classic = jload(ev / "classic" / "classic_summary.json")["overall"]
     nl2 = jload(ev / "nl2bash" / "classic" / "classic_summary.json")["overall"]
@@ -72,7 +73,7 @@ def main() -> int:
         "run_name": f"sft_{arm}_full",
         "hypothesis": "A post-hoc 2x2 factorial tests whether the utility cap or the remaining quality filters drive the curated-vs-control difference.",
         "code_revision_or_patch": f"training {cfg['provenance']['git']['commit']} (dirty={cfg['provenance']['git']['dirty']}); evaluation branch at the same main-revision code",
-        "command": (f"PYTHON=/home/scutigliani/.venvs/sft-cuda/bin/python GPU_ID=0 OUT_DIR=runs/sft_{arm}_full "
+        "command": (f"PYTHON=$SFT_ENV_BIN/python GPU_ID=0 OUT_DIR=runs/sft_{arm}_full "
                     f"TRAIN_SPLIT={manifest['train_split']} EVAL_SPLIT=dev MICRO_BATCH=8 GRAD_ACCUM=4 "
                     "LR=1e-4 MUON_LR=2e-4 WARMUP_STEPS=50 MAX_STEPS=0 EVAL_INTERVAL=100 SAVE_INTERVAL=100 "
                     "LOG_INTERVAL=10 EVAL_BATCH_SIZE=8 SEED=1337 DTYPE=bf16 MAX_SEQ_LEN=2048 GRAD_CLIP=1.0 "
@@ -152,7 +153,18 @@ def main() -> int:
                 "tfidf": {"n_attempted": tfidf["overall"]["n_tasks"], **tfidf["overall"]["excluding_errors"],
                           "errors": tfidf["overall"]["n_benchmark_errors"]},
                 "embed": {"n_attempted": embed["overall"]["n_tasks"], **embed["overall"]["excluding_errors"],
-                          "errors": embed["overall"]["n_benchmark_errors"]},
+                          "errors": embed["overall"]["n_benchmark_errors"],
+                          "superseded_by": "embed_proxy"},
+                "embed_proxy": {
+                    "role": "primary embed result (legacy block 'embed' is superseded)",
+                    "backend": "ollama-truncate-proxy/1, icalfa 0.3.6, mxbai-embed-large",
+                    "excluding_errors": proxy["excluding_errors"],
+                    "errors_as_wrong": proxy["errors_as_wrong"],
+                    "benchmark_errors": proxy["benchmark_errors"],
+                    "by_difficulty_correct": proxy["by_difficulty_correct"],
+                    "audit_clean": proxy["audit_clean"],
+                    "source": "docs/sft/eval/proxy_rescore.json",
+                },
             },
             "retention_and_l2": {
                 "hellaswag_acc_norm": retention["hellaswag"]["acc_norm,none"],
@@ -182,9 +194,27 @@ def main() -> int:
     checks = list(main_record["correctness_checks"])
     checks.append("factorial split builder reproduces train_curated IDs and SHA256 before writing new splits")
     tmpl["correctness_checks"] = checks
-    tmpl["limitations"] = list(main_record["limitations"]) + [
+    limitations = []
+    for item in main_record["limitations"]:
+        if item.startswith("This record describes the seed-1337 checkpoint."):
+            item = ("The factorial arms use a single seed (1337); the main curated-vs-control comparison was replicated "
+                    "with five seeds per arm (docs/sft/eval/seed_summary.json).")
+        elif item.startswith("The legacy icalfa embed block"):
+            item = ("The legacy icalfa embed block (512-token Ollama endpoint; benchmark errors curated 3, control 7, "
+                    "base 3, quality-only 8, cap-only 5) is kept for history. The primary embed numbers are the "
+                    "truncating-proxy re-score (metrics.icalfa.embed_proxy), with no benchmark errors for this arm.")
+        elif item.startswith("Functional scores are automatic judge outputs"):
+            item = ("Human calibration covers a blind 100-unit sample of curated/control ALFA predictions, not the "
+                    "factorial arms; functional scores remain automatic judge outputs.")
+        elif item.startswith("IFEval prompts for this checkpoint"):
+            item = "IFEval was run for the base model and the two main arms only, not the factorial arms."
+        limitations.append(item)
+    tmpl["limitations"] = limitations + [
         "Post-hoc 2x2 factorial, not preregistered; one seed.",
         "Cap-only intentionally includes malformed commands; quality-only changes example count and length distribution.",
+    ]
+    tmpl["record_updates"] = [
+        "Host-specific command paths replaced by $SFT_ENV_BIN; primary proxy embed block and limitations aligned with docs/sft/report.md."
     ]
     OUT.mkdir(parents=True, exist_ok=True)
     path = OUT / f"result_{arm}.json"

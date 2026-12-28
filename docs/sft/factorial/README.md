@@ -58,25 +58,31 @@ speed comparison.
 The full tables are in [`summary.md`](summary.md); the machine-readable record
 is [`results.json`](results.json). Headline values:
 
-| Arm | ALFA embed | ALFA TF-IDF | ALFA exact | ALFA CE | NL2Bash template | L2 CE |
-|---|---:|---:|---:|---:|---:|---:|
-| Control | 26.62% | 17.06% | 16 | 0.9026 | 86/606 | 3.6199 |
-| Cap-only | 24.07% | 12.67% | 14 | 0.9336 | 62/606 | 3.6946 |
-| Quality-only | 22.60% | 13.33% | 16 | **0.8874** | **89/606** | 3.7005 |
-| Curated | **26.94%** | **18.67%** | **19** | 0.9407 | 68/606 | 3.7344 |
+Main results use the **proxy re-score** (primary `embed` judge; report Table XX);
+the legacy-endpoint values are kept in `summary.md` and report Table XX as a
+historical comparison.
 
-Embed denominators are 293 (control), 295 (cap-only), 292 (quality-only), and
-297 (curated); TF-IDF is 300 except control (299, one benchmark error). Both
-components alone are below control on the primary ALFA `embed` judge;
-the combination is best but not significantly above control. The interaction
-is **+6.92 pp** on embed (95% CI [−1.04, +14.88]) and **+9.69 pp** on TF-IDF
-(95% CI [+3.11, +16.61]). On NL2Bash, quality-only is the strongest arm
+| Arm | ALFA embed (proxy, primary) | ALFA TF-IDF | ALFA exact | ALFA CE | NL2Bash template | L2 CE |
+|---|---:|---:|---:|---:|---:|---:|
+| Control | 26.42% (79/299) | 17.06% (51/299) | 16 | 0.9026 | 86/606 | 3.6199 |
+| Cap-only | 24.00% (72/300) | 12.67% (38/300) | 14 | 0.9336 | 62/606 | 3.6946 |
+| Quality-only | 24.00% (72/300) | 13.33% (40/300) | 16 | **0.8874** | **89/606** | 3.7005 |
+| Curated | **27.00% (81/300)** | **18.67% (56/300)** | **19** | 0.9407 | 68/606 | 3.7344 |
+
+Proxy embed has one error, control task 185 (`icalfa` bug); all other arms have
+zero errors. TF-IDF is 300 except control (299, the same task-185 error). Both
+components alone are below control on the primary proxy `embed` judge
+(quality-only −2.68 pp, p = 0.358; cap-only −2.34 pp, p = 0.477); the combination
+is best but not significantly above control. The primary proxy interaction is
+**+5.35 pp** on 299 common tasks (95% CI [−2.34, +13.04]); the legacy-endpoint
+interaction on 289 tasks is +6.92 pp [−1.04, +14.88]. The TF-IDF interaction is
+**+9.69 pp** [+3.11, +16.61]. On NL2Bash, quality-only is the strongest arm
 (template 89/606 vs curated 68/606, p = 0.0075; cap-only 62/606 vs control
 86/606, p = 0.0007). The cap is therefore not globally beneficial: it trades
 NL2Bash and likelihood for ALFA functional behavior. There is no single
-globally best arm. The primary ALFA embed interaction is not significant;
-the TF-IDF and CE interactions are. Treat this as a one-seed post-hoc
-mechanism, not a superiority claim.
+globally best arm. The primary embed interaction is not significant; the TF-IDF
+and CE interactions are. Treat this as a one-seed post-hoc mechanism, not a
+superiority claim.
 
 ## Training and evaluation
 
@@ -86,9 +92,11 @@ warmup 50, seed 1337, BF16, fresh optimizer, assistant-only shifted loss.
 Outputs: `runs/sft_cap_only_full/` and `runs/sft_quality_only_full/`.
 
 Evaluation: the same `eval_nl2bash/run_all.sh` pipeline as the main arms:
-ALFA generation, `icalfa` TF-IDF and `embed` (legacy Ollama endpoint, errors
-reported separately), exact/template/syntax, masked CE, NL2Bash, retention,
-and frozen L2 CE. No test data is used for training or model selection.
+ALFA generation, `icalfa` TF-IDF and `embed` (initial legacy Ollama endpoint,
+then the Linux truncating-proxy re-score used as the primary result; legacy
+values and errors are reported separately), exact/template/syntax, masked CE,
+NL2Bash, retention, and frozen L2 CE. No test data is used for training or model
+selection.
 
 Infrastructure note: the first quality-only evaluation attempt hit stale
 Docker container names left by an earlier stopped evaluation and produced 31

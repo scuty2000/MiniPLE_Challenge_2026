@@ -14,3 +14,20 @@ __pycache__/
 *.part
 ~$*
 # Supplied small baseline figures and JSON records remain versioned.
+
+# Local-only working material kept out of the main submission.
+.agents/
+.claude/
+/docs/superpowers/
+/docs/report/
+/report/
+/report_finale.pdf
+/app_pages/
+/viewer.py
+/viewer_data.py
+/viewer_ui.py
+/requirements-viewer.txt
+/tests/test_viewer.py
+/eval_nl2bash/README.md
+/presentation/miniple-slidev/
+/presentation/MiniPLE-Challenge-2026.pptx
