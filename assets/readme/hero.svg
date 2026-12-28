@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="440" viewBox="0 0 1200 440" role="img" aria-labelledby="title desc">
+  <title id="title">MiniPLE Track E — data quality vs. quantity in NL-to-Bash fine-tuning</title>
+  <desc id="desc">Research-style title board for the MiniPLE Track E study. Primary ALFA embed result: curated 27.00% versus control 26.42%, five-seed difference +1.25 percentage points with 95% confidence interval from -1.82 to +4.32. A real training example shows the natural-language request for the top five CPU-consuming processes and its Bash command.</desc>
+
+  <defs>
+    <clipPath id="board-clip">
+      <rect width="1200" height="440" rx="18"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#board-clip)">
+    <rect width="1200" height="440" fill="#F7F3EA"/>
+
+    <g id="title-block">
+      <text x="64" y="68" font-family="ui-monospace, SFMono-Regular, Menlo, 'DejaVu Sans Mono', monospace" font-size="17" letter-spacing="2.1" fill="#5E6B76">MINIPLE CHALLENGE 2026 · TRACK E · NL-TO-BASH</text>
+      <text x="64" y="139" font-family="Georgia, 'Noto Serif', 'DejaVu Serif', serif" font-size="66" font-weight="700" fill="#17212B">MiniPLE · Track E</text>
+      <text x="64" y="183" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="26" font-weight="600" fill="#17212B">Data quality vs. quantity in NL-to-Bash fine-tuning.</text>
+      <text x="64" y="222" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="21" fill="#42515E">A complete supervised fine-tuning study on a</text>
+      <text x="64" y="250" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="21" fill="#42515E">146.5M-parameter MiniPLE model — five seeds, full</text>
+      <text x="64" y="278" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="21" fill="#42515E">evaluation, and a clear negative result.</text>
+    </g>
+
+    <g id="result-card">
+      <rect x="786" y="56" width="350" height="224" rx="12" fill="#FFFDF8" stroke="#D8D0C0" stroke-width="1.5"/>
+      <text x="810" y="91" font-family="ui-monospace, SFMono-Regular, Menlo, 'DejaVu Sans Mono', monospace" font-size="17" letter-spacing="0.8" fill="#5E6B76">PRIMARY RESULT · ALFA EMBED</text>
+
+      <circle cx="818" cy="127" r="6" fill="#1F6FEB"/>
+      <text x="836" y="134" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="21" font-weight="600" fill="#17212B">Curated</text>
+      <text x="1112" y="135" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="26" font-weight="700" fill="#17212B">27.00%</text>
+
+      <circle cx="818" cy="177" r="6" fill="#E8590C"/>
+      <text x="836" y="184" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="21" font-weight="600" fill="#17212B">Control</text>
+      <text x="1112" y="185" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="26" font-weight="700" fill="#17212B">26.42%</text>
+
+      <line x1="810" y1="202" x2="1112" y2="202" stroke="#D8D0C0" stroke-width="1.5"/>
+      <text x="810" y="230" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="19" font-weight="700" fill="#17212B">5-seed Δ +1.25 pp</text>
+      <text x="810" y="256" font-family="ui-monospace, SFMono-Regular, Menlo, 'DejaVu Sans Mono', monospace" font-size="17" fill="#5E6B76">95% CI [-1.82, +4.32]</text>
+    </g>
+
+    <g id="prompt-command-strip">
+      <rect x="64" y="316" width="1072" height="94" rx="10" fill="#17212B"/>
+      <text x="88" y="342" font-family="ui-monospace, SFMono-Regular, Menlo, 'DejaVu Sans Mono', monospace" font-size="16" fill="#91A4B7">TRAINING EXAMPLE · alfa:train:000001 · NL2SH-ALFA@aa717c64 · CHAT TEMPLATE</text>
+
+      <text x="88" y="368" font-family="ui-monospace, SFMono-Regular, Menlo, 'DejaVu Sans Mono', monospace" font-size="18" letter-spacing="1" fill="#8FC2FF">NL</text>
+      <text x="152" y="368" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="20" fill="#F7F3EA">lists the name and pids of the top 5 processes by percentage of CPU usage</text>
+
+      <text x="88" y="394" font-family="ui-monospace, SFMono-Regular, Menlo, 'DejaVu Sans Mono', monospace" font-size="18" fill="#FFB86B">BASH</text>
+      <text x="152" y="394" font-family="ui-monospace, SFMono-Regular, Menlo, 'DejaVu Sans Mono', monospace" font-size="20" fill="#F7F3EA">ps -eo pid,comm,%cpu --sort=-%cpu | head -n 6</text>
+    </g>
+  </g>
+
+  <rect x="0.75" y="0.75" width="1198.5" height="438.5" rx="17.25" fill="none" stroke="#D8D0C0" stroke-width="1.5"/>
+</svg>

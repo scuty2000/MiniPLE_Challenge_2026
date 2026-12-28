@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-labelledby="title desc">
+  <title id="title">Five-seed replication of curated versus control on ALFA embed accuracy</title>
+  <desc id="desc">Per-seed ALFA embed proxy accuracy for curated (27.00, 26.00, 23.67, 24.67, 24.67 percent; mean 25.20) and control (26.42, 20.00, 23.67, 24.00, 25.67 percent; mean 23.95). The curated minus control difference is +1.25 percentage points with a 95% confidence interval from -1.82 to +4.32 that crosses zero.</desc>
+
+  <defs>
+    <clipPath id="board-clip">
+      <rect width="1200" height="360" rx="18"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#board-clip)">
+    <rect width="1200" height="360" fill="#F7F3EA"/>
+
+    <g id="header">
+      <text x="64" y="54" font-family="ui-monospace, SFMono-Regular, Menlo, 'DejaVu Sans Mono', monospace" font-size="18" letter-spacing="1.2" fill="#5E6B76">FIVE-SEED REPLICATION · ALFA EMBED (PROXY, %)</text>
+      <text x="1136" y="54" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, 'DejaVu Sans Mono', monospace" font-size="16" letter-spacing="0.7" fill="#5E6B76">SEEDS 1337–1341 · n = 5 PER ARM</text>
+      <line x1="64" y1="72" x2="1136" y2="72" stroke="#D8D0C0" stroke-width="1.5"/>
+    </g>
+
+    <line x1="760" y1="88" x2="760" y2="318" stroke="#D8D0C0" stroke-width="1.5"/>
+
+    <g id="seed-plot">
+      <g id="grid-lines" stroke="#E1D9CB" stroke-width="1.2">
+        <line x1="172" y1="120" x2="172" y2="284"/>
+        <line x1="264" y1="120" x2="264" y2="284"/>
+        <line x1="356" y1="120" x2="356" y2="284"/>
+        <line x1="448" y1="120" x2="448" y2="284"/>
+        <line x1="540" y1="120" x2="540" y2="284"/>
+        <line x1="632" y1="120" x2="632" y2="284"/>
+        <line x1="724" y1="120" x2="724" y2="284"/>
+      </g>
+
+      <g id="axis-labels" font-family="ui-monospace, SFMono-Regular, Menlo, 'DejaVu Sans Mono', monospace" font-size="17" fill="#5E6B76" text-anchor="middle">
+        <text x="172" y="306">18</text>
+        <text x="264" y="306">20</text>
+        <text x="356" y="306">22</text>
+        <text x="448" y="306">24</text>
+        <text x="540" y="306">26</text>
+        <text x="632" y="306">28</text>
+        <text x="724" y="306">30</text>
+      </g>
+
+      <g id="row-labels" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="21" font-weight="700" fill="#17212B">
+        <text x="64" y="172">Curated</text>
+        <text x="64" y="254">Control</text>
+      </g>
+
+      <g id="mean-markers">
+        <line x1="503.2" y1="132" x2="503.2" y2="192" stroke="#5E6B76" stroke-width="1.5" stroke-dasharray="4 5"/>
+        <line x1="445.7" y1="216" x2="445.7" y2="276" stroke="#5E6B76" stroke-width="1.5" stroke-dasharray="4 5"/>
+        <text x="513" y="128" font-family="ui-monospace, SFMono-Regular, Menlo, 'DejaVu Sans Mono', monospace" font-size="18" fill="#5E6B76">mean 25.20%</text>
+        <text x="456" y="212" font-family="ui-monospace, SFMono-Regular, Menlo, 'DejaVu Sans Mono', monospace" font-size="18" fill="#5E6B76">mean 23.95%</text>
+      </g>
+
+      <g id="curated-points">
+        <circle cx="586" cy="156" r="8" fill="#F7F3EA" stroke="#1F6FEB" stroke-width="3"/>
+        <circle cx="540" cy="162" r="8" fill="#1F6FEB"/>
+        <circle cx="432.7" cy="168" r="8" fill="#1F6FEB"/>
+        <circle cx="478.7" cy="174" r="8" fill="#1F6FEB"/>
+        <circle cx="478.7" cy="180" r="8" fill="#1F6FEB"/>
+      </g>
+
+      <g id="control-points">
+        <circle cx="559.4" cy="238" r="8" fill="#F7F3EA" stroke="#E8590C" stroke-width="3"/>
+        <circle cx="264" cy="244" r="8" fill="#E8590C"/>
+        <circle cx="432.7" cy="250" r="8" fill="#E8590C"/>
+        <circle cx="448" cy="256" r="8" fill="#E8590C"/>
+        <circle cx="524.7" cy="262" r="8" fill="#E8590C"/>
+      </g>
+
+      <g id="legend">
+        <circle cx="80" cy="336" r="6" fill="#F7F3EA" stroke="#5E6B76" stroke-width="2.5"/>
+        <text x="94" y="342" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#5E6B76">seed 1337 (initial run)</text>
+        <circle cx="332" cy="336" r="6" fill="#5E6B76"/>
+        <text x="346" y="342" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#5E6B76">seeds 1338–1341</text>
+      </g>
+    </g>
+
+    <g id="difference-panel">
+      <text x="788" y="96" font-family="ui-monospace, SFMono-Regular, Menlo, 'DejaVu Sans Mono', monospace" font-size="18" letter-spacing="0.8" fill="#5E6B76">CURATED - CONTROL</text>
+      <text x="788" y="150" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="46" font-weight="700" fill="#17212B">+1.25 pp</text>
+      <text x="788" y="184" font-family="ui-monospace, SFMono-Regular, Menlo, 'DejaVu Sans Mono', monospace" font-size="19" fill="#17212B">95% CI [-1.82, +4.32]</text>
+      <text x="788" y="212" font-family="ui-monospace, SFMono-Regular, Menlo, 'DejaVu Sans Mono', monospace" font-size="17" fill="#5E6B76">Welch p = 0.358</text>
+
+      <line x1="788" y1="250" x2="1112" y2="250" stroke="#D8D0C0" stroke-width="1.5"/>
+      <line x1="880.6" y1="224" x2="880.6" y2="268" stroke="#5E6B76" stroke-width="1.5" stroke-dasharray="4 5"/>
+      <line x1="796.3" y1="250" x2="1080.5" y2="250" stroke="#17212B" stroke-width="3"/>
+      <line x1="796.3" y1="240" x2="796.3" y2="260" stroke="#17212B" stroke-width="3"/>
+      <line x1="1080.5" y1="240" x2="1080.5" y2="260" stroke="#17212B" stroke-width="3"/>
+      <circle cx="938.4" cy="250" r="7" fill="#17212B"/>
+
+      <g font-family="ui-monospace, SFMono-Regular, Menlo, 'DejaVu Sans Mono', monospace" font-size="17" fill="#5E6B76">
+        <text x="788" y="284">-2</text>
+        <text x="880.6" y="284" text-anchor="middle">0</text>
+        <text x="1112" y="284" text-anchor="end">+5</text>
+      </g>
+
+      <text x="950" y="318" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#5E6B76">difference (percentage points)</text>
+      <text x="950" y="342" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#5E6B76">zero lies inside the interval</text>
+    </g>
+  </g>
+
+  <rect x="0.75" y="0.75" width="1198.5" height="358.5" rx="17.25" fill="none" stroke="#D8D0C0" stroke-width="1.5"/>
+</svg>
